@@ -8,6 +8,7 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
         pendingUrl: null,
         lastSuccessfulUrl: window.location.href,
         popstateHandler: null,
+        sortChangeHandler: null,
         form: null,
 
         init() {
@@ -19,12 +20,24 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
                 this.$nextTick(() => this.updateResults(url, { updateHistory: false }));
             };
 
+            this.sortChangeHandler = (event) => {
+                const control = event.target;
+
+                if (control instanceof HTMLSelectElement
+                    && control.matches('[data-vacancy-sort]')
+                    && control.form === this.form) {
+                    this.submitSearch();
+                }
+            };
+
             window.addEventListener('popstate', this.popstateHandler);
+            document.addEventListener('change', this.sortChangeHandler);
         },
 
         destroy() {
             this.abortController?.abort();
             window.removeEventListener('popstate', this.popstateHandler);
+            document.removeEventListener('change', this.sortChangeHandler);
         },
 
         queueSearch() {
@@ -102,7 +115,12 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
             this.abortController?.abort();
             this.abortController = new AbortController();
             const sequence = ++this.requestSequence;
-            const focusedElement = this.form.contains(document.activeElement) ? document.activeElement : null;
+            const activeElement = document.activeElement;
+            const focusedElement = activeElement instanceof HTMLElement
+                && (this.form.contains(activeElement) || activeElement.form === this.form)
+                ? activeElement
+                : null;
+            const focusedControlName = focusedElement?.getAttribute('name');
             const selection = focusedElement instanceof HTMLInputElement
                 ? [focusedElement.selectionStart, focusedElement.selectionEnd]
                 : null;
@@ -153,13 +171,16 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
                 this.$nextTick(() => {
                     window.scrollTo({ ...scrollPosition, behavior: 'auto' });
 
-                    if (focusedElement instanceof HTMLElement
-                        && document.contains(focusedElement)
-                        && document.activeElement !== focusedElement) {
-                        focusedElement.focus({ preventScroll: true });
+                    const replacementFocus = focusedElement instanceof HTMLElement && document.contains(focusedElement)
+                        ? focusedElement
+                        : (focusedControlName ? this.form.elements.namedItem(focusedControlName) : null);
 
-                        if (selection && focusedElement instanceof HTMLInputElement) {
-                            focusedElement.setSelectionRange(selection[0], selection[1]);
+                    if (replacementFocus instanceof HTMLElement
+                        && document.activeElement !== replacementFocus) {
+                        replacementFocus.focus({ preventScroll: true });
+
+                        if (selection && replacementFocus instanceof HTMLInputElement) {
+                            replacementFocus.setSelectionRange(selection[0], selection[1]);
                         }
                     }
                 });

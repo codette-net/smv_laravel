@@ -16,6 +16,7 @@ class HomeController extends Controller
     {
         $filters = $vacancySearch->filters($request, $filterOptions);
         $sort = $vacancySearch->sort($request);
+        $sortOptions = VacancyFilterOptions::SORTS;
         $hasFilters = collect($filters)->contains(fn (string $value): bool => filled($value))
             || $sort !== 'nieuwste';
         $secondaryFilterCount = $vacancySearch->secondaryFilterCount($filters);
@@ -28,7 +29,7 @@ class HomeController extends Controller
             ->withQueryString();
 
         if ($request->header('X-SMV-Search-Results') === '1') {
-            return view('home.partials.vacancy-results', compact('vacancies', 'hasFilters'));
+            return view('home.partials.vacancy-results', compact('vacancies', 'hasFilters', 'sort', 'sortOptions'));
         }
 
         $latestBlogPosts = BlogPost::query()
@@ -74,7 +75,7 @@ class HomeController extends Controller
             'latestBlogPost' => $latestBlogPosts->first(),
             'filters' => $filters,
             'sort' => $sort,
-            'sortOptions' => VacancyFilterOptions::SORTS,
+            'sortOptions' => $sortOptions,
             'locations' => $filterOptions->locations(),
             'taxonomyOptions' => $filterOptions->taxonomyOptions(),
             'companies' => $filterOptions->companies(),

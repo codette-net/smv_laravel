@@ -414,6 +414,23 @@ context stay undisturbed; stale responses cannot overwrite a newer query; and a 
 message announces the new result count. Without JavaScript, the same form, routes and complete
 server-rendered responses remain available. SMV-118 may render a future banner inside this
 result region without adding a second search path or changing this interaction contract.
+
+SMV-118A polishes the shared homepage and `/vacatures` listing without changing that query or
+publication contract. Both pages now use the same wider `max-w-8xl` listing shell, vertically
+stacked keyword/place controls, a responsive two-column advanced-filter grid at `xl`, and a
+results-header sort control associated with the existing GET form. Native public selects remain
+the deliberate convention: they have consistent styling, labels, focus treatment and a reliable
+no-JavaScript fallback without introducing a second listbox implementation. The live-search
+enhancement includes the external sort control in `FormData`, keeps its focus after the result
+partial is replaced, and retains all SMV-072C scroll, history and stale-response guarantees.
+
+The canonical `x-vacancy.card` now uses a compact 16–18 rem auto-fill grid, restrained borders
+and shadows, a 16:9 Company image/logo area, title-first hierarchy, concise location and
+compensation text, and taxonomy-specific badge colours. Monthly gross-FTE ranges are presented
+as, for example, `€ 3.500 tot € 4.500 bruto per maand`; basis-neutral and hourly values remain
+truthful and are not converted. Featured labels and top-right save controls have separate layout
+space. The dormant premium presentation remains presentational only; no ranking, entitlement,
+publication or application behavior changed.
 Vacancy cards use a top-right bookmark icon with the shared white tooltip pattern; the
 public detail page retains the explicit text control. Company cards use the equivalent
 icon for separately persisted Company-profile saves. State is loaded in bulk with the
@@ -561,13 +578,15 @@ The report explicitly avoids unique-visitor, completed-application, hire, partne
 billable-click claims. There is no public/employer analytics UI and no cookie, fingerprint,
 IP, user-agent, referrer or identity tracking.
 
-SMV-118 is reserved for the later consolidated UI/UX styling round. It may add a reusable
-optional banner variant for an existing Vacancy: full container/grid width where supported,
-`col-span-2` on suitable desktop grids, a responsive mobile layout, optional banner-specific
-image and short text, and admin-controlled placement/scheduling. It keeps the normal Vacancy
-detail link, lifecycle and application tracking. Banner state is independent from
-`is_featured`, SMV-050B ranking and Superior entitlement, and must reuse existing Blade,
-Tailwind, accessibility and image-handling conventions.
+SMV-118 is the coordinating UI/UX parent. SMV-118A completes the shared listing/card/filter
+polish described above. SMV-118B (Vacancy detail, publishing and Blog), SMV-118C (Filament
+backoffice) and SMV-118D remain planned. SMV-118D preserves the original optional banner
+contract for an existing Vacancy: full container/grid width where supported, `col-span-2` on
+suitable desktop grids, a responsive mobile layout, optional banner-specific image and short
+text, and admin-controlled placement/scheduling. It keeps the normal Vacancy detail link,
+lifecycle and application tracking. Banner state is independent from `is_featured`, SMV-050B
+ranking and Superior entitlement, and must reuse existing Blade, Tailwind, accessibility and
+image-handling conventions.
 
 Open copy, commercial and asset approvals are maintained in `CONTENT_STATUS.md`. The
 repository still contains a large unused Mosaic asset library; audit usage before release

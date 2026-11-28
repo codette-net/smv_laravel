@@ -22,6 +22,7 @@ class VacancyController extends Controller
     {
         $filters = $vacancySearch->filters($request, $filterOptions);
         $sort = $vacancySearch->sort($request);
+        $sortOptions = VacancyFilterOptions::SORTS;
         $vacancies = $vacancySearch->query(
             $filters,
             $sort,
@@ -35,14 +36,14 @@ class VacancyController extends Controller
         $activeFilters = $this->activeFilters($filters, $sort);
 
         if ($request->header('X-SMV-Search-Results') === '1') {
-            return view('vacancies.partials.search-results', compact('vacancies', 'activeFilters'));
+            return view('vacancies.partials.search-results', compact('vacancies', 'activeFilters', 'sort', 'sortOptions'));
         }
 
         return view('vacancies.index', [
             'vacancies' => $vacancies,
             'filters' => $filters,
             'sort' => $sort,
-            'sortOptions' => VacancyFilterOptions::SORTS,
+            'sortOptions' => $sortOptions,
             'locations' => $filterOptions->locations(),
             'taxonomyOptions' => $filterOptions->taxonomyOptions(),
             'companies' => $filterOptions->companies(),

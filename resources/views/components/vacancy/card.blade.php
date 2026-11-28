@@ -4,268 +4,150 @@
 ])
 
 @php
-    /*
-     * Temporary fallback until listing_tier exists.
-     *
-     * standard | featured | premium
-     */
-    $tier = $vacancy->listing_tier
-        ?? ($vacancy->is_featured ? 'featured' : 'standard');
-
+    /* The dormant premium presentation remains available until the banner work is implemented. */
+    $tier = $vacancy->listing_tier ?? ($vacancy->is_featured ? 'featured' : 'standard');
     $isFeatured = $tier === 'featured';
     $isPremium = $tier === 'premium';
-
-
-    $imageUrl = $vacancy->company->publicCoverUrl() ?? $vacancy->company->publicLogoUrl();
-
-    $salary = $vacancy->compensationLabel();
+    $coverUrl = $vacancy->company->publicCoverUrl();
+    $logoUrl = $vacancy->company->publicLogoUrl();
+    $imageUrl = $coverUrl ?? $logoUrl;
+    $compensation = $vacancy->compensationSummary();
+    $metadataTypes = [
+        \App\Enums\CategoryType::employment_type,
+        \App\Enums\CategoryType::workplace,
+        \App\Enums\CategoryType::experience,
+        \App\Enums\CategoryType::function_area,
+        \App\Enums\CategoryType::sector,
+    ];
+    $metadataCategories = collect($metadataTypes)
+        ->map(fn ($type) => $vacancy->categories->first(fn ($category) => $category->type === $type))
+        ->filter()
+        ->take($isPremium ? 4 : 3);
+    $badgeVariant = fn ($category) => match ($category->type) {
+        \App\Enums\CategoryType::employment_type => 'employment',
+        \App\Enums\CategoryType::workplace => 'workplace',
+        \App\Enums\CategoryType::sector => 'sector',
+        \App\Enums\CategoryType::function_area => 'function',
+        \App\Enums\CategoryType::experience => 'experience',
+        default => 'neutral',
+    };
 @endphp
 
 <article
     data-demo="vacancy-card"
+    data-vacancy-card
+    data-card-tier="{{ $tier }}"
     @class([
-        'group relative flex h-full overflow-hidden rounded-2xl border transition-all duration-200
-        bg-white/20 p-2 shadow-lg shadow-blue-700/50 transition hover:bg-white/90
-        before:pointer-events-none before:absolute before:inset-0 before:-z-10
-        before:rounded-[inherit] before:border before:border-transparent
-        before:[background:linear-gradient(var(--color-gray-100),var(--color-gray-200))_border-box]
-         before:[mask:linear-gradient(white_0_0)_padding-box,linear-gradient(white_0_0)]
-          before:[mask-composite:exclude_!important]',
-
-        // Standard + featured = vertical card
-        'flex-col' => !$isPremium,
-
-        // Premium = wide banner on desktop
-        'flex-col md:grid md:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.6fr)] lg:col-span-2'
-            => $isPremium,
-
-        // Standard
-        'border-gray-200 bg-white shadow-sm hover:shadow-md'
-            => $tier === 'standard',
-
-        // Featured
-        'border-blue-200 bg-gradient-to-b from-blue-50/70 via-white to-white shadow-md hover:shadow-xl'
-            => $isFeatured,
-
-        // Premium
-        'border-blue-200 bg-gradient-to-br from-blue-50/80 via-white to-blue-100/60 shadow-lg hover:shadow-xl'
-            => $isPremium,
+        'group relative flex h-full min-w-0 overflow-hidden rounded-2xl border bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md',
+        'flex-col' => ! $isPremium,
+        'flex-col sm:col-span-2 md:grid md:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.35fr)]' => $isPremium,
+        'border-slate-200' => $tier === 'standard',
+        'border-blue-300/70 bg-gradient-to-b from-blue-50/70 via-white to-white shadow-blue-900/10' => $isFeatured,
+        'border-blue-300 bg-gradient-to-br from-blue-50 via-white to-blue-100/60 shadow-blue-900/15' => $isPremium,
     ])
 >
-    <div class="absolute right-4 top-4 z-30">
+    <div class="absolute right-3 top-3 z-30" data-vacancy-bookmark>
         <x-vacancy.save-button :vacancy="$vacancy" icon-only />
     </div>
 
-    {{-- Badge --}}
     @if ($isFeatured || $isPremium)
-        <div class="absolute left-4 top-4 z-20">
+        <div class="absolute left-3 top-3 z-20 max-w-[calc(100%-4.5rem)]">
             @if ($isPremium)
-                <x-ui.badge icon="bolt" variant="dark">Premium vacature</x-ui.badge>
+                <x-ui.badge icon="bolt" size="xs" variant="dark">Premium vacature</x-ui.badge>
             @else
-                <x-ui.badge variant="primary">Uitgelicht</x-ui.badge>
+                <x-ui.badge size="xs" variant="featured">Uitgelicht</x-ui.badge>
             @endif
         </div>
     @endif
-    {{-- Media --}}
+
     <a
+        data-vacancy-card-media
         href="{{ $detailUrl ?? '#' }}"
         @class([
-            'relative flex items-center justify-center overflow-hidden bg-gray-50 rounded-t-lg',
-            'aspect-[4/3] w-full' => !$isPremium,
-            'min-h-64 md:h-full' => $isPremium,
+            'relative flex items-center justify-center overflow-hidden border-b border-slate-100 bg-slate-50',
+            'aspect-[16/9] w-full' => ! $isPremium,
+            'min-h-52 md:h-full' => $isPremium,
         ])
     >
         @if ($imageUrl)
-
             <img
-                src="{{ $imageUrl }}"
-                alt="Logo van {{ $vacancy->company->name }}"
                 @class([
-                    'h-full w-full object-contain',
-                    'p-7' => !$isPremium,
-                    'p-8 lg:p-10' => $isPremium,
+                    'h-full w-full',
+                    'object-cover' => filled($coverUrl),
+                    'object-contain p-6' => blank($coverUrl),
+                    'md:p-8' => $isPremium && blank($coverUrl),
                 ])
+                src="{{ $imageUrl }}"
+                alt="{{ filled($coverUrl) ? 'Beeld van '.$vacancy->company->name : 'Logo van '.$vacancy->company->name }}"
                 loading="lazy"
             >
-
         @else
-
-            <span
-                @class([
-                    'font-bold text-gray-300',
-                    'text-6xl' => !$isPremium,
-                    'text-7xl' => $isPremium,
-                ])
-            >
+            <span class="text-5xl font-bold text-slate-300" aria-hidden="true">
                 {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
             </span>
-
+            <span class="sr-only">Geen bedrijfsafbeelding beschikbaar</span>
         @endif
     </a>
 
-
-    {{-- Content --}}
-    <div
-        @class([
-            'flex min-w-0 grow flex-col',
-            'p-4' => !$isPremium,
-            'p-5 md:p-6' => $isPremium,
-        ])
-    >
-
-        {{-- Main content --}}
+    <div @class(['flex min-w-0 grow flex-col p-4', 'md:p-5' => $isPremium])>
         <div class="grow">
-
-            {{-- Company --}}
-            <a
-                href="{{ route('bedrijven.show', $vacancy->company) }}"
-                class="text-sm font-medium text-gray-600 transition hover:text-blue-700 text-balance mb-2"
-            >
-                {{ $vacancy->company->name }}
-            </a>
-
-
-            {{-- Title --}}
-            <h2
-                @class([
-                    'my-2 font-bold leading-tight tracking-tight text-gray-900 text-balance',
-                    'text-xl' => !$isPremium,
-                    'text-2xl lg:text-3xl' => $isPremium,
-                ])
-            >
-                <a
-                    href="{{ $detailUrl ?? '#' }}"
-                    class="transition hover:text-blue-700"
-                >
+            <h2 @class(['font-bold leading-snug tracking-tight text-slate-900 text-balance', 'text-lg' => ! $isPremium, 'text-2xl' => $isPremium])>
+                <a class="transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $detailUrl ?? '#' }}">
                     {{ $vacancy->title }}
                 </a>
             </h2>
 
+            <a class="mt-1.5 block text-sm font-medium text-slate-600 transition hover:text-blue-700" href="{{ route('bedrijven.show', $vacancy->company) }}">
+                {{ $vacancy->company->name }}
+            </a>
+
             @if ($vacancy->location)
-                <x-ui.badge variant="dark">{{ $vacancy->location }}</x-ui.badge>
+                <p class="mt-3 flex items-center gap-1.5 text-sm text-slate-600" data-vacancy-location>
+                    <svg class="size-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-5.25 6-11a6 6 0 1 0-12 0c0 5.75 6 11 6 11Z" />
+                        <circle cx="12" cy="10" r="2" />
+                    </svg>
+                    {{ $vacancy->location }}
+                </p>
             @endif
 
+            @if ($compensation)
+                <p class="mt-3 text-sm font-semibold leading-5 text-slate-800" data-compensation-summary>
+                    {{ $compensation }}
+                </p>
+            @endif
 
-            {{-- Salary --}}
-            @if ($salary)
-                <div class="mt-4">
-                    <x-ui.badge variant="primary">{{ $salary }}</x-ui.badge>
+            @if ($metadataCategories->isNotEmpty())
+                <div class="mt-3 flex flex-wrap gap-1.5" data-vacancy-metadata>
+                    @foreach ($metadataCategories as $category)
+                        <x-ui.badge size="xs" :variant="$badgeVariant($category)">{{ $category->name }}</x-ui.badge>
+                    @endforeach
                 </div>
             @endif
 
-
-            {{-- Metadata --}}
-            <div class="mt-4 flex flex-wrap gap-2">
-
-
-                @foreach ($vacancy->categories->take($isPremium ? 4 : 2) as $category)
-                    <x-ui.badge size="xs" variant="info">{{ $category->name }}</x-ui.badge>
-                @endforeach
-
-            </div>
-
-
-            {{-- Premium-only content --}}
-            @if ($isPremium)
-
-                @if ($vacancy->excerpt)
-                    <p class="mt-5 max-w-2xl text-sm leading-6 text-gray-600 lg:text-base">
-                        {{ Str::limit($vacancy->excerpt, 180) }}
-                    </p>
-                @endif
-
-                {{-- This can later contain actual package benefits / vacancy highlights --}}
-                <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-                    <div class="rounded-xl bg-white/70 p-3 ring-1 ring-gray-100">
-                        <div class="text-sm font-semibold text-gray-800">
-                            Direct solliciteren
-                        </div>
-                        <div class="mt-1 text-xs text-gray-500">
-                            Bekijk de volledige functie
-                        </div>
-                    </div>
-
-                    @if ($vacancy->location)
-                        <div class="rounded-xl bg-white/70 p-3 ring-1 ring-gray-100">
-                            <div class="text-sm font-semibold text-gray-800">
-                                {{ $vacancy->location }}
-                            </div>
-                            <div class="mt-1 text-xs text-gray-500">
-                                Werklocatie
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($vacancy->deadline_at)
-                        <div class="rounded-xl bg-white/70 p-3 ring-1 ring-gray-100">
-                            <div class="text-sm font-semibold text-gray-800">
-                                {{ $vacancy->deadline_at->translatedFormat('j F') }}
-                            </div>
-                            <div class="mt-1 text-xs text-gray-500">
-                                Sollicitatiedeadline
-                            </div>
-                        </div>
-                    @endif
-
-                </div>
-
+            @if ($isPremium && $vacancy->excerpt)
+                <p class="mt-4 text-sm leading-6 text-slate-600">
+                    {{ Str::limit($vacancy->excerpt, 160) }}
+                </p>
             @endif
-
         </div>
 
-
-        {{-- Footer --}}
-        <div
-            @class([
-                'mt-6 border-t border-gray-100 pt-4',
-                'flex flex-col gap-4' => !$isPremium,
-                'flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'
-                    => $isPremium,
-            ])
-        >
-
-            <div class="space-y-1 text-xs text-gray-500">
-
+        <div class="mt-5 border-t border-slate-100 pt-4">
+            <div class="space-y-1 text-xs text-slate-500">
                 @if ($vacancy->published_at)
-                    <p>
-                        Geplaatst
-                        <span class="font-medium text-gray-700">
-                            {{ $vacancy->published_at->diffForHumans() }}
-                        </span>
-                    </p>
+                    <p>Geplaatst <span class="font-medium text-slate-700">{{ $vacancy->published_at->diffForHumans() }}</span></p>
                 @endif
-
                 @if ($vacancy->deadline_at)
-                    <p>
-                        Deadline
-                        <span class="font-medium text-gray-700">
-                            {{ $vacancy->deadline_at->translatedFormat('j F Y') }}
-                        </span>
-                    </p>
-                @endif
-
-            </div>
-
-
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                @if ($detailUrl)
-                    <a
-                        href="{{ $detailUrl }}"
-                        @class([
-                            'inline-flex items-center justify-center rounded-lg bg-blue-600 font-semibold text-white shadow-sm transition hover:bg-blue-700',
-                            'w-full px-4 py-2.5 text-sm' => !$isPremium,
-                            'px-5 py-2.5 text-sm' => $isPremium,
-                        ])
-                    >
-                        Bekijk vacature
-
-                        <span class="ml-2 transition-transform duration-150 group-hover:translate-x-1">→</span>
-                    </a>
+                    <p>Deadline <span class="font-medium text-slate-700">{{ $vacancy->deadline_at->translatedFormat('j F Y') }}</span></p>
                 @endif
             </div>
 
+            @if ($detailUrl)
+                <a class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $detailUrl }}">
+                    Bekijk vacature
+                    <span class="ml-2 transition-transform duration-150 group-hover:translate-x-1" aria-hidden="true">→</span>
+                </a>
+            @endif
         </div>
-
     </div>
 </article>

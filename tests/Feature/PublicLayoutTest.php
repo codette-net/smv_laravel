@@ -32,6 +32,8 @@ function homepageSearchVacancy(string $title, array $attributes = []): Vacancy
 }
 
 test('the homepage renders the shared public navigation footer and vacancy search form', function () {
+    homepageSearchVacancy('Homepage kaartcontract');
+
     $response = $this->get(route('home'));
 
     $response->assertOk()
@@ -42,7 +44,11 @@ test('the homepage renders the shared public navigation footer and vacancy searc
         ->assertSee('name="locatie"', false)
         ->assertSee('name="dienstverband"', false)
         ->assertSee('name="functiegebied"', false)
-        ->assertSee('<select class="form-select w-full" id="locatie"', false)
+        ->assertSee('id="vacancy-filter-form"', false)
+        ->assertSee('data-primary-vacancy-filters', false)
+        ->assertSee('data-vacancy-sort', false)
+        ->assertSee('form="vacancy-filter-form"', false)
+        ->assertSee('data-vacancy-card-grid', false)
         ->assertSee('href="'.route('home').'"', false)
         ->assertSee('href="'.route('vacancies.index').'"', false)
         ->assertSee('href="'.route('companies.index').'"', false)
@@ -218,11 +224,18 @@ test('the public account menu shows the dashboard link with panel access', funct
 });
 
 test('the vacancy index progressively enhances its shared live-search filter interaction', function () {
+    homepageSearchVacancy('Vacaturekaart contract');
+
     $this->get(route('vacancies.index'))
         ->assertOk()
         ->assertSee('action="'.route('vacancies.index').'"', false)
         ->assertSee('method="GET"', false)
-        ->assertSee('<select class="form-select w-full" id="locatie"', false)
+        ->assertSee('id="vacancy-filter-form"', false)
+        ->assertSee('data-primary-vacancy-filters', false)
+        ->assertSee('data-advanced-vacancy-filters', false)
+        ->assertSee('data-vacancy-sort', false)
+        ->assertSee('form="vacancy-filter-form"', false)
+        ->assertSee('data-vacancy-card-grid', false)
         ->assertSee('x-on:input.debounce.350ms="submitSearch()"', false)
         ->assertSee('role="status" aria-live="polite"', false)
         ->assertDontSee('requestSubmit()', false)
@@ -238,9 +251,32 @@ test('homepage live-search requests return only the existing results region', fu
         ->assertOk()
         ->assertViewIs('home.partials.vacancy-results')
         ->assertSee('data-vacancy-results', false)
+        ->assertSee('data-vacancy-sort', false)
+        ->assertSee('form="vacancy-filter-form"', false)
         ->assertSee('data-result-count="1"', false)
         ->assertSee('Live homepage resultaat')
         ->assertDontSee('Sales- en marketingvacatures zonder de ruis');
+});
+
+test('vacancy cards render compact salary text and preserve featured bookmark separation hooks', function () {
+    $vacancy = homepageSearchVacancy('Compact uitgelichte vacature', [
+        'is_featured' => true,
+        'salary_min' => 3500,
+        'salary_max' => 4500,
+        'salary_currency' => 'EUR',
+        'salary_period' => CompensationPeriod::Month,
+        'salary_basis' => SalaryBasis::GrossFullTimeEquivalent,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee($vacancy->title)
+        ->assertSee('data-card-tier="featured"', false)
+        ->assertSee('data-vacancy-bookmark', false)
+        ->assertSee('data-compensation-summary', false)
+        ->assertSee('€ 3.500 tot € 4.500 bruto per maand')
+        ->assertDontSee('€ 3.500 – € 4.500', false)
+        ->assertDontSee('Salaris:');
 });
 
 test('homepage and vacancy listing share compensation filter semantics while preserving their routes', function () {

@@ -89,6 +89,18 @@ query, and submits with Enter. A delayed first response followed by a newer quer
 abort/sequence protection prevents stale results from winning. Keep a manual Chrome/Windows
 check on shared staging because the original observation came from that environment.
 
+### Vacancy listing polish regression (SMV-118A)
+
+`tests/Browser/public.spec.mjs` also checks the shared homepage/directory listing contract at
+320, 375, 768, 1024 and 1440 px. It verifies vertical keyword/place controls, the responsive
+advanced-filter columns, visible native sorting, bounded compact-card widths, truthful compact
+salary text, separation between the featured badge and save control, and absence of horizontal
+overflow. It then combines a live keyword query with `sort=az`, confirms both parameters remain
+in the URL, the sort control keeps focus/value after partial replacement and the document marker
+proves that no full-page navigation occurred. Before/after desktop and mobile screenshots are
+kept as local review evidence outside the repository; shared staging and the wider production
+browser matrix remain manual gates.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

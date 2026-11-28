@@ -6,18 +6,25 @@
 
 @php
     $variantClass = match ($variant) {
-        'primary' => 'bg-blue-500/20 text-blue-700',
-        'success' => 'bg-green-500/20 text-green-700',
-        'warning' => 'bg-yellow-500/20 text-yellow-700',
-        'danger' => 'bg-red-500/20 text-red-700',
-        'info' => 'bg-blue-500/20 text-blue-600',
-        'dark' => 'bg-gray-700 text-gray-100',
-        default => 'bg-gray-400/20 text-gray-500',
+        'primary' => 'border border-blue-700/20 bg-blue-500/10 text-blue-800',
+        'success' => 'border border-green-700/20 bg-green-500/10 text-green-800',
+        'warning' => 'border border-amber-700/20 bg-amber-500/10 text-amber-800',
+        'danger' => 'border border-red-700/20 bg-red-500/10 text-red-800',
+        'info' => 'border border-sky-700/20 bg-sky-500/10 text-sky-800',
+        'dark' => 'border border-slate-700/25 bg-slate-700 text-white',
+        'featured' => 'border border-accent-700/20 bg-accent-500/10 text-accent-800',
+        'employment' => 'border border-blue-700/20 bg-blue-500/10 text-blue-800',
+        'workplace' => 'border border-emerald-700/20 bg-emerald-500/10 text-emerald-800',
+        'sector' => 'border border-violet-700/20 bg-violet-500/10 text-violet-800',
+        'function' => 'border border-indigo-700/20 bg-indigo-500/10 text-indigo-800',
+        'experience' => 'border border-amber-700/20 bg-amber-500/10 text-amber-800',
+        'tag' => 'border border-dashed border-slate-500/30 bg-white text-slate-700',
+        default => 'border border-gray-600/20 bg-gray-400/10 text-gray-700',
     };
 @endphp
 
 <span {{ $attributes->class([
-    'inline-flex items-center font-medium rounded-full text-center',
+    'inline-flex items-center rounded-full text-center font-medium leading-none',
     $variantClass,
     'text-xs px-2 py-0.5' => $size === 'xs',
     'text-sm px-2.5 py-1' => $size !== 'xs',

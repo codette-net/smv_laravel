@@ -1,14 +1,16 @@
 <section class="min-w-0 lg:grow" aria-labelledby="vacature-resultaten" data-vacancy-results data-result-count="{{ $vacancies->total() }}">
-    <div class="mb-8 flex flex-col gap-4 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div class="mb-6 flex flex-col gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <h2 class="font-inter text-3xl font-bold text-gray-800" id="vacature-resultaten">{{ $vacancies->total() }} {{ Str::plural('vacature', $vacancies->total()) }} gevonden</h2>
             <p class="mt-2 text-sm text-gray-500">Gebruik de filters om de resultaten te verfijnen.</p>
         </div>
-        <x-vacancy.active-filters :filters="$activeFilters" />
+        <x-vacancy.sort-control :sort="$sort" :sort-options="$sortOptions" />
     </div>
 
+    <x-vacancy.active-filters :filters="$activeFilters" />
+
     @if ($vacancies->isNotEmpty())
-        <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
+        <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,18rem))] sm:justify-start" data-vacancy-card-grid>
             @foreach ($vacancies as $vacancy)
                 <x-vacancy.card :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
             @endforeach

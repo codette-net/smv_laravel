@@ -80,7 +80,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-116 Company placement credits and entitlements | **P0 — DONE** | Eligible paid OrderItems grant individually tracked Company credits exactly once from immutable quantity/duration/priority/benefit snapshots. Company-scoped allocation, publication-time activation, expiry, SQL ranking, audit history, recovery command, employer overview, staff inspection and deterministic acceptance fixtures are implemented without bypassing review. |
 | SMV-117 Order cancellation, refunds and internal audit | **DONE** | Authorized unpaid cancellation and provider-authoritative complete refunds now use durable audited operations, idempotent reconciliation and fail-closed placement-credit review safeguards. |
 | SMV-119 Commerce acceptance UX and role-aware account | **DONE** | Actual Company ownership makes `/account` employer-first while candidate activity remains accessible in the same account. Placement lifecycle counts/blockers, consistent Order/payment badges, Dutch EUR formatting, customer refund/review wording and discoverable staff actions are covered without changing payment, publication or ranking behavior. |
-| SMV-118 Promotional Vacancy banner and UI/UX polish | **P2 — RESERVED FOR UI/UX ROUND** | Add an optional scheduled, admin-managed full-width Vacancy banner variant with optional image/short text, using the normal detail URL, visibility and apply tracking. Keep it independent from ranking, featured state and automatic Superior fulfilment. |
+| SMV-118 Promotional Vacancy banner and UI/UX polish | **P2 — IN PROGRESS (SMV-118A)** | Coordinating parent for listing/card/filter polish (A), detail/publishing/Blog polish (B), Filament polish (C) and the original optional promotional Vacancy banner contract (D). The banner remains planned and independent from ranking, featured state and automatic Superior fulfilment. |
 | SMV-052 Employer vacancy-posting flow | **OBSOLETE** | Superseded by the more explicit SMV-078 staged advertising and quick-registration flow; do not implement both. |
 | SMV-078 Employer vacancy advertising flow & quick registration | **DONE (stabilized account foundation)** | Guests choose a placement before auth; public login/registration, owned Company onboarding/profile editing, protected Vacancy drafts, preview, pending moderation hand-off and owned Vacancy history exist without payment/publication entitlement. |
 | SMV-079 Saved Vacancies | **DONE** | User-owned Vacancy and Company-profile saves, guest auth continuation, public card state and private paginated account lists exist. |
@@ -152,8 +152,8 @@ In parallel, continue the Phase G release gates: finish evidence for SMV-071, im
 SMV-072 browser smoke, complete SMV-044/045 legacy URL inventory and redirects, run the
 SMV-046 staging SEO crawl, approve/freeze content, then execute SMV-073 and SMV-074.
 SMV-109 is a shared prerequisite for browser and dry-run work. SMV-112/116 now supply the Stripe
-payment and paid-placement path; SMV-117 remains the explicit reversal/refund boundary. SMV-118
-remains reserved for the later consolidated UI/UX round;
+payment and paid-placement path; SMV-117 remains the explicit reversal/refund boundary. SMV-118A
+completes the shared listing/card/filter UX round while SMV-118B/C and the original banner work remain planned;
 SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 ### A. Functional / MVP
@@ -322,21 +322,50 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
   payment-provider behavior changed.
 #### SMV-118 — Promotional Vacancy banner and UI/UX polish
 
-- **Status:** P2 — RESERVED FOR UI/UX ROUND
-- **Goal:** add an optional visually distinctive presentation variant to an existing Vacancy,
-  not a new Vacancy type or automatic package benefit.
-- **Scope:** admin-managed placement and optional schedule, optional banner-specific image and
-  short text, full container/grid width where supported (`col-span-2` on suitable desktop
-  grids), responsive mobile treatment and reusable Blade/Tailwind presentation using existing
-  image conventions.
-- **Safety:** preserve the normal Vacancy detail URL, public visibility, application destination
-  and outbound tracking. Keep banner placement independent from commercial score,
-  `is_featured` and Superior; never promise it automatically with a package. Preserve the
-  SMV-072C live-search result-region replacement, focus, scroll and URL behavior when banners
-  are later added to search results.
-- **Acceptance:** inactive/out-of-window/non-public Vacancies never render as banners; ordinary
-  cards remain unchanged; accessible responsive output and existing click/detail behavior are
-  covered in the later consolidated UI/UX/browser pass.
+- **Status:** P2 — IN PROGRESS; SMV-118A is done and the parent remains open for B/C/D.
+- **Purpose:** coordinate the consolidated UI/UX round without replacing or weakening the
+  originally approved SMV-118 promotional Vacancy banner contract.
+- **Workstreams:**
+  - **SMV-118A — Vacancy listings, cards and search/filter UX:** DONE. Polishes the shared
+    homepage and `/vacatures` container, compact Vacancy card, salary summary, filter layout,
+    native selects, sorting placement and badge foundations while preserving commercial order,
+    the server-rendered GET fallback and every SMV-072C live-search guarantee.
+  - **SMV-118B — Vacancy detail, publishing and Blog UX:** PLANNED. Present Vacancy descriptions
+    in an editorial off-white panel with a subtle border/shadow and 4 px radius; use brand
+    dividers, distinguish structured taxonomy badges from free tags, improve Featured/share
+    controls, and make related Vacancy cards use larger centered imagery, bottom-aligned text,
+    non-overlapping bookmarks and subtle borders on Vacancy and Company detail. Add visible
+    rich-text toolbar active states and improve Blog discovery with a latest article, simple
+    category/tag filters, useful sorting and discoverable category/tag archives.
+  - **SMV-118C — Filament backoffice UX:** PLANNED. Replace poorly presented custom dashboard
+    sections with appropriate Filament widgets, infolists or Livewire components; present saved
+    statistics as KPIs/readable lists; improve rich-text and large-form widths, responsive grids,
+    logical field groups and wide-table wrapping/visibility/scrolling. Add supported status badges,
+    attention indicators and urgency-first sorting for pending Vacancies, Orders, refunds and
+    other review work, plus useful sorting and clearer ranking/placement administration without
+    changing authorization or business rules.
+  - **SMV-118D — Promotional Vacancy banner:** PLANNED. This label describes the existing reserved
+    SMV-118 functionality; historical references to the “SMV-118 banner” remain valid and its
+    original acceptance criteria are preserved below.
+
+##### Preserved promotional Vacancy banner contract
+
+- Optional presentation variant of an existing Vacancy, never a new Vacancy type or automatic
+  package benefit.
+- Admin-managed placement and optional schedule, with an optional banner-specific image and short
+  promotional text.
+- Full container/grid width where suitable, including `col-span-2` on compatible desktop grids,
+  with a responsive mobile presentation and reusable Blade/Tailwind/image conventions.
+- Preserve the normal Vacancy detail URL, public visibility, application destination and outbound
+  click tracking.
+- Keep banner state independent from commercial ranking, `is_featured` and Superior entitlement;
+  no Package automatically grants banner placement.
+- Inactive, scheduled-out or non-public Vacancies never render as banners; ordinary Vacancy cards
+  remain ordinary cards.
+- Future banner rendering belongs inside the shared replaceable result partial and must preserve
+  SMV-072C scroll, focus/caret, URL/history, stale-response and no-JavaScript GET behavior.
+- Accessible responsive output and existing detail/application behavior require focused Pest and
+  browser regression coverage when the banner work is implemented.
 
 #### SMV-078 — Employer vacancy advertising flow, account foundation and stabilization
 
