@@ -104,12 +104,12 @@ export function analyticsCounts() {
     return JSON.parse(result.stdout);
 }
 
-export async function publicLogin(page, email) {
+export async function publicLogin(page, email, expectedDestination = /\/account(?:$|\?)/) {
     await page.goto('/inloggen');
     await page.getByLabel('E-mailadres').fill(email);
     await page.getByLabel('Wachtwoord').fill('acceptance-demo-password');
     await page.getByRole('button', { name: 'Inloggen' }).click();
-    await expect(page).toHaveURL(/\/account(?:$|\?)/);
+    await expect(page).toHaveURL(expectedDestination);
 }
 
 export async function staffLogin(page, email) {

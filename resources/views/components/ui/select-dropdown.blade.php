@@ -36,7 +36,7 @@
             {{ $attributes->whereStartsWith('x-') }}
         >
         <button
-            class="btn w-full justify-between min-w-44 bg-white border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-800"
+            class="btn min-w-44 w-full justify-between rounded-lg border-gray-300 bg-white text-gray-700 shadow-sm transition hover:border-gray-400 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             id="{{ $id }}"
             type="button"
             aria-haspopup="listbox"

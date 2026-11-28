@@ -431,10 +431,29 @@ as, for example, `€ 3.500 tot € 4.500 bruto per maand`; basis-neutral and ho
 truthful and are not converted. Featured labels and top-right save controls have separate layout
 space. The dormant premium presentation remains presentational only; no ranking, entitlement,
 publication or application behavior changed.
+
+SMV-118B extends that presentation system into Vacancy detail, publishing and Blog surfaces.
+Vacancy descriptions now sit in an off-white editorial panel with a restrained brand border,
+shadow and four-pixel radius. Structured taxonomy and free-form tags remain visibly distinct;
+public category/tag badges are limited to blue, emerald and slate families. `Uitgelicht` and
+`Nieuw` use two green shades, and red is reserved for error/danger feedback. LinkedIn/copy-link
+controls have explicit accessible names and live copy feedback. The existing shared compact
+related-Vacancy card provides larger centered Company imagery, safe title wrapping and a
+dedicated non-overlapping bookmark column on both Vacancy and Company detail pages.
+
+The existing in-house rich-text field remains the publishing boundary and progressively exposes
+active heading, bold, italic and list state without replacing its textarea fallback. The Blog
+index features the latest public article once, then offers typed category/tag filters and
+oldest/newest sorting. Filter/sort discovery URLs are `noindex, follow` with the clean Blog index
+as canonical; clean pagination retains the established page-1-clean/page-2-self-canonical rule.
+
 Vacancy cards use a top-right bookmark icon with the shared white tooltip pattern; the
 public detail page retains the explicit text control. Company cards use the equivalent
-icon for separately persisted Company-profile saves. State is loaded in bulk with the
-public query and never queried from Blade. The
+icon for separately persisted Company-profile saves. The Company information sidebar reuses that
+same control in its dedicated top-right column, while configured social profiles render as
+labelled icon rows rather than wrapping compact links. Vacancy detail reuses the canonical
+public-Vacancy scope for an eager-loaded Company count and only shows `2+ openstaande vacatures`.
+State is loaded outside Blade with the public query and never queried from Blade. The
 premium variant remains dormant presentation code because no persisted listing tier
 exists; do not treat that variant as completed commercial functionality.
 
@@ -579,8 +598,8 @@ billable-click claims. There is no public/employer analytics UI and no cookie, f
 IP, user-agent, referrer or identity tracking.
 
 SMV-118 is the coordinating UI/UX parent. SMV-118A completes the shared listing/card/filter
-polish described above. SMV-118B (Vacancy detail, publishing and Blog), SMV-118C (Filament
-backoffice) and SMV-118D remain planned. SMV-118D preserves the original optional banner
+polish described above, and SMV-118B completes Vacancy detail, publishing and Blog discovery
+polish. SMV-118C (Filament backoffice) and SMV-118D remain planned. SMV-118D preserves the original optional banner
 contract for an existing Vacancy: full container/grid width where supported, `col-span-2` on
 suitable desktop grids, a responsive mobile layout, optional banner-specific image and short
 text, and admin-controlled placement/scheduling. It keeps the normal Vacancy detail link,

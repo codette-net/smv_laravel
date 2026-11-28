@@ -64,7 +64,14 @@ class VacancyController extends Controller
         abort_unless(Vacancy::query()->publiclyVisible()->whereKey($vacancy->getKey())->exists(), 404);
         abort_unless($vacancy->company()->publiclyVisible()->exists(), 404);
 
-        $vacancy->load(['company.media', 'categories.parent', 'tags']);
+        $vacancy->load([
+            'company' => fn ($query) => $query->withCount([
+                'vacancies as public_vacancies_count' => fn ($query) => $query->publiclyVisible(),
+            ]),
+            'company.media',
+            'categories.parent',
+            'tags',
+        ]);
         $vacancy->setAttribute(
             'is_saved',
             auth()->user()?->savedVacancies()->whereKey($vacancy)->exists() ?? false,

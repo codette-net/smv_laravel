@@ -4,6 +4,7 @@ use App\Enums\CompanyStatus;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Models\Company;
+use App\Models\User;
 use App\Models\Vacancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -83,6 +84,8 @@ test('only current published vacancies are shown for a company', function () {
     $this->get(route('bedrijven.show', $company))
         ->assertOk()
         ->assertSee('Zichtbare vacature')
+        ->assertSee('data-related-vacancy-card', false)
+        ->assertSee('data-related-vacancy-bookmark', false)
         ->assertDontSee('Concept vacature')
         ->assertDontSee('Ingevulde vacature')
         ->assertDontSee('Gesloten vacature')
@@ -96,4 +99,23 @@ test('a company without public vacancies renders an empty state', function () {
     $this->get(route('bedrijven.show', $company))
         ->assertOk()
         ->assertSee('Momenteel geen openstaande vacatures.');
+});
+
+test('the company sidebar renders vertical social links and the shared saved-company state', function () {
+    $company = publicCompany([
+        'linkedin_url' => 'https://www.linkedin.com/company/voorbeeld',
+        'facebook_url' => 'https://www.facebook.com/voorbeeld',
+        'instagram_url' => 'https://www.instagram.com/voorbeeld',
+        'video_url' => 'https://www.youtube.com/watch?v=voorbeeld',
+    ]);
+    $user = User::factory()->create();
+    $user->savedCompanies()->attach($company);
+
+    $this->actingAs($user)->get(route('bedrijven.show', $company))
+        ->assertOk()
+        ->assertSeeInOrder(['LinkedIn', 'Facebook', 'Instagram', 'Video'])
+        ->assertSee('aria-label="Verwijder uit bewaarde bedrijven"', false)
+        ->assertSee('x-on:submit.prevent="toggle"', false)
+        ->assertSee('target="_blank"', false)
+        ->assertSee('rel="noopener noreferrer"', false);
 });

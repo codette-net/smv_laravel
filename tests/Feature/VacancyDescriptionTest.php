@@ -84,7 +84,11 @@ test('the employer editor is progressively enhanced and stores sanitized rich te
         ->assertSee('contenteditable="true"', false)
         ->assertSee('<textarea', false)
         ->assertSee('Opmaak vacaturebeschrijving')
+        ->assertSee('data-rich-text-toolbar', false)
+        ->assertSee('data-rich-text-editor', false)
         ->assertSee('aria-label="Vet"', false)
+        ->assertSee('x-bind:aria-pressed="active.bold.toString()"', false)
+        ->assertSee("active.unorderedList && 'border-blue-600 bg-blue-100 text-blue-900'", false)
         ->assertSee('aria-label="Genummerde lijst"', false)
         ->assertSee('aria-label="Opnieuw"', false);
 

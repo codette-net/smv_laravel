@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Models\BlogPost;
 use App\Models\Vacancy;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
 
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 
@@ -46,3 +48,26 @@ foreach (range(1, 8) as $number) {
     $fixture->save();
     $fixture->categories()->sync($source->categories()->pluck('categories.id'));
 }
+
+$blogSource = BlogPost::query()
+    ->publiclyVisible()
+    ->oldest('published_at')
+    ->firstOrFail();
+
+BlogPost::query()
+    ->where('slug', 'like', 'browser-blog-pagination-fixture-%')
+    ->forceDelete();
+
+$blogAttributes = $blogSource->getAttributes();
+unset($blogAttributes['id']);
+
+DB::table('blog_posts')->insert(array_map(function (int $number) use ($blogAttributes): array {
+    return [
+        ...$blogAttributes,
+        'slug' => "browser-blog-pagination-fixture-{$number}",
+        'title' => "Browser blog pagination fixture {$number}",
+        'published_at' => now()->subYears(2)->addDays($number),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ];
+}, range(1, 12)));

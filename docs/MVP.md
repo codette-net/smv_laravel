@@ -252,9 +252,10 @@ an access grant and is not silently rewritten for existing users.
 
 SMV-118 is outside the commercial implementation sequence and coordinates the consolidated
 UI/UX round. SMV-118A completes the shared homepage/directory listing, card, filter and sort
-polish while preserving the SMV-072C live-search contract. Vacancy detail/publishing/Blog polish
-(B), Filament backoffice polish (C) and the original optional scheduled full-width banner (D)
-remain planned. The banner remains separate from ranking, `is_featured` and Superior entitlement.
+polish while preserving the SMV-072C live-search contract. SMV-118B completes the Vacancy-detail
+editorial treatment, shared related cards, publishing-editor state and Blog discovery controls.
+Filament backoffice polish (C) and the original optional scheduled full-width banner (D) remain
+planned. The banner remains separate from ranking, `is_featured` and Superior entitlement.
 
 ### Production-like acceptance data
 
@@ -321,7 +322,10 @@ The MVP must be capable of demonstrating:
 A simple Blog is part of MVP scope and is implemented as a native Laravel/Filament
 module. It includes public index/detail pages, typed Blog categories and tags, archives,
 Media Library cover images, manual relations to public Vacancies and Companies, shared
-SEO/JSON-LD and sitemap integration.
+SEO/JSON-LD and sitemap integration. The index features the latest public article once and
+provides typed category/tag filtering, oldest/newest sorting and paginated discovery. Filtered
+discovery URLs stay `noindex, follow` and canonicalize to the clean Blog index; clean pagination
+keeps the established canonical convention.
 
 Reason:
 
