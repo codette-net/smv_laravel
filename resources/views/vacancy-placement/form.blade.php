@@ -111,7 +111,7 @@
                         <legend class="text-lg font-semibold text-slate-900">Solliciteren</legend>
                         <div class="mt-5">
                             <label class="mb-1 block text-sm font-medium" for="application_mode">Sollicitatiemethode <span class="text-red-500" aria-hidden="true">*</span></label>
-                            <select class="form-select w-full" id="application_mode" name="application_mode" x-model="mode" required aria-required="true" @if ($errors->has('application_mode')) aria-invalid="true" aria-describedby="application_mode-error" @endif>
+                            <select class="form-select w-full rounded-lg border-gray-300 bg-white text-gray-800 shadow-sm transition focus:border-blue-500 focus:ring-blue-500" id="application_mode" name="application_mode" x-model="mode" required aria-required="true" @if ($errors->has('application_mode')) aria-invalid="true" aria-describedby="application_mode-error" @endif>
                                 @foreach (\App\Enums\ApplicationMode::cases() as $mode)
                                     <option value="{{ $mode->value }}" @selected($applicationMode === $mode->value)>{{ $mode->getLabel() }}</option>
                                 @endforeach

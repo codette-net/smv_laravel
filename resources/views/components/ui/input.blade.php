@@ -21,7 +21,7 @@
     </label>
     <input
         {{ $attributes->class([
-            'form-input w-full',
+            'form-input w-full rounded-lg border-gray-300 bg-white text-gray-800 shadow-sm transition focus:border-blue-500 focus:ring-blue-500',
             'border-red-300' => $errorMessage,
             'dark:disabled:placeholder:text-gray-600 disabled:border-gray-200 dark:disabled:border-gray-700 disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-400 dark:disabled:text-gray-600 disabled:cursor-not-allowed shadow-none' => $disabled,
         ]) }}

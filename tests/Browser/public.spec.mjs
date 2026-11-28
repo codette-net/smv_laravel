@@ -86,6 +86,7 @@ for (const viewport of [
         await search.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 120));
         const initialScroll = await page.evaluate(() => window.scrollY);
 
+        allowAbortedRequest(page, /\?zoek=.+&sort=nieuwste/);
         await search.pressSequentially('Business developer', { delay: 60 });
         await expect(page).toHaveURL(/zoek=Business(?:\+|%20)developer/, { timeout: 30_000 });
         await expect(page.getByText('Business developer externe sollicitatielink').first()).toBeVisible({ timeout: 30_000 });
@@ -266,8 +267,11 @@ test('vacancy listing controls and compact cards remain usable at representative
         expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(bookmarkBox.x);
 
         await page.getByRole('button', { name: /Meer filters/ }).click();
-        const advancedColumns = await page.locator('[data-advanced-vacancy-filters]').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
-        expect(advancedColumns).toBe(width >= 1280 ? 2 : 1);
+        const advancedLayout = await page.locator('[data-advanced-vacancy-filters]').evaluate((element) => ({
+            columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+            containerWidth: element.parentElement?.parentElement?.getBoundingClientRect().width ?? 0,
+        }));
+        expect(advancedLayout.columns).toBe(advancedLayout.containerWidth >= 360 ? 2 : 1);
     }
 
     const documentMarker = await page.evaluate(() => {

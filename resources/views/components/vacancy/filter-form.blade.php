@@ -149,7 +149,7 @@
         <a
             class="absolute right-0 top-0 text-sm font-semibold text-orange-500 hover:text-orange-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             x-on:click.prevent="clearSearch($event.currentTarget.href)"
-            href="{{ $formAction }}"
+            data-clear-vacancy-filters href="{{ $formAction }}"
         >
             Wis filters
         </a>

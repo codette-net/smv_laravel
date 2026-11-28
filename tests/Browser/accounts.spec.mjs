@@ -109,7 +109,16 @@ test('employer can inspect commerce states and create a safe local draft', async
     await page.keyboard.press('Enter');
     await expect(company).toContainText('Noorderlicht Sales Studio');
     await page.getByLabel('Functietitel').fill('Browser smoke conceptvacature');
-    await page.getByRole('textbox', { name: 'Vacaturebeschrijving' }).first().fill('Veilige fictieve browseromschrijving voor de lokale acceptatiesuite.');
+    const editor = page.locator('[data-rich-text-editor]');
+    const bold = page.getByRole('button', { name: 'Vet' });
+    const unorderedList = page.getByRole('button', { name: 'Opsomming' });
+    await editor.fill('Actieve opmaakcontrole');
+    await editor.press('Control+A');
+    await bold.click();
+    await expect(bold).toHaveAttribute('aria-pressed', 'true');
+    await unorderedList.click();
+    await expect(unorderedList).toHaveAttribute('aria-pressed', 'true');
+    await editor.fill('Veilige fictieve browseromschrijving voor de lokale acceptatiesuite.');
     await page.locator('input#location').fill('Utrecht');
 
     const mode = page.getByLabel('Sollicitatiemethode');

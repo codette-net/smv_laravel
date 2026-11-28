@@ -56,7 +56,8 @@ test('a publicly visible vacancy resolves by its canonical slug and renders its 
         ->assertSee(route('bedrijven.show', $vacancy->company), false)
         ->assertSee(route('vacancies.apply.external', $vacancy), false)
         ->assertDontSee('https://example.test/solliciteren', false)
-        ->assertSee('Solliciteren vóór:');
+        ->assertSee('Solliciteren vóór:')
+        ->assertDontSee('1 openstaande vacature');
 });
 
 test('non-public vacancies and unknown slugs return 404', function (array $attributes) {
@@ -90,6 +91,7 @@ test('the detail renders structured taxonomy tags and media-backed company brand
         Category::factory()->create(['name' => 'IT', 'type' => CategoryType::sector]),
         Category::factory()->create(['name' => 'Marketing', 'type' => CategoryType::function_area]),
         Category::factory()->create(['name' => 'Medior', 'type' => CategoryType::experience]),
+        Category::factory()->create(['name' => 'Hbo', 'type' => CategoryType::qualification]),
     ]);
     $vacancy->categories()->attach($categories->pluck('id'));
     $vacancy->syncTags(['AI', 'Content']);
@@ -103,9 +105,29 @@ test('the detail renders structured taxonomy tags and media-backed company brand
         ->assertSee('Sector')
         ->assertSee('Functiegebied')
         ->assertSee('Ervaring')
-        ->assertSee('AI')
-        ->assertSee('Content')
+        ->assertSee('Opleidingsniveau')
+        ->assertSee('Hbo')
+        ->assertSee('data-vacancy-taxonomy-badges', false)
+        ->assertSee('data-vacancy-free-tags', false)
+        ->assertSee('#AI')
+        ->assertSee('#Content')
         ->assertSee('Logo van '.$vacancy->company->name);
+});
+
+test('the public detail uses the editorial panel and accessible canonical sharing controls', function () {
+    $vacancy = publicDetailVacancy(['title' => 'Deelbare vacature', 'is_featured' => true]);
+    $url = route('vacancies.show', $vacancy);
+
+    $this->get($url)
+        ->assertOk()
+        ->assertSee('data-vacancy-description-panel', false)
+        ->assertSee('rounded-[4px]', false)
+        ->assertSee('data-vacancy-share-controls', false)
+        ->assertSee('aria-label="Delen op LinkedIn"', false)
+        ->assertSee('aria-label="Link kopiëren"', false)
+        ->assertSee('Link gekopieerd')
+        ->assertSee(urlencode($url), false)
+        ->assertSee('Uitgelichte vacature');
 });
 
 test('null optional fields do not render a fake deadline and email is a supported application destination', function () {
@@ -143,5 +165,37 @@ test('related vacancies include only other publicly visible vacancies at the sam
         ->assertOk()
         ->assertSee('Gerelateerde vacatures')
         ->assertSee($visible->title)
+        ->assertSee('data-related-vacancy-card', false)
+        ->assertSee('data-related-vacancy-bookmark', false)
         ->assertDontSee('Verborgen gerelateerde vacature');
+});
+
+test('the company sidebar counts only other currently public vacancies', function () {
+    $vacancy = publicDetailVacancy();
+    Vacancy::factory()->create([
+        'company_id' => $vacancy->company_id,
+        'status' => VacancyStatus::Active,
+        'is_filled' => false,
+        'published_at' => now()->subHour(),
+        'deadline_at' => now()->addWeek(),
+        'expires_at' => now()->addMonth(),
+    ]);
+    Vacancy::factory()->create([
+        'company_id' => $vacancy->company_id,
+        'status' => VacancyStatus::Draft,
+    ]);
+    Vacancy::factory()->create([
+        'company_id' => $vacancy->company_id,
+        'status' => VacancyStatus::Active,
+        'is_filled' => true,
+    ]);
+    Vacancy::factory()->create([
+        'company_id' => $vacancy->company_id,
+        'status' => VacancyStatus::Active,
+        'expires_at' => now()->subMinute(),
+    ]);
+
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertSee('2 openstaande vacatures');
 });

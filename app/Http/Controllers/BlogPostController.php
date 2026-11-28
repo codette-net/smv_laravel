@@ -7,18 +7,87 @@ use App\Models\BlogPost;
 use App\Models\Category;
 use App\Support\Seo\StructuredData;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Spatie\Tags\Tag;
 
 class BlogPostController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $posts = $this->publicPosts()->paginate(12);
+        $categorySlug = $this->querySlug($request, 'categorie');
+        $tagSlug = $this->querySlug($request, 'tag');
+        $sort = in_array($request->query('sort'), ['nieuwste', 'oudste'], true)
+            ? $request->query('sort')
+            : 'nieuwste';
+        $category = $categorySlug === '' ? null : Category::query()
+            ->where('type', CategoryType::blog_category->value)
+            ->where('slug', $categorySlug)
+            ->first();
+        $tag = $tagSlug === '' ? null : Tag::query()
+            ->where('type', 'blog')
+            ->where('slug->'.Tag::getLocale(), $tagSlug)
+            ->orderBy('id')
+            ->first();
+        $hasDiscoveryFilters = $categorySlug !== '' || $tagSlug !== '' || $sort !== 'nieuwste';
+        $page = max(1, $request->integer('page', 1));
+        $query = $this->publicPosts($sort)
+            ->when($categorySlug !== '', fn ($query) => $category === null
+                ? $query->whereRaw('1 = 0')
+                : $query->whereHas('categories', fn ($query) => $query
+                    ->whereKey($category->getKey())
+                    ->where('type', CategoryType::blog_category->value)))
+            ->when($tagSlug !== '', fn ($query) => $tag === null
+                ? $query->whereRaw('1 = 0')
+                : $query->whereHas('tags', fn ($query) => $query
+                    ->whereKey($tag->getKey())
+                    ->where('type', 'blog')));
+
+        $featuredPost = null;
+
+        if (! $hasDiscoveryFilters) {
+            $latestPost = $this->publicPosts()->first();
+
+            if ($latestPost !== null) {
+                $query->whereKeyNot($latestPost->getKey());
+                $featuredPost = $page === 1 ? $latestPost : null;
+            }
+        }
+
+        $posts = $query->paginate(12)->withQueryString();
+        $categories = Category::query()
+            ->where('type', CategoryType::blog_category->value)
+            ->whereHas('blogPosts', fn ($query) => $query->publiclyVisible())
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'slug']);
+        $tags = Tag::query()
+            ->where('type', 'blog')
+            ->whereIn('id', BlogPost::query()
+                ->publiclyVisible()
+                ->join('taggables', function ($join): void {
+                    $join->on('blog_posts.id', '=', 'taggables.taggable_id')
+                        ->where('taggables.taggable_type', BlogPost::class);
+                })
+                ->select('taggables.tag_id'))
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get()
+            ->unique(fn (Tag $tag): string => (string) $tag->slug)
+            ->values();
 
         return view('blog.index', [
+            'categories' => $categories,
+            'categorySlug' => $categorySlug,
+            'featuredPost' => $featuredPost,
             'posts' => $posts,
-            'canonical' => $this->paginationCanonical('blog.index', [], $posts->currentPage()),
+            'sort' => $sort,
+            'tagSlug' => $tagSlug,
+            'tags' => $tags,
+            'canonical' => $hasDiscoveryFilters
+                ? route('blog.index')
+                : $this->paginationCanonical('blog.index', [], $posts->currentPage()),
+            'robots' => $hasDiscoveryFilters ? 'noindex, follow' : 'index, follow',
         ]);
     }
 
@@ -104,17 +173,26 @@ class BlogPostController extends Controller
         ]);
     }
 
-    private function publicPosts()
+    private function publicPosts(string $sort = 'nieuwste')
     {
-        return BlogPost::query()
+        $query = BlogPost::query()
             ->publiclyVisible()
             ->with([
                 'media',
                 'categories' => fn ($query) => $query->where('type', CategoryType::blog_category->value),
                 'tags' => fn ($query) => $query->where('type', 'blog'),
-            ])
-            ->orderByDesc('published_at')
-            ->orderByDesc('id');
+            ]);
+
+        return $sort === 'oudste'
+            ? $query->orderBy('published_at')->orderBy('id')
+            : $query->orderByDesc('published_at')->orderByDesc('id');
+    }
+
+    private function querySlug(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) ? Str::limit(Str::slug($value), 100, '') : '';
     }
 
     /** @param array<string, string> $parameters */

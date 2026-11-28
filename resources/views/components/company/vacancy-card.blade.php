@@ -17,196 +17,88 @@
 
     $isNew = $vacancy->published_at
         && $vacancy->published_at->gte(now()->subDays(7));
+    $metadataCategories = $vacancy->categories->take(2);
+    $badgeVariant = fn ($category) => match ($category->type) {
+        \App\Enums\CategoryType::employment_type => 'employment',
+        \App\Enums\CategoryType::workplace => 'workplace',
+        \App\Enums\CategoryType::sector => 'sector',
+        \App\Enums\CategoryType::function_area => 'function',
+        \App\Enums\CategoryType::experience => 'experience',
+        default => 'neutral',
+    };
 @endphp
 
 <article
+    data-related-vacancy-card
+    data-card-tier="{{ $tier }}"
     @class([
-        'relative rounded-xl border px-5 py-4 transition duration-150 ease-in-out',
-
-        // Standard
-        'border-transparent bg-white shadow-xs hover:shadow-md'
-            => $tier === 'standard',
-
-        // Featured
-        'border-blue-200 bg-blue-50/60 shadow-md hover:shadow-lg'
-            => $isFeatured,
-
-        // Premium
-        'border-blue-300 bg-gradient-to-r from-blue-50 via-white to-blue-100 shadow-lg ring-1 ring-blue-100 hover:shadow-xl'
-            => $isPremium,
+        'relative min-w-0 overflow-hidden rounded-xl border bg-white shadow-xs transition duration-150 hover:border-blue-300 hover:shadow-md',
+        'border-slate-200' => $tier === 'standard',
+        'border-blue-300/70 bg-blue-50/50' => $isFeatured,
+        'border-blue-300 bg-gradient-to-r from-blue-50 via-white to-blue-100 ring-1 ring-blue-100' => $isPremium,
     ])
 >
-    <div class="absolute right-3 top-3 z-20">
-        <x-vacancy.save-button :vacancy="$vacancy" icon-only />
-    </div>
-
-    {{-- Premium accent --}}
     @if ($isPremium)
         <div class="absolute inset-y-3 left-0 w-1 rounded-r-full bg-blue-500"></div>
     @endif
 
+    <div class="flex min-h-36 items-stretch gap-4 p-4 sm:gap-5 sm:p-5">
+        <a class="flex size-16 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:size-20" href="{{ $detailUrl }}" tabindex="-1" aria-hidden="true" data-related-vacancy-media>
+            @if ($logoUrl)
+                <img class="h-full w-full object-contain p-2" src="{{ $logoUrl }}" alt="">
+            @else
+                <span class="text-2xl font-bold text-slate-300">
+                    {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
+                </span>
+            @endif
+        </a>
 
-    <div class="space-y-4 md:flex md:items-center md:justify-between md:space-x-2 md:space-y-0">
+        <div class="flex min-w-0 grow flex-col justify-end">
+            @if ($isFeatured || $isPremium || $isNew)
+                <div class="mb-2 flex flex-wrap gap-2">
+                    @if ($isPremium)
+                        <x-ui.badge icon="bolt" size="xs" variant="dark">Premium vacature</x-ui.badge>
+                    @elseif ($isFeatured)
+                        <x-ui.badge size="xs" variant="featured">Uitgelicht</x-ui.badge>
+                    @endif
+                    @if ($isNew)
+                        <x-ui.badge size="xs" variant="success">Nieuw</x-ui.badge>
+                    @endif
+                </div>
+            @endif
 
-        {{-- Left side --}}
-        <div class="flex min-w-0 items-start space-x-3 md:space-x-4">
-
-            {{-- Logo --}}
-            <div
-                @class([
-                    'mt-1 flex shrink-0 items-center justify-center overflow-hidden bg-white',
-                    'h-9 w-9 rounded-full' => !$isPremium,
-                    'h-11 w-11 rounded-lg shadow-xs' => $isPremium,
-                ])
-            >
-
-                @if ($logoUrl)
-
-                    <img
-                        class="h-full w-full object-contain p-0.5"
-                        src="{{ $logoUrl }}"
-                        alt=""
-                    >
-
-                @else
-
-                    <span class="text-sm font-bold text-gray-300">
-                        {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
-                    </span>
-
-                @endif
-
-            </div>
-
-
-            <div class="min-w-0">
-
-                {{-- Tier --}}
-                @if ($isFeatured || $isPremium)
-
-                    <div class="mb-1">
-
-                        @if ($isPremium)
-                            <x-ui.badge icon="bolt" size="xs" variant="dark">Premium vacature</x-ui.badge>
-
-                        @else
-                            <x-ui.badge size="xs" variant="primary">Uitgelicht</x-ui.badge>
-
-                        @endif
-
-                    </div>
-
-                @endif
-
-
-                {{-- Title --}}
-                <a
-                    class="inline-flex font-semibold text-gray-800 transition hover:text-blue-700"
-                    href="{{ $detailUrl }}"
-                >
+            <h3 class="line-clamp-2 text-base font-bold leading-snug text-slate-900 sm:text-lg">
+                <a class="transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $detailUrl }}">
                     {{ $vacancy->title }}
                 </a>
+            </h3>
 
+            <p class="mt-1 text-sm font-medium text-slate-600">{{ $vacancy->company->name }}</p>
 
-                {{-- Meta --}}
-                <div class="mt-1 flex flex-wrap items-center gap-x-1 text-sm text-gray-500">
+            @if ($vacancy->location || $salary)
+                <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+                    @if ($vacancy->location)<span>{{ $vacancy->location }}</span>@endif
+                    @if ($salary)<span class="font-medium text-slate-700">{{ $salary }}</span>@endif
+                </div>
+            @endif
 
-                    @foreach ($vacancy->categories->take(2) as $category)
-
-                        @if (!$loop->first)
-                            <span>/</span>
-                        @endif
-
-                        <span>{{ $category->name }}</span>
-
+            @if ($metadataCategories->isNotEmpty())
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                    @foreach ($metadataCategories as $category)
+                        <x-ui.badge :variant="$badgeVariant($category)" size="xs">{{ $category->name }}</x-ui.badge>
                     @endforeach
-
-
-                    @if ($vacancy->location)
-
-                        @if ($vacancy->categories->isNotEmpty())
-                            <span>/</span>
-                        @endif
-
-                        <span>{{ $vacancy->location }}</span>
-
-                    @endif
-
                 </div>
+            @endif
 
-
-                {{-- Premium extra information --}}
-                @if ($isPremium)
-
-                    <div class="mt-2 flex flex-wrap gap-2">
-
-                        @if ($salary)
-                            <span class="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-                                {{ $salary }}
-                            </span>
-                        @endif
-
-                        @foreach ($vacancy->categories->slice(2, 2) as $category)
-                            <span class="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-gray-500 shadow-xs">
-                                {{ $category->name }}
-                            </span>
-                        @endforeach
-
-                    </div>
-
-                @endif
-
-            </div>
-
-        </div>
-
-
-        {{-- Right side --}}
-        <div class="flex items-center space-x-4 pl-12 md:pl-0">
-
-            {{-- Published --}}
             @if ($vacancy->published_at)
-                <div class="whitespace-nowrap text-sm italic text-gray-500">
-                    {{ $vacancy->published_at->translatedFormat('j M') }}
-                </div>
+                <time class="mt-3 text-xs text-slate-500" datetime="{{ $vacancy->published_at->toDateString() }}">
+                    {{ $vacancy->published_at->translatedFormat('j M Y') }}
+                </time>
             @endif
-
-
-            {{-- New --}}
-            @if ($isNew)
-                <x-ui.badge size="xs" variant="success">Nieuw</x-ui.badge>
-            @endif
-
-
-            {{-- Featured --}}
-            @if ($isFeatured && !$isNew)
-                <x-ui.badge size="xs" variant="primary">Uitgelicht</x-ui.badge>
-            @endif
-
-
-            {{-- Premium --}}
-            @if ($isPremium)
-                <a
-                    href="{{ $detailUrl }}"
-                    class="hidden whitespace-nowrap rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 sm:inline-flex"
-                >
-                    Bekijk →
-                </a>
-            @endif
-
-
         </div>
 
+        <div class="shrink-0 self-start" data-related-vacancy-bookmark>
+            <x-vacancy.save-button :vacancy="$vacancy" icon-only />
+        </div>
     </div>
-
-
-    {{-- Premium excerpt --}}
-    @if ($isPremium && $vacancy->excerpt)
-
-        <p class="mt-3 border-t border-blue-100 pt-3 pl-14 text-sm leading-5 text-gray-600">
-            {{ Str::limit($vacancy->excerpt, 140) }}
-        </p>
-
-    @endif
-
 </article>

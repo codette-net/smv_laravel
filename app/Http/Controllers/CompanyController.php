@@ -64,7 +64,14 @@ class CompanyController extends Controller
     {
         abort_unless($company->isPubliclyVisible(), 404);
 
-        $company->load(['categories', 'media']);
+        $company->load(['categories', 'media'])
+            ->loadCount([
+                'vacancies as public_vacancies_count' => fn ($query) => $query->publiclyVisible(),
+            ]);
+        $company->setAttribute(
+            'is_saved',
+            auth()->user()?->savedCompanies()->whereKey($company)->exists() ?? false,
+        );
 
         $vacancies = $company->vacancies()
             ->with(['company', 'categories'])

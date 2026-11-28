@@ -16,8 +16,12 @@
 
         <div class="relative rounded-xl border border-gray-200 bg-gray-50 p-5">
 
+            <div class="absolute right-4 top-4">
+                <x-company.save-button :company="$company" />
+            </div>
+
             {{-- Company --}}
-            <div class="mb-6 text-center">
+            <div class="mb-6 px-10 text-center">
 
                 <div class="mb-2 inline-flex size-[72px] items-center justify-center overflow-hidden rounded-xl bg-white">
 
@@ -187,55 +191,47 @@
             {{-- Social links --}}
             @if ($hasSocials)
 
-                <div class="border-t border-gray-200 pt-4 text-center">
+                <div class="border-t border-gray-200 pt-4">
 
-                    <div class="flex flex-wrap justify-center gap-x-4 gap-y-2">
+                    <ul class="space-y-2">
 
                         @if ($company->linkedin_url)
-                            <a
-                                class="text-sm font-medium text-blue-700 hover:underline"
-                                href="{{ $company->linkedin_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                LinkedIn
-                            </a>
+                            <li>
+                                <a class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm font-medium text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $company->linkedin_url }}" target="_blank" rel="noopener noreferrer">
+                                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V8.98h3.42v1.57h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.29ZM5.32 7.41a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14Zm1.78 13.04H3.54V8.98H7.1v11.47Z" /></svg>
+                                    <span>LinkedIn</span>
+                                </a>
+                            </li>
                         @endif
 
                         @if ($company->facebook_url)
-                            <a
-                                class="text-sm font-medium text-blue-700 hover:underline"
-                                href="{{ $company->facebook_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                Facebook
-                            </a>
+                            <li>
+                                <a class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm font-medium text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $company->facebook_url }}" target="_blank" rel="noopener noreferrer">
+                                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.75l.41-3.12H13.5V7.89c0-.9.25-1.52 1.55-1.52h1.66V3.58c-.29-.04-1.27-.12-2.42-.12-2.39 0-4.03 1.46-4.03 4.14v2.28H7.56V13h2.7v8h3.24Z" /></svg>
+                                    <span>Facebook</span>
+                                </a>
+                            </li>
                         @endif
 
                         @if ($company->instagram_url)
-                            <a
-                                class="text-sm font-medium text-blue-700 hover:underline"
-                                href="{{ $company->instagram_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                Instagram
-                            </a>
+                            <li>
+                                <a class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm font-medium text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $company->instagram_url }}" target="_blank" rel="noopener noreferrer">
+                                    <svg class="size-4 shrink-0 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+                                    <span>Instagram</span>
+                                </a>
+                            </li>
                         @endif
 
                         @if ($company->video_url)
-                            <a
-                                class="text-sm font-medium text-blue-700 hover:underline"
-                                href="{{ $company->video_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                Video
-                            </a>
+                            <li>
+                                <a class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm font-medium text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $company->video_url }}" target="_blank" rel="noopener noreferrer">
+                                    <svg class="size-4 shrink-0 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="15" height="14" rx="2" /><path d="m18 10 3-2v8l-3-2" /><path d="m10 10 4 2-4 2v-4Z" fill="currentColor" stroke="none" /></svg>
+                                    <span>Video</span>
+                                </a>
+                            </li>
                         @endif
 
-                    </div>
+                    </ul>
 
                 </div>
 

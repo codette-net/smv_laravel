@@ -81,7 +81,7 @@
 
                     @if ($vacancy->is_featured)
                         <div class="mb-2">
-                            <x-ui.badge variant="warning">Uitgelichte vacature</x-ui.badge>
+                            <x-ui.badge variant="featured">Uitgelichte vacature</x-ui.badge>
                         </div>
                     @endif
 
@@ -130,6 +130,17 @@
                         @if ($vacancy->company->tagline)
                             <div class="text-sm italic text-gray-500">
                                 {{ $vacancy->company->tagline }}
+                            </div>
+                        @endif
+
+                        @if ($vacancy->company->public_vacancies_count > 1)
+                            <div class="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                                <svg class="size-4 shrink-0 fill-none stroke-current text-slate-400" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true">
+                                    <rect x="3" y="7" width="18" height="13" rx="2" />
+                                    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    <path d="M3 12h18" />
+                                </svg>
+                                <span>{{ $vacancy->company->public_vacancies_count }} openstaande {{ Str::plural('vacature', $vacancy->company->public_vacancies_count) }}</span>
                             </div>
                         @endif
 
@@ -223,7 +234,7 @@
 
 
                         <a
-                            class="btn w-full border-gray-200 text-center text-gray-800 hover:border-gray-300"
+                            class="btn w-full border-gray-400 text-center text-gray-800 hover:border-gray-500"
                             href="{{ route('bedrijven.show', $vacancy->company) }}"
                         >
                             Bedrijfsprofiel
@@ -240,58 +251,51 @@
                     || $vacancy->tags->isNotEmpty()
                 )
 
-                    <div class="mb-6">
+                    @php
+                        $taxonomyPresentation = [
+                            'dienstverband' => ['Dienstverband', 'employment'],
+                            'werklocatie' => ['Werklocatie', 'workplace'],
+                            'sector' => ['Sector', 'sector'],
+                            'functiegebied' => ['Functiegebied', 'function'],
+                            'ervaring' => ['Ervaring', 'experience'],
+                            'opleiding' => ['Opleidingsniveau', 'primary'],
+                        ];
+                    @endphp
 
-                        <div class="-m-1 flex flex-wrap items-center">
-
-                            @foreach (
-                                [
-                                    'dienstverband',
-                                    'werklocatie',
-                                    'sector',
-                                    'functiegebied',
-                                    'ervaring'
-                                ] as $key
-                            )
-
-                                @foreach ($taxonomy[$key] as $category)
-
-                                    <div class="m-1">
-                                        <span class="btn-xs rounded-full border-gray-200 px-2.5 py-1 text-xs text-gray-800 shadow-none">
-                                            <span class="sr-only">{{ ucfirst($key) }}:</span>
+                    <div class="mb-6 space-y-3">
+                        @if (collect($taxonomy)->flatten()->isNotEmpty())
+                            <div class="flex flex-wrap gap-2" data-vacancy-taxonomy-badges aria-label="Vacaturekenmerken">
+                                @foreach ($taxonomyPresentation as $key => [$label, $variant])
+                                    @foreach ($taxonomy[$key] as $category)
+                                        <x-ui.badge :variant="$variant">
+                                            <span class="sr-only">{{ $label }}:</span>
                                             {{ $category->parent
                                                 ? $category->parent->name . ' — ' . $category->name
                                                 : $category->name }}
-                                        </span>
-                                    </div>
-
+                                        </x-ui.badge>
+                                    @endforeach
                                 @endforeach
+                            </div>
+                        @endif
 
-                            @endforeach
-
-
-                            @foreach ($vacancy->tags as $tag)
-
-                                <div class="m-1">
-                                    <span class="btn-xs rounded-full border-blue-200 bg-blue-50 px-2.5 py-1 text-xs text-blue-700 shadow-none">
-                                        {{ $tag->name }}
-                                    </span>
-                                </div>
-
-                            @endforeach
-
-                        </div>
-
+                        @if ($vacancy->tags->isNotEmpty())
+                            <div class="flex flex-wrap items-center gap-2" data-vacancy-free-tags>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tags</span>
+                                @foreach ($vacancy->tags as $tag)
+                                    <x-ui.badge variant="tag">#{{ $tag->name }}</x-ui.badge>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
 
                 @endif
 
 
-                <hr class="my-6 border-t border-gray-100">
+                <hr class="my-6 border-t border-blue-700/15">
 
 
                 {{-- Vacancy description --}}
-                <section aria-labelledby="over-deze-vacature">
+                <section class="rounded-[4px] border border-blue-700/15 bg-neutral-100 p-5 shadow-sm sm:p-7" aria-labelledby="over-deze-vacature" data-vacancy-description-panel>
 
                     <h2
                         id="over-deze-vacature"
@@ -364,37 +368,44 @@
 
                         {{-- Share --}}
                         <div
-                            class="flex items-center"
+                            class="flex items-center gap-3"
                             x-data="{
-                                copied: false,
-                                copy() {
-                                    navigator.clipboard.writeText(window.location.href);
-                                    this.copied = true;
-                                    setTimeout(() => this.copied = false, 1500);
+                                copyStatus: '',
+                                async copy() {
+                                    const url = @js(route('vacancies.show', $vacancy));
+
+                                    try {
+                                        await navigator.clipboard.writeText(url);
+                                        this.copyStatus = 'Link gekopieerd';
+                                    } catch (error) {
+                                        this.copyStatus = 'Kopiëren is niet gelukt';
+                                    }
+
+                                    setTimeout(() => this.copyStatus = '', 2000);
                                 }
                             }"
+                            data-vacancy-share-controls
                         >
 
-                            <div class="mr-4 text-sm italic text-gray-500">
+                            <div class="text-sm font-medium text-gray-600">
                                 Delen:
                             </div>
 
 
-                            <div class="flex items-center space-x-3">
+                            <div class="relative flex items-center space-x-3">
 
                                 {{-- LinkedIn --}}
                                 <a
-                                    class="text-gray-400 hover:text-blue-700"
+                                    class="inline-flex size-10 items-center justify-center rounded-full border border-[#0a66c2]/25 bg-white text-[#0a66c2] transition hover:bg-[#0a66c2]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a66c2]"
                                     href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(route('vacancies.show', $vacancy)) }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    aria-label="Delen op LinkedIn"
                                 >
-                                    <span class="sr-only">Delen op LinkedIn</span>
-
                                     <svg
                                         class="fill-current"
-                                        width="16"
-                                        height="16"
+                                        width="19"
+                                        height="19"
                                         viewBox="0 0 16 16"
                                         aria-hidden="true"
                                     >
@@ -406,16 +417,13 @@
                                 {{-- Copy link --}}
                                 <button
                                     type="button"
-                                    class="relative text-gray-400 hover:text-blue-700"
+                                    class="relative inline-flex size-10 items-center justify-center rounded-full border border-blue-700/20 bg-white text-blue-700 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                                     @click="copy()"
+                                    aria-label="Link kopiëren"
                                 >
-                                    <span class="sr-only">
-                                        Link kopiëren
-                                    </span>
-
                                     <svg
-                                        width="16"
-                                        height="16"
+                                        width="19"
+                                        height="19"
                                         viewBox="0 0 24 24"
                                         fill="none"
                                         stroke="currentColor"
@@ -426,15 +434,10 @@
                                         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                                     </svg>
 
-                                    <span
-                                        x-cloak
-                                        x-show="copied"
-                                        class="absolute right-0 top-full mt-2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white"
-                                    >
-                                        Gekopieerd
-                                    </span>
-
                                 </button>
+
+                                <span class="sr-only" role="status" aria-live="polite" x-text="copyStatus"></span>
+                                <span class="absolute mt-24 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white shadow-sm" x-cloak x-show="copyStatus" x-text="copyStatus"></span>
 
                             </div>
 
@@ -448,7 +451,7 @@
                 {{-- Related vacancies --}}
                 @if ($relatedVacancies->isNotEmpty())
 
-                    <hr class="my-8 border-t border-gray-100">
+                    <hr class="my-8 border-t border-blue-700/15">
 
 
                     <section aria-labelledby="gerelateerde-vacatures">
@@ -525,6 +528,17 @@
                             @if ($vacancy->company->tagline)
                                 <div class="text-sm italic text-gray-500">
                                     {{ $vacancy->company->tagline }}
+                                </div>
+                            @endif
+
+                            @if ($vacancy->company->public_vacancies_count > 1)
+                                <div class="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                                    <svg class="size-4 shrink-0 fill-none stroke-current text-slate-400" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true">
+                                        <rect x="3" y="7" width="18" height="13" rx="2" />
+                                        <path d="M8 7V5a2 2 0 0 1 2 2v2" />
+                                        <path d="M3 12h18" />
+                                    </svg>
+                                    <span>{{ $vacancy->company->public_vacancies_count }} openstaande {{ Str::plural('vacature', $vacancy->company->public_vacancies_count) }}</span>
                                 </div>
                             @endif
 

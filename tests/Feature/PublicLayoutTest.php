@@ -124,7 +124,8 @@ test('the homepage applies submitted vacancy filters and keeps its debounced sea
         ->assertDontSee('Marketing specialist Amsterdam')
         ->assertDontSee('Verborgen conceptvacature')
         ->assertSee('value="accountmanager"', false)
-        ->assertSee('href="'.route('home').'">Wis filters</a>', false)
+        ->assertSee('data-clear-vacancy-filters href="'.route('home').'"', false)
+        ->assertSee('Wis filters')
         ->assertSee('action="'.route('home').'"', false)
         ->assertSee('x-on:input.debounce.350ms="submitSearch()"', false)
         ->assertSee('x-data="vacancyLiveSearch(', false)
@@ -138,10 +139,11 @@ test('the homepage keeps additional filters collapsible and opens them only for 
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('id="aanvullende-filters"', false)
-        ->assertSee('<details class="min-w-0 grow"', false)
+        ->assertSee('<details class="w-full min-w-0"', false)
         ->assertSee('filtersOpen: false', false)
         ->assertSee('x-data="vacancyLiveSearch(', false)
-        ->assertSee('aria-controls="aanvullende-filters" x-bind:aria-expanded="filtersOpen.toString()"', false);
+        ->assertSee('aria-controls="aanvullende-filters"', false)
+        ->assertSee('x-bind:aria-expanded="filtersOpen.toString()"', false);
 
     $this->get(route('home', ['zoek' => 'Accountmanager']))
         ->assertOk()
@@ -150,20 +152,22 @@ test('the homepage keeps additional filters collapsible and opens them only for 
     $this->get(route('home', ['zoek' => 'Accountmanager', 'meer_filters' => 1]))
         ->assertOk()
         ->assertSee('filtersOpen: true', false)
-        ->assertSee('<details class="min-w-0 grow" open', false);
+        ->assertSee('<details class="w-full min-w-0" open', false);
 
     $this->get(route('home', ['locatie' => 'Utrecht']))
         ->assertOk()
         ->assertSee('filtersOpen: false', false)
-        ->assertDontSee('<details class="min-w-0 grow" open', false)
-        ->assertSee('href="'.route('home').'">Wis filters</a>', false);
+        ->assertDontSee('<details class="w-full min-w-0" open', false)
+        ->assertSee('data-clear-vacancy-filters href="'.route('home').'"', false)
+        ->assertSee('Wis filters');
 
     $this->get(route('home', ['sector' => 'sales']))
         ->assertOk()
         ->assertSee('filtersOpen: true', false)
-        ->assertSee('<details class="min-w-0 grow" open', false)
+        ->assertSee('<details class="w-full min-w-0" open', false)
         ->assertSee('1 actieve aanvullende filtergroepen')
-        ->assertSee('href="'.route('home').'">Wis filters</a>', false)
+        ->assertSee('data-clear-vacancy-filters href="'.route('home').'"', false)
+        ->assertSee('Wis filters')
         ->assertSee('x-on:change=', false)
         ->assertSee('submitSearch()', false)
         ->assertDontSee('requestSubmit()', false);
@@ -301,7 +305,7 @@ test('homepage and vacancy listing share compensation filter semantics while pre
         ->assertSee($match->title)
         ->assertDontSee('Salaris onbekend')
         ->assertSee('action="'.route('home').'"', false)
-        ->assertSee('<details class="min-w-0 grow" open', false);
+        ->assertSee('<details class="w-full min-w-0" open', false);
 
     $this->get(route('vacancies.index', $parameters))
         ->assertOk()

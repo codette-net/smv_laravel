@@ -58,6 +58,56 @@ test('the public blog index contains only currently published posts in publicati
     expect(strpos($response->getContent(), $newer->title))->toBeLessThan(strpos($response->getContent(), $older->title));
 });
 
+test('the blog index features the latest public article once and keeps drafts out', function () {
+    BlogPost::factory()->published()->create(['title' => 'Ouder publiek artikel', 'published_at' => now()->subDays(2)]);
+    $latest = BlogPost::factory()->published()->create(['title' => 'Laatste publiek artikel', 'published_at' => now()->subDay()]);
+    BlogPost::factory()->create(['title' => 'Nieuw conceptartikel']);
+
+    $response = $this->get(route('blog.index'))
+        ->assertOk()
+        ->assertSee('data-blog-featured', false)
+        ->assertSee('Laatste artikel')
+        ->assertDontSee('Nieuw conceptartikel');
+
+    expect(substr_count($response->getContent(), $latest->title))->toBe(1);
+});
+
+test('blog discovery filters and sorts with typed category and tag isolation', function () {
+    config(['app.env' => 'production']);
+    $blogCategory = Category::create(['name' => 'Sales Blog', 'slug' => 'sales', 'type' => CategoryType::blog_category]);
+    Category::create(['name' => 'Sales Vacatures', 'slug' => 'sales', 'type' => CategoryType::sector]);
+    $locale = Tag::getLocale();
+    $blogTag = Tag::create(['name' => [$locale => 'Focus'], 'type' => 'blog']);
+    $vacancyTag = Tag::create(['name' => [$locale => 'Focus'], 'type' => 'vacancy']);
+    $older = BlogPost::factory()->published()->create(['title' => 'Eerste salesartikel', 'published_at' => now()->subDays(3)]);
+    $newer = BlogPost::factory()->published()->create(['title' => 'Tweede salesartikel', 'published_at' => now()->subDay()]);
+    $wrongType = BlogPost::factory()->published()->create(['title' => 'Alleen vacaturetag', 'published_at' => now()->subDays(2)]);
+    $older->categories()->attach($blogCategory);
+    $newer->categories()->attach($blogCategory);
+    $older->tags()->attach($blogTag);
+    $newer->tags()->attach($blogTag);
+    $wrongType->tags()->attach($vacancyTag);
+
+    $categoryResponse = $this->get(route('blog.index', ['categorie' => 'sales', 'sort' => 'oudste']))
+        ->assertOk()
+        ->assertSee($older->title)
+        ->assertSee($newer->title)
+        ->assertDontSee($wrongType->title)
+        ->assertDontSee('data-blog-featured', false)
+        ->assertSee('<link rel="canonical" href="'.route('blog.index').'">', false)
+        ->assertSee('<meta name="robots" content="noindex, follow">', false);
+
+    expect(strpos($categoryResponse->getContent(), $older->title))
+        ->toBeLessThan(strpos($categoryResponse->getContent(), $newer->title));
+
+    $this->get(route('blog.index', ['tag' => 'focus']))
+        ->assertOk()
+        ->assertSee($older->title)
+        ->assertSee($newer->title)
+        ->assertDontSee($wrongType->title)
+        ->assertSee('value="focus" selected', false);
+});
+
 test('only publicly visible blog posts resolve on the public detail route', function () {
     $published = BlogPost::factory()->published()->create(['title' => 'Publiek artikel']);
     $draft = BlogPost::factory()->create(['title' => 'Concept artikel']);
@@ -130,12 +180,17 @@ test('blog cards limit visible categories and tags to their blog types', functio
     $post->syncTagsWithType(['Vacaturetag'], 'vacancy');
 
     $response = $this->get(route('blog.index'))->assertOk();
+    preg_match('/<article[^>]*data-blog-featured.*?<\/article>/s', $response->getContent(), $featuredCard);
 
     $response->assertDontSee('Niet voor blog')
         ->assertDontSee('Vacaturetag')
+        ->assertSee('value="vier"', false)
         ->assertSee('#Een')
-        ->assertSee('#Drie')
-        ->assertDontSee('#Vier');
+        ->assertSee('#Drie');
+
+    expect($featuredCard[0] ?? '')
+        ->toContain('#Een', '#Drie')
+        ->not->toContain('#Vier');
 });
 
 test('public blog queries load only typed blog tags', function () {

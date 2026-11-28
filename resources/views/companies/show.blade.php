@@ -76,7 +76,7 @@
 
                     @if ($company->is_featured)
                         <div class="mb-2">
-                            <x-ui.badge variant="info">Uitgelicht bedrijf</x-ui.badge>
+                            <x-ui.badge variant="featured">Uitgelicht bedrijf</x-ui.badge>
                         </div>
                     @endif
 

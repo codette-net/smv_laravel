@@ -101,6 +101,20 @@ proves that no full-page navigation occurred. Before/after desktop and mobile sc
 kept as local review evidence outside the repository; shared staging and the wider production
 browser matrix remain manual gates.
 
+### Vacancy detail, publishing and Blog regression (SMV-118B)
+
+`tests/Browser/smv-118b.spec.mjs` verifies the editorial Vacancy description, separate taxonomy
+and free-tag groups, accessible LinkedIn/copy controls, shared related-card media and bookmark
+layout, Blog latest-article treatment, typed filters, sorting and pagination. It also checks the
+Vacancy detail, Company detail and Blog index for horizontal overflow at 320, 375, 768, 1024 and
+1440 px and captures desktop Vacancy/mobile Blog review screenshots outside the repository. The
+prepared Company pass covers Company-index featured/save presentation, Company-detail social rows,
+guest save-login continuation and the authenticated save toggle with the saved-Companies overview.
+The employer publishing flow in `tests/Browser/accounts.spec.mjs` additionally verifies that
+toolbar state follows bold and unordered-list selections in the existing rich-text editor.
+The setup adds only deterministic rows to the guarded disposable SQLite browser database; it
+never prepares or changes shared staging data.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

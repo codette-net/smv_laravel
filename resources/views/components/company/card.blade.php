@@ -29,7 +29,7 @@
 
         <div class="min-w-0 grow">
             @if ($company->is_featured)
-                <x-ui.badge class="mb-2 w-fit" variant="info">Uitgelicht</x-ui.badge>
+                <x-ui.badge class="mb-2 w-fit" variant="featured">Uitgelicht</x-ui.badge>
             @endif
 
             <h2 class="text-lg font-bold text-slate-900">
