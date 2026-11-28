@@ -222,6 +222,71 @@ test('representative responsive viewports have reachable navigation and no horiz
     }
 });
 
+test('vacancy listing controls and compact cards remain usable at representative widths', async ({ page }) => {
+    for (const width of [320, 375, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: width < 768 ? 760 : 900 });
+        await page.goto('/vacatures');
+        await expectNoHorizontalOverflow(page);
+
+        const search = page.getByRole('searchbox', { name: 'Zoeken' });
+        const city = page.getByLabel('Plaats');
+        const sort = page.getByLabel('Sorteren');
+        const primaryLayout = await page.locator('[data-primary-vacancy-filters]').evaluate((element) => {
+            const [searchField, cityField] = element.children;
+            const searchRect = searchField.getBoundingClientRect();
+            const cityRect = cityField.getBoundingClientRect();
+
+            return { searchBottom: searchRect.bottom, cityTop: cityRect.top };
+        });
+
+        expect(primaryLayout.cityTop).toBeGreaterThan(primaryLayout.searchBottom);
+        await expect(search).toBeVisible();
+        await expect(city).toBeVisible();
+        await expect(sort).toBeVisible();
+
+        const cardWidths = await page.locator('[data-vacancy-card]').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().width));
+        expect(cardWidths.length).toBeGreaterThan(0);
+        expect(Math.max(...cardWidths)).toBeLessThanOrEqual(width < 640 ? width - 24 : 306);
+
+        const firstCompensation = page.locator('[data-compensation-summary]').first();
+        await expect(firstCompensation).toContainText('€ 3.800 tot € 5.200 bruto per maand');
+        await expect(firstCompensation).not.toContainText('–');
+
+        const basisNeutralCard = page.locator('[data-vacancy-card]').filter({ hasText: 'Browser pagination fixture 1' });
+        await expect(basisNeutralCard.locator('[data-compensation-summary]')).toHaveText('€ 3.800 tot € 5.200 per maand');
+        const periodUnknownCard = page.locator('[data-vacancy-card]').filter({ hasText: 'Browser pagination fixture 2' });
+        await expect(periodUnknownCard.locator('[data-compensation-summary]')).toHaveText('€ 3.800 tot € 5.200');
+
+        const featured = page.locator('[data-card-tier="featured"]').first();
+        const bookmark = featured.locator('[data-vacancy-bookmark]');
+        const badge = featured.getByText('Uitgelicht', { exact: true });
+        const [bookmarkBox, badgeBox] = await Promise.all([bookmark.boundingBox(), badge.boundingBox()]);
+        expect(bookmarkBox).not.toBeNull();
+        expect(badgeBox).not.toBeNull();
+        expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(bookmarkBox.x);
+
+        await page.getByRole('button', { name: /Meer filters/ }).click();
+        const advancedColumns = await page.locator('[data-advanced-vacancy-filters]').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+        expect(advancedColumns).toBe(width >= 1280 ? 2 : 1);
+    }
+
+    const documentMarker = await page.evaluate(() => {
+        window.__smvDocumentMarker = crypto.randomUUID();
+
+        return window.__smvDocumentMarker;
+    });
+    const search = page.getByRole('searchbox', { name: 'Zoeken' });
+    const sort = page.getByLabel('Sorteren');
+    await search.fill('Accountmanager');
+    await expect(page).toHaveURL(/zoek=Accountmanager/, { timeout: 30_000 });
+    await sort.focus();
+    await sort.selectOption('az');
+    await expect(page).toHaveURL(/zoek=Accountmanager.*sort=az|sort=az.*zoek=Accountmanager/, { timeout: 30_000 });
+    await expect(page.getByLabel('Sorteren')).toBeFocused();
+    await expect(page.getByLabel('Sorteren')).toHaveValue('az');
+    expect(await page.evaluate(() => window.__smvDocumentMarker)).toBe(documentMarker);
+});
+
 test('keyboard focus, custom listbox and reduced motion remain operable', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 375, height: 800 });

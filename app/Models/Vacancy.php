@@ -322,6 +322,27 @@ class Vacancy extends Model
         return null;
     }
 
+    public function compensationSummary(): ?string
+    {
+        if ($this->salary_min !== null || $this->salary_max !== null) {
+            $period = $this->salary_period === CompensationPeriod::Month
+                ? match ($this->salary_basis) {
+                    SalaryBasis::GrossFullTimeEquivalent, SalaryBasis::GrossOfferedHours => ' bruto per maand',
+                    default => ' per maand',
+                }
+            : $this->periodSuffix($this->salary_period);
+
+            return $this->formattedCompactRange($this->salary_min, $this->salary_max, $this->salary_currency).$period;
+        }
+
+        if ($this->rate_min !== null || $this->rate_max !== null) {
+            return $this->formattedCompactRange($this->rate_min, $this->rate_max, $this->rate_currency)
+                .$this->periodSuffix($this->rate_period);
+        }
+
+        return null;
+    }
+
     public function actualWorkplaceLabel(): ?string
     {
         $parts = array_filter([$this->workplace_city, $this->workplace_country]);
@@ -337,6 +358,20 @@ class Vacancy extends Model
             $minimum !== null && $maximum !== null => $label.': '.$prefix.number_format($minimum, 0, ',', '.').' – '.$prefix.number_format($maximum, 0, ',', '.'),
             $minimum !== null => $label.' vanaf '.$prefix.number_format($minimum, 0, ',', '.'),
             default => $label.' tot '.$prefix.number_format((int) $maximum, 0, ',', '.'),
+        };
+    }
+
+    private function formattedCompactRange(?int $minimum, ?int $maximum, ?string $currency): string
+    {
+        $prefix = strtoupper((string) $currency) === 'EUR'
+            ? '€ '
+            : (filled($currency) ? strtoupper($currency).' ' : '');
+        $format = fn (int $amount): string => $prefix.number_format($amount, 0, ',', '.');
+
+        return match (true) {
+            $minimum !== null && $maximum !== null => $format($minimum).' tot '.$format($maximum),
+            $minimum !== null => 'Vanaf '.$format($minimum),
+            default => 'Tot '.$format((int) $maximum),
         };
     }
 

@@ -117,6 +117,19 @@ test('public labels distinguish salary basis without calling unknown salary FTE'
         ->and($unknown->compensationLabel())->toContain('per maand')->not->toContain('fulltime', 'aangeboden uren');
 });
 
+test('vacancy cards use compact unambiguous compensation summaries', function () {
+    $fte = compensationVacancy(['salary_min' => 3500, 'salary_max' => 4500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent]);
+    $unknown = compensationVacancy(['salary_min' => 3500, 'salary_max' => 4500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => null]);
+    $hourlyFrom = compensationVacancy(['rate_min' => 45, 'rate_max' => null, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Hour]);
+    $hourlyUntil = compensationVacancy(['rate_min' => null, 'rate_max' => 85, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Hour]);
+
+    expect($fte->compensationSummary())->toBe('€ 3.500 tot € 4.500 bruto per maand')
+        ->and($unknown->compensationSummary())->toBe('€ 3.500 tot € 4.500 per maand')
+        ->and($hourlyFrom->compensationSummary())->toBe('Vanaf € 45 per uur')
+        ->and($hourlyUntil->compensationSummary())->toBe('Tot € 85 per uur')
+        ->and($fte->compensationSummary())->not->toContain('–');
+});
+
 test('JobPosting omits invalid legacy salary and preserves valid basis-neutral output', function () {
     $invalid = compensationVacancy(['salary_min' => 0, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month]);
     $offered = compensationVacancy(['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossOfferedHours]);

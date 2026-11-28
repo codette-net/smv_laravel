@@ -33,6 +33,16 @@ foreach (range(1, 8) as $number) {
     $fixture->slug = $key;
     $fixture->reference = $key;
     $fixture->title = "Browser pagination fixture {$number}";
+
+    if ($number === 1) {
+        $fixture->salary_basis = null;
+    }
+
+    if ($number === 2) {
+        $fixture->salary_period = null;
+        $fixture->salary_basis = null;
+    }
+
     $fixture->save();
     $fixture->categories()->sync($source->categories()->pluck('categories.id'));
 }

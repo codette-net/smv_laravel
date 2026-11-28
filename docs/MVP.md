@@ -250,9 +250,11 @@ candidate activity determine the public experience; only bounded Spatie staff ro
 permissions authorize Filament. The legacy `users.role` value remains compatibility data, is not
 an access grant and is not silently rewritten for existing users.
 
-SMV-118 is outside the commercial implementation sequence and reserved for the consolidated
-UI/UX round. It may add an optional scheduled full-width banner presentation to an existing
-Vacancy, but that placement is separate from ranking, `is_featured` and Superior entitlement.
+SMV-118 is outside the commercial implementation sequence and coordinates the consolidated
+UI/UX round. SMV-118A completes the shared homepage/directory listing, card, filter and sort
+polish while preserving the SMV-072C live-search contract. Vacancy detail/publishing/Blog polish
+(B), Filament backoffice polish (C) and the original optional scheduled full-width banner (D)
+remain planned. The banner remains separate from ranking, `is_featured` and Superior entitlement.
 
 ### Production-like acceptance data
 
