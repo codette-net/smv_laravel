@@ -12,7 +12,11 @@
     @if ($vacancies->isNotEmpty())
         <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,18rem))] sm:justify-start" data-vacancy-card-grid>
             @foreach ($vacancies as $vacancy)
-                <x-vacancy.card :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
+                @if ($vacancy->isPromotionalBannerActive())
+                    <x-vacancy.promotional-banner :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
+                @else
+                    <x-vacancy.card :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
+                @endif
             @endforeach
         </div>
 

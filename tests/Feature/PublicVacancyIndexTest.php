@@ -64,6 +64,101 @@ test('the vacancy index only renders publicly visible vacancies', function () {
         ->assertDontSee('Geplande vacature');
 });
 
+test('an active promotional banner replaces its matching public vacancy card without changing result eligibility or ordering', function () {
+    $company = publicListingCompany();
+    $before = publicListingVacancy($company, ['title' => 'Eerste gewone vacature', 'published_at' => now()->subMinutes(3)]);
+    $banner = publicListingVacancy($company, [
+        'title' => 'Promotionele accountmanager',
+        'published_at' => now()->subMinutes(2),
+        'promotional_banner_enabled' => true,
+        'promotional_banner_starts_at' => now()->subMinute(),
+        'promotional_banner_ends_at' => now()->addMinute(),
+        'promotional_banner_text' => 'Werk aan commerciële groei met een ervaren team.',
+    ]);
+    $after = publicListingVacancy($company, ['title' => 'Laatste gewone vacature', 'published_at' => now()->subMinute()]);
+
+    $response = $this->get(route('vacancies.index', ['sort' => 'nieuwste']))
+        ->assertOk()
+        ->assertSee('data-promotional-vacancy-banner', false)
+        ->assertSee('Werk aan commerciële groei met een ervaren team.')
+        ->assertSee(route('vacancies.show', $banner), false);
+
+    $html = $response->getContent();
+    expect(substr_count($html, 'Promotionele accountmanager'))->toBe(1)
+        ->and(strpos($html, $after->title))->toBeLessThan(strpos($html, $banner->title))
+        ->and(strpos($html, $banner->title))->toBeLessThan(strpos($html, $before->title));
+});
+
+test('disabled, scheduled-out, and non-public promotional vacancies remain ordinary or absent from public results', function () {
+    $company = publicListingCompany();
+    publicListingVacancy($company, [
+        'title' => 'Uitgeschakelde promotie',
+        'promotional_banner_enabled' => false,
+    ]);
+    publicListingVacancy($company, [
+        'title' => 'Toekomstige promotie',
+        'promotional_banner_enabled' => true,
+        'promotional_banner_starts_at' => now()->addMinute(),
+    ]);
+    publicListingVacancy($company, [
+        'title' => 'Verstreken promotie',
+        'promotional_banner_enabled' => true,
+        'promotional_banner_ends_at' => now()->subMinute(),
+    ]);
+    publicListingVacancy($company, [
+        'title' => 'Niet-publieke promotie',
+        'status' => VacancyStatus::Draft,
+        'promotional_banner_enabled' => true,
+    ]);
+
+    $response = $this->get(route('vacancies.index'))->assertOk();
+
+    $response->assertSee('Uitgeschakelde promotie')
+        ->assertSee('Toekomstige promotie')
+        ->assertSee('Verstreken promotie')
+        ->assertDontSee('Niet-publieke promotie')
+        ->assertDontSee('data-promotional-vacancy-banner', false);
+});
+
+test('promotional banners remain within live-search results and respect filters and pagination', function () {
+    $company = publicListingCompany();
+    $banner = publicListingVacancy($company, [
+        'title' => 'Zoekbare promotievacature',
+        'promotional_banner_enabled' => true,
+        'promotional_banner_text' => 'Alleen zichtbaar in het passende resultaat.',
+    ]);
+    publicListingVacancy($company, ['title' => 'Andere vacature']);
+
+    $this->withHeader('X-SMV-Search-Results', '1')
+        ->get(route('vacancies.index', ['zoek' => 'Zoekbare promotievacature']))
+        ->assertOk()
+        ->assertViewIs('vacancies.partials.search-results')
+        ->assertSee('data-promotional-vacancy-banner', false)
+        ->assertSee(route('vacancies.show', $banner), false)
+        ->assertDontSee('Andere vacature');
+
+    $this->withHeader('X-SMV-Search-Results', '1')
+        ->get(route('vacancies.index', ['zoek' => 'Andere vacature']))
+        ->assertOk()
+        ->assertDontSee('data-promotional-vacancy-banner', false)
+        ->assertSee('Andere vacature');
+});
+
+test('the homepage reuses the promotional banner result presentation', function () {
+    $company = publicListingCompany();
+    $banner = publicListingVacancy($company, [
+        'title' => 'Homepage promotievacature',
+        'promotional_banner_enabled' => true,
+        'promotional_banner_text' => 'Zichtbaar in de gedeelde homepage-resultaten.',
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('data-promotional-vacancy-banner', false)
+        ->assertSee('Zichtbaar in de gedeelde homepage-resultaten.')
+        ->assertSee(route('vacancies.show', $banner), false);
+});
+
 test('the vacancy index searches titles and company names', function () {
     $salesCompany = publicListingCompany(['name' => 'Commercieel Collectief']);
     $otherCompany = publicListingCompany(['name' => 'Ander Bedrijf']);

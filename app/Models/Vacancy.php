@@ -20,14 +20,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use Spatie\Tags\HasTags;
 
-class Vacancy extends Model
+class Vacancy extends Model implements HasMedia
 {
     /** @use HasFactory<VacancyFactory> */
-    use HasFactory, HasSlug, HasTags, SoftDeletes;
+    use HasFactory, HasSlug, HasTags, InteractsWithMedia, SoftDeletes;
 
     protected static function booted(): void
     {
@@ -106,6 +109,10 @@ class Vacancy extends Model
         'deadline_at',
         'expires_at',
         'is_featured',
+        'promotional_banner_enabled',
+        'promotional_banner_starts_at',
+        'promotional_banner_ends_at',
+        'promotional_banner_text',
         'commercial_priority_adjustment',
         'is_filled',
         'status',
@@ -123,6 +130,9 @@ class Vacancy extends Model
             'missing_since' => 'datetime',
             'source_offlined_at' => 'datetime',
             'is_featured' => 'boolean',
+            'promotional_banner_enabled' => 'boolean',
+            'promotional_banner_starts_at' => 'datetime',
+            'promotional_banner_ends_at' => 'datetime',
             'commercial_priority_adjustment' => 'integer',
             'is_filled' => 'boolean',
             'salary_min' => 'integer',
@@ -145,6 +155,27 @@ class Vacancy extends Model
             ->generateSlugsFrom('title')
             ->saveSlugsTo('slug')
             ->doNotGenerateSlugsOnUpdate();
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('promotional-banner')
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->singleFile();
+    }
+
+    public function isPromotionalBannerActive(?Carbon $now = null): bool
+    {
+        $now ??= now();
+
+        return $this->promotional_banner_enabled
+            && ($this->promotional_banner_starts_at === null || $this->promotional_banner_starts_at->lessThanOrEqualTo($now))
+            && ($this->promotional_banner_ends_at === null || $this->promotional_banner_ends_at->greaterThanOrEqualTo($now));
+    }
+
+    public function promotionalBannerImageUrl(): ?string
+    {
+        return $this->getFirstMediaUrl('promotional-banner') ?: null;
     }
 
     public function company(): BelongsTo

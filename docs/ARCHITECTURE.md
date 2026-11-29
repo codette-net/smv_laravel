@@ -300,6 +300,12 @@ active-until boundary. Under the current MVP lifecycle both elapsed boundaries r
 Vacancy from public surfaces; their business meanings and administration labels remain
 separate.
 
+An existing Vacancy may independently opt into an optional promotional-banner presentation.
+The scheduling fields are stored in UTC and evaluated only while the canonical public query has
+already established visibility and matching filters. The shared homepage/directory result partial
+replaces that one card in place, preserving order, detail links, saves and tracking; it is not a
+ranking, featured, entitlement or publication mechanism.
+
 Vacancy and Company descriptions use explicit domain semantic-HTML boundaries.
 `VacancyDescription` and `CompanyDescription` share the narrowly scoped
 `LimitedRichText` sanitizer policy, while keeping persistence and rendering decisions

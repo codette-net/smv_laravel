@@ -61,6 +61,11 @@ class VacanciesTable
                     ->label('Uitgelicht')
                     ->boolean()
                     ->sortable(),
+                IconColumn::make('promotional_banner_enabled')
+                    ->label('Banner')
+                    ->boolean()
+                    ->tooltip(fn (Vacancy $record): string => $record->isPromotionalBannerActive() ? 'Banner is nu actief' : 'Banner is niet actief')
+                    ->toggleable(),
                 IconColumn::make('is_filled')
                     ->label('Vervuld')
                     ->boolean()

@@ -510,6 +510,10 @@ final class AcceptanceDemoSeeder extends Seeder
             'salary_period' => 'month',
             'salary_basis' => SalaryBasis::GrossFullTimeEquivalent,
             'is_featured' => true,
+            'promotional_banner_enabled' => true,
+            'promotional_banner_starts_at' => now()->subDay(),
+            'promotional_banner_ends_at' => now()->addDays(7),
+            'promotional_banner_text' => 'Werk aan commerciële groei in een ervaren team.',
             'placement_package' => AdvertisingPackage::Superior,
             'commercial_priority_adjustment' => 5,
             'description' => 'Een stabiele fictieve vacature voor de interne sollicitatieflow en kandidaatgeschiedenis.',
@@ -533,6 +537,7 @@ final class AcceptanceDemoSeeder extends Seeder
             'rate_period' => 'hour',
             'placement_package' => AdvertisingPackage::Standard,
             'commercial_priority_adjustment' => 0,
+            'promotional_banner_enabled' => false,
             'description' => 'Een fictieve vacature met een gecontroleerde externe sollicitatielink voor click tracking.',
             'source' => VacancySource::Manual,
         ], $categories['external'], ['acceptance', 'external']);
@@ -547,6 +552,8 @@ final class AcceptanceDemoSeeder extends Seeder
             'status' => VacancyStatus::Pending,
             'deadline_at' => now()->addDays(25),
             'commercial_priority_adjustment' => 10,
+            'promotional_banner_enabled' => true,
+            'promotional_banner_starts_at' => now()->addDay(),
             'description' => 'Een fictieve vacature met e-mailbestemming voor moderatie en destination-tests.',
             'source' => VacancySource::Manual,
         ], $categories['email'], ['acceptance', 'email']);
