@@ -473,6 +473,85 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
   editor blocks remain prohibited. Metadata and JobPosting descriptions remain plain
   text.
 
+### SMV-120 — MVP Transactional Email & Account Recovery
+
+- **Status:** PLANNED
+- **Priority:** P0 — Pre-launch
+- **Goal:** Complete essential account recovery, email verification and transactional email communication for the existing SMV MVP.
+- **Context:** SMTP transport and the existing mail functionality do not yet cover all account, payment, application and publication workflows.
+- **Architecture:** Reuse Laravel's native authentication, Notifications/Mail, existing domain actions, queues and established SMV branding.
+- **Safety:** Email delivery failures must never invalidate successful payments, lose placement credits or corrupt application/publication state.
+- **Acceptance:** Critical account and commercial emails are sent reliably, without duplicate business-event notifications, and are covered by automated and manual SMTP acceptance.
+
+#### SMV-120A — Account Authentication Completion
+
+- **Status:** P0 — PLANNED
+- **Scope:**
+    - Laravel-native email verification.
+    - Signed, expiring verification links.
+    - Resend verification email with rate limiting.
+    - Public forgot-password and password-reset flows.
+    - Dutch authentication messages and templates.
+    - Appropriate login, registration and account navigation.
+    - Safe handling of existing and legacy users with unverified email addresses.
+    - Preservation of existing candidate, employer and staff authorization.
+    - Automated tests for verification, reset, access control and abuse prevention.
+- **Acceptance:** New users can verify their email, existing users retain safe access during rollout, forgotten passwords can be reset securely and unverified-account restrictions are explicitly documented.
+
+#### SMV-120B — Commercial Transactional Emails
+
+- **Status:** P0 — PLANNED
+- **Scope:**
+    - Order confirmation after an accepted Order is created.
+    - Payment confirmation only after authoritative payment success.
+    - Clear package, order reference, paid amount, VAT and placement-right information.
+    - Explanation of available, assigned and active placement credits.
+    - Durable notification dispatch with idempotency against duplicate Stripe webhooks.
+    - Safe retries and failure logging without changing payment or credit state.
+    - Production-compatible mail queue processing and scheduling.
+    - Dutch customer-facing email templates.
+- **Acceptance:** Successful test payments produce exactly one logical payment-confirmation notification per relevant payment event, duplicate webhooks do not duplicate notifications, and mail transport failures do not roll back payments or credits.
+
+#### SMV-120C — Commercial Lifecycle Notifications
+
+- **Status:** P1 — PLANNED
+- **Scope:**
+    - Vacancy submission confirmation to the employer.
+    - Vacancy publication notification when publication becomes effective.
+    - Internal SMV notification for newly paid commercial Orders.
+    - Full-refund confirmation after authoritative refund success.
+    - Distinction between financial refund completion and placement `requires_review`.
+    - Reuse of shared transactional email dispatch and audit conventions.
+    - Appropriate event-specific idempotency and retry behavior.
+- **Acceptance:** Operational messages follow authoritative lifecycle transitions, do not misrepresent pending states and are not duplicated by retries or repeated webhook events.
+
+#### SMV-120D — Application Emails & Shared Mail Branding
+
+- **Status:** P1 — PLANNED
+- **Scope:**
+    - Application receipt confirmation to the candidate when a reliable address is available.
+    - Review and improvement of the existing employer `NewApplicationNotification`.
+    - Consistent SMV email layout, logo, colors, footer and support details.
+    - Appropriate reply-to behavior.
+    - Review of the existing contact-form mail and optional sender acknowledgment.
+    - Mail previews and focused notification tests.
+    - Avoid exposing private applicant data in unnecessary recipients or logs.
+- **Acceptance:** Applicant and employer communication is clear and appropriately scoped, existing notifications remain functional, and transactional emails use consistent SMV branding.
+
+#### SMV-120 — Infrastructure & Release Acceptance
+
+- Verify SMTP configuration using a controlled test recipient.
+- Verify configured sender domain, SPF, DKIM and DMARC.
+- Confirm queue connection and actual queue processing on Hostinger shared hosting.
+- Ensure pending mail jobs cannot remain indefinitely unprocessed.
+- Verify retry, failure and monitoring procedures.
+- Use `Mail::fake()` / `Notification::fake()` and isolated test databases for automated tests.
+- Never send real emails from acceptance fixtures or ordinary automated test runs.
+- Test real delivery separately on staging with authorized test accounts.
+- Review Stripe sandbox branding separately from transactional email presentation.
+- Record any invoicing or credit-note obligations separately; an email confirmation is not automatically a tax invoice.
+- Keep welcome campaigns, vacancy alerts, newsletters and expiry reminders outside this MVP ticket.
+
 ### B. Content / public site
 
 #### SMV-063 — Public content and brand approval pass
