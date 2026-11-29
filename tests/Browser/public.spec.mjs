@@ -177,6 +177,34 @@ test('a newer homepage search wins when an older response is delayed', async ({ 
     await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible();
 });
 
+test('the active promotional Vacancy banner remains one in-place public result', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/vacatures');
+
+    const banner = page.locator('[data-promotional-vacancy-banner]');
+    await expect(banner).toHaveCount(1);
+    await expect(banner.getByText('Accountmanager interne sollicitaties')).toBeVisible();
+    await expect(banner.getByRole('link', { name: /Bekijk vacature/ })).toHaveAttribute('href', '/vacatures/acceptance-vacancy-manual-internal');
+    await expect(banner.getByRole('button', { name: /Bewaar vacature/ })).toBeVisible();
+    await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).gridColumnEnd)).toBe('span 2');
+
+    const documentMarker = await page.evaluate(() => {
+        window.__smvDocumentMarker = crypto.randomUUID();
+
+        return window.__smvDocumentMarker;
+    });
+    const search = page.getByRole('searchbox', { name: 'Zoeken' });
+    await search.fill('Accountmanager');
+    await expect(page).toHaveURL(/zoek=Accountmanager/, { timeout: 30_000 });
+    await expect(page.locator('[data-promotional-vacancy-banner]')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__smvDocumentMarker)).toBe(documentMarker);
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/vacatures');
+    await expect(page.locator('[data-promotional-vacancy-banner]')).toHaveCount(1);
+    await expectNoHorizontalOverflow(page);
+});
+
 test('vacancy and company detail routes expose their intended public content', async ({ page }) => {
     await page.goto('/vacatures/acceptance-vacancy-manual-internal');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Accountmanager interne sollicitaties');

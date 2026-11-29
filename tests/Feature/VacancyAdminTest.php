@@ -148,6 +148,53 @@ test('Filament persists explicit compensation metadata and rejects zero amounts'
         ->assertHasFormErrors(['salary_min']);
 });
 
+test('an administrator can configure a scheduled promotional banner without changing vacancy lifecycle or featured state', function () {
+    $administrator = vacancyAdminUser('admin');
+    $vacancy = Vacancy::factory()->create([
+        'company_id' => Company::factory(),
+        'is_featured' => false,
+        'status' => VacancyStatus::Active,
+    ]);
+    $startsAt = now()->addDay();
+    $endsAt = now()->addDays(2);
+
+    $this->actingAs($administrator);
+
+    Livewire::test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm([
+            'promotional_banner_enabled' => true,
+            'promotional_banner_starts_at' => $startsAt->toDateTimeString(),
+            'promotional_banner_ends_at' => $endsAt->toDateTimeString(),
+            'promotional_banner_text' => 'Tijdelijke promotietekst',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $vacancy->refresh();
+    expect($vacancy->promotional_banner_enabled)->toBeTrue()
+        ->and($vacancy->promotional_banner_starts_at?->equalTo($startsAt))->toBeTrue()
+        ->and($vacancy->promotional_banner_ends_at?->equalTo($endsAt))->toBeTrue()
+        ->and($vacancy->promotional_banner_text)->toBe('Tijdelijke promotietekst')
+        ->and($vacancy->is_featured)->toBeFalse()
+        ->and($vacancy->isPromotionalBannerActive())->toBeFalse();
+});
+
+test('the promotional banner end cannot precede its start in Filament', function () {
+    $administrator = vacancyAdminUser('admin');
+    $vacancy = Vacancy::factory()->create(['company_id' => Company::factory()]);
+
+    $this->actingAs($administrator);
+
+    Livewire::test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm([
+            'promotional_banner_enabled' => true,
+            'promotional_banner_starts_at' => now()->addDay()->toDateTimeString(),
+            'promotional_banner_ends_at' => now()->toDateTimeString(),
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['promotional_banner_ends_at']);
+});
+
 test('admin publication without a date publishes now while later edits preserve the date', function () {
     $administrator = vacancyAdminUser('admin');
     $vacancy = Vacancy::factory()->create([

@@ -80,7 +80,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-116 Company placement credits and entitlements | **P0 — DONE** | Eligible paid OrderItems grant individually tracked Company credits exactly once from immutable quantity/duration/priority/benefit snapshots. Company-scoped allocation, publication-time activation, expiry, SQL ranking, audit history, recovery command, employer overview, staff inspection and deterministic acceptance fixtures are implemented without bypassing review. |
 | SMV-117 Order cancellation, refunds and internal audit | **DONE** | Authorized unpaid cancellation and provider-authoritative complete refunds now use durable audited operations, idempotent reconciliation and fail-closed placement-credit review safeguards. |
 | SMV-119 Commerce acceptance UX and role-aware account | **DONE** | Actual Company ownership makes `/account` employer-first while candidate activity remains accessible in the same account. Placement lifecycle counts/blockers, consistent Order/payment badges, Dutch EUR formatting, customer refund/review wording and discoverable staff actions are covered without changing payment, publication or ranking behavior. |
-| SMV-118 Promotional Vacancy banner and UI/UX polish | **P2 — IN PROGRESS (SMV-118B)** | Listing/card/filter polish (A) and detail/publishing/Blog polish (B) are done. Filament polish (C) and the original optional promotional Vacancy banner contract (D) remain planned; the banner stays independent from ranking, featured state and automatic Superior fulfilment. |
+| SMV-118 Promotional Vacancy banner and UI/UX polish | **P2 — IN PROGRESS (SMV-118D)** | Listing/card/filter polish (A), detail/publishing/Blog polish (B), and Filament polish (C) are done. SMV-118D implements the optional promotional Vacancy banner, independently from ranking, featured state and automatic Superior fulfilment. |
 | SMV-052 Employer vacancy-posting flow | **OBSOLETE** | Superseded by the more explicit SMV-078 staged advertising and quick-registration flow; do not implement both. |
 | SMV-078 Employer vacancy advertising flow & quick registration | **DONE (stabilized account foundation)** | Guests choose a placement before auth; public login/registration, owned Company onboarding/profile editing, protected Vacancy drafts, preview, pending moderation hand-off and owned Vacancy history exist without payment/publication entitlement. |
 | SMV-079 Saved Vacancies | **DONE** | User-owned Vacancy and Company-profile saves, guest auth continuation, public card state and private paginated account lists exist. |
@@ -342,16 +342,17 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
     accessible labelled rows, and shows an efficient public-Vacancy count in the Vacancy-detail
     Company sidebar only when it exceeds one; index-card badges retain the shared restrained
     badge treatment.
-  - **SMV-118C — Filament backoffice UX:** IN PROGRESS. Native dashboard widgets now distinguish
+  - **SMV-118C — Filament backoffice UX:** DONE. Native dashboard widgets now distinguish
     current saves from operational attention: pending Vacancy/Company review, existing commercial
     operation states and placement credits that already require review. Authorized navigation uses
     lightweight pending-record badges; Vacancy and Company tables put established pending review
     records first, then retain deterministic recency ordering. Existing responsive sections,
     full-width rich-text fields, ranking inputs, infolists and policy boundaries are preserved;
     broader staff-browser and manual responsive review remain required.
-  - **SMV-118D — Promotional Vacancy banner:** PLANNED. This label describes the existing reserved
-    SMV-118 functionality; historical references to the “SMV-118 banner” remain valid and its
-    original acceptance criteria are preserved below.
+  - **SMV-118D — Promotional Vacancy banner:** DONE. Existing Vacancies can opt into an optional
+    scheduled banner presentation with short text and a single Media Library image. Public results
+    render it once in place of the normal card only after the canonical visibility/filter/order
+    query; it does not alter ranking, featured state, entitlement, publication or application flow.
   - **SMV-118E — Shared UI follow-ups:** PLANNED. Keep the global navigation background white,
     correct the responsive logo sizing on desktop and mobile, and add a shared scroll-to-top
     control. This is deliberately separate from SMV-118C and must not displace the preserved

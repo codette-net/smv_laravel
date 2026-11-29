@@ -128,6 +128,15 @@ separate, while staff login waits for dashboard DOM readiness rather than the fu
 It remains subject to the same isolated SQLite/Fake gateway guard and does not execute state-changing
 staff actions. Run it locally with `npm run test:browser -- tests/Browser/staff.spec.mjs`.
 
+### Promotional Vacancy banner (SMV-118D)
+
+The deterministic acceptance dataset includes one active banner fixture, one ordinary card and a
+future-scheduled banner. Local browser review should verify the active banner at desktop and 375
+px widths, its detail/save controls, Company-image fallback, and that a live filtered request
+replaces the same results region without duplicates or a full-page navigation. Run the existing
+public contract with `npm run test:browser -- tests/Browser/public.spec.mjs`; this ticket does not
+run Playwright automatically.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

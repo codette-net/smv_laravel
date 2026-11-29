@@ -476,6 +476,15 @@ The remaining shared UI follow-ups are tracked separately as SMV-118E: white glo
 responsive desktop/mobile logo sizing and a shared scroll-to-top control. They are not part of the
 backoffice polish or the preserved SMV-118D promotional banner scope.
 
+SMV-118D implements that banner scope as an optional existing-Vacancy presentation. The shared
+homepage and directory result partial renders an active, schedule-valid banner exactly once in
+place of its normal card, spanning two compatible desktop columns and one mobile column. It uses
+an optional Vacancy banner image before the existing Company cover/logo fallback, and retains the
+same detail URL and save control. Because the banner stays inside the replaceable results region,
+the SMV-072C GET fallback, scroll/focus/caret, URL/history and stale-response guarantees are
+unchanged. Banner state neither reorders results nor confers commercial, featured or publication
+status.
+
 The retained component catalogue and job references are not reachable from
 `routes/web.php`, but remain independently compileable through `<x-app-layout>` after
 SMV-075. Obsolete prototype duplicates were removed; do not wire catalogue pages into

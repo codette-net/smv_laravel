@@ -235,6 +235,15 @@ as provider references; PaymentIntent IDs are populated from verified provider e
 `payment_webhook_events` is the provider/event idempotency ledger and optionally links each
 processed event to its Payment. Browser return pages do not mutate financial state.
 
+### Promotional Vacancy banner
+
+`vacancies.promotional_banner_enabled`, nullable UTC start/end timestamps and short optional
+text define only a listing presentation variant. A Vacancy owns at most one optional
+`promotional-banner` Media Library image. Banner eligibility remains a runtime presentation check
+after the normal public Vacancy and Company constraints; it never changes commercial score,
+`is_featured`, placement credits, publication or application data. Without its own image, the
+listing uses the existing Company cover/logo fallback.
+
 ## Commercial ranking and paid placement entitlements
 
 SMV-050B keeps commercial ordering separate from lifecycle, search eligibility and the existing

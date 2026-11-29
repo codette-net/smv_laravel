@@ -254,8 +254,8 @@ SMV-118 is outside the commercial implementation sequence and coordinates the co
 UI/UX round. SMV-118A completes the shared homepage/directory listing, card, filter and sort
 polish while preserving the SMV-072C live-search contract. SMV-118B completes the Vacancy-detail
 editorial treatment, shared related cards, publishing-editor state and Blog discovery controls.
-Filament backoffice polish (C) and the original optional scheduled full-width banner (D) remain
-planned. The banner remains separate from ranking, `is_featured` and Superior entitlement.
+Filament backoffice polish (C) and the optional scheduled full-width banner (D) are complete.
+The banner remains separate from ranking, `is_featured` and Superior entitlement.
 
 ### Production-like acceptance data
 

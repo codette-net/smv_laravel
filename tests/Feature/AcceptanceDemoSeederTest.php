@@ -94,6 +94,8 @@ test('acceptance seeder creates the documented role, company, vacancy, source an
     $imported = Vacancy::query()->where('source_reference', 'acceptance-import-active')->firstOrFail();
 
     expect($internal->company->commercial_priority)->toBe(5)
+        ->and($internal->promotional_banner_enabled)->toBeTrue()
+        ->and($internal->isPromotionalBannerActive())->toBeTrue()
         ->and($internal->commercial_priority_adjustment)->toBe(5)
         ->and($internal->placement_package)->toBe(AdvertisingPackage::Superior)
         ->and($external->commercial_priority_adjustment)->toBe(0)

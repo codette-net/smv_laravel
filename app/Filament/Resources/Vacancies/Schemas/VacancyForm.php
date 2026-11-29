@@ -12,6 +12,7 @@ use App\Models\Vacancy;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\SpatieTagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -147,6 +148,35 @@ class VacancyForm
                             ->label('Solliciteren vóór')
                             ->helperText('Na dit moment kunnen kandidaten niet meer solliciteren en is de vacature volgens de huidige MVP-regel niet meer publiek zichtbaar.')
                             ->default(fn () => now()->addMonths(2)),
+                    ]),
+                Section::make('Promotiebanner')
+                    ->description('Optionele presentatie in publieke resultaten. Dit wijzigt geen ranking, uitgelicht-status, plaatsingsrecht of publicatie.')
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('promotional_banner_enabled')
+                            ->label('Toon als promotiebanner')
+                            ->default(false)
+                            ->live(),
+                        TextInput::make('promotional_banner_text')
+                            ->label('Korte promotietekst')
+                            ->maxLength(255)
+                            ->visible(fn (Get $get): bool => (bool) $get('promotional_banner_enabled'))
+                            ->columnSpanFull(),
+                        DateTimePicker::make('promotional_banner_starts_at')
+                            ->label('Start banner (UTC)')
+                            ->visible(fn (Get $get): bool => (bool) $get('promotional_banner_enabled')),
+                        DateTimePicker::make('promotional_banner_ends_at')
+                            ->label('Einde banner (UTC)')
+                            ->after('promotional_banner_starts_at')
+                            ->visible(fn (Get $get): bool => (bool) $get('promotional_banner_enabled')),
+                        SpatieMediaLibraryFileUpload::make('promotional_banner_media')
+                            ->label('Bannerafbeelding')
+                            ->collection('promotional-banner')
+                            ->image()
+                            ->maxSize(5120)
+                            ->helperText('Optioneel. Zonder bannerafbeelding wordt de bestaande bedrijfsafbeelding gebruikt.')
+                            ->visible(fn (Get $get): bool => (bool) $get('promotional_banner_enabled'))
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Solliciteren')
                     ->description('De gekozen manier bepaalt welke bestemming bezoekers op de vacaturepagina zien.')
