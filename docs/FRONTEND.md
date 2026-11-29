@@ -472,9 +472,13 @@ grids and full-width rich-text inputs in Vacancy, Company, Blog and ImportSource
 standard; secondary table content stays toggleable while long primary titles wrap and retain a
 tooltip.
 
-The remaining shared UI follow-ups are tracked separately as SMV-118E: white global navigation,
-responsive desktop/mobile logo sizing and a shared scroll-to-top control. They are not part of the
-backoffice polish or the preserved SMV-118D promotional banner scope.
+SMV-118E completes the remaining shared public-shell polish. The single public header uses a
+near-white surface with a restrained blue border/shadow on every page, bounded intrinsic logo
+dimensions, consistent active/focus states, a 40px mobile trigger and the existing Escape/focus
+return behavior. Account-menu hover/focus treatment uses the light blue brand surface. A shared
+Alpine scroll-to-top control appears only after meaningful scrolling, is keyboard accessible and
+uses instant rather than smooth movement when reduced motion is requested. It never reacts to
+live-search result replacement, so SMV-072C scroll preservation remains unchanged.
 
 SMV-118D implements that banner scope as an optional existing-Vacancy presentation. The shared
 homepage and directory result partial renders an active, schedule-valid banner exactly once in

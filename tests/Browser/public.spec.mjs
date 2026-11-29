@@ -49,6 +49,75 @@ test('public visitor can navigate the critical content routes', async ({ page })
     await expect(page.getByRole('heading', { level: 1 })).toContainText('moderne contentstrategie');
 });
 
+test('shared public navigation constrains the logo and keeps menu and scroll controls accessible', async ({ page }) => {
+    for (const width of [320, 375, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        await expectNoHorizontalOverflow(page);
+
+        const logo = page.locator('header').getByRole('img', { name: 'Sales en Marketing Vacatures' });
+        await expect(logo).toBeVisible();
+        const dimensions = await logo.evaluate((element) => ({
+            width: element.getBoundingClientRect().width,
+            height: element.getBoundingClientRect().height,
+            naturalWidth: element.naturalWidth,
+            naturalHeight: element.naturalHeight,
+        }));
+        expect(dimensions.width).toBeGreaterThan(0);
+        expect(dimensions.height).toBeGreaterThan(0);
+        expect(dimensions.width / dimensions.height).toBeCloseTo(dimensions.naturalWidth / dimensions.naturalHeight, 1);
+
+        if (width === 1440 || width === 375) {
+            await page.screenshot({ path: `test-results/smv-118e-navigation-${width}.png`, fullPage: false });
+        }
+
+        if (width < 1024) {
+            const menu = page.getByRole('button', { name: 'Menu' });
+            await expect(menu).toBeVisible();
+            await menu.click();
+            await expect(page.getByRole('navigation', { name: 'Mobiele hoofdnavigatie' })).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(menu).toBeFocused();
+        } else {
+            const regions = await page.locator('header > div > div').evaluate((header) => {
+                const logo = header.querySelector('a[aria-label*="home"]')?.getBoundingClientRect();
+                const navigation = header.querySelector('[data-public-main-navigation]')?.getBoundingClientRect();
+                const account = header.querySelector('[data-public-account-control]')?.getBoundingClientRect();
+                const bounds = header.getBoundingClientRect();
+
+                return { logo, navigation, account, bounds };
+            });
+            expect(regions.logo.left).toBeLessThan(regions.navigation.left);
+            expect(Math.abs((regions.navigation.left + (regions.navigation.width / 2)) - (regions.bounds.left + (regions.bounds.width / 2)))).toBeLessThanOrEqual(2);
+            expect(regions.account.right).toBeGreaterThan(regions.navigation.right);
+            expect(regions.bounds.right - regions.account.right).toBeLessThanOrEqual(16);
+
+            const account = page.getByRole('button', { name: /Account/ });
+            await account.click();
+            await expect(page.getByRole('link', { name: 'Inloggen' })).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(account).toBeFocused();
+        }
+    }
+});
+
+test('the shared scroll-to-top control respects reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/vacatures');
+
+    const scrollToTop = page.getByRole('button', { name: 'Terug naar boven' });
+    await expect(scrollToTop).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(scrollToTop).toBeVisible();
+    const buttonBox = await scrollToTop.boundingBox();
+    expect(buttonBox).not.toBeNull();
+    expect(375 - (buttonBox.x + buttonBox.width)).toBeGreaterThanOrEqual(16);
+    expect(800 - (buttonBox.y + buttonBox.height)).toBeGreaterThanOrEqual(16);
+    await scrollToTop.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('vacancy search, disclosure, clear action and pagination work', async ({ page }) => {
     await page.goto('/vacatures');
     const documentMarker = await page.evaluate(() => {

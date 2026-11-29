@@ -13,46 +13,45 @@
     $canAccessDashboard = $user?->canAccessPanel(\Filament\Facades\Filament::getPanel('dashboard')) ?? false;
 @endphp
 
-<header class="z-50 transition-[background-color,border-color,box-shadow,top] duration-200 motion-reduce:transition-none" x-data="{ stuck: false }" x-init="new IntersectionObserver(([entry]) => stuck = ! entry.isIntersecting, { threshold: 0 }).observe(document.getElementById('public-nav-sentinel'))" :class="stuck ? 'fixed inset-x-0 top-2 md:top-4' : @js($darkAtTop ? 'absolute inset-x-0 top-0 border-b border-white/10' : 'absolute inset-x-0 top-0 border-b border-gray-200')">
+<header class="z-50 transition-[top] duration-200 motion-reduce:transition-none" x-data="{ stuck: false }" x-init="new IntersectionObserver(([entry]) => stuck = ! entry.isIntersecting, { threshold: 0 }).observe(document.getElementById('public-nav-sentinel'))" :class="stuck ? 'fixed inset-x-0 top-2 md:top-4' : 'absolute inset-x-0 top-0'">
     <div class="mx-auto transition-[max-width,padding] duration-200 motion-reduce:transition-none" :class="stuck ? 'max-w-6xl px-4 sm:px-6' : 'max-w-7xl px-4 sm:px-6'">
         <div
-            class="relative flex h-14 items-center justify-between gap-3 py-4 px-3 transition-[border-radius,box-shadow,background-color] duration-200 motion-reduce:transition-none"
-            :class="stuck ? 'rounded-2xl bg-white/95 shadow-lg shadow-black/[0.03] backdrop-blur-xs border border-blue-800/80 ' : 'bg-transparent'">
+            class="relative flex min-h-16 items-center justify-between gap-2 rounded-b-2xl border border-t-0 border-blue-100 bg-white/95 px-3 py-2 shadow-sm shadow-blue-950/5 backdrop-blur transition-[border-radius,box-shadow] duration-200 motion-reduce:transition-none lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+            :class="stuck ? 'rounded-2xl border-t shadow-md shadow-blue-950/10' : ''">
 
             <!-- Site branding -->
-            <div class="flex-1 flex items-center" :class="stuck ? 'bg-transparent ' : 'px-4 py-2 bg-blue-50/95 border border-blue-200 rounded-lg' ">
+            <div class="flex min-w-0 shrink items-center lg:justify-self-start">
                 <!-- Logo -->
-                <a class="inline-flex" href="{{ route('home') }}" aria-label="Sales en Marketing Vacatures, home">
-                    <img class="object-cover z-40" src="{{ asset('images/smv-logo.svg') }}"
-                          alt="Sales en Marketing Vacatures">
+                <a class="inline-flex max-w-[10.5rem] shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 sm:max-w-[12.5rem] lg:max-w-[14rem]" href="{{ route('home') }}" aria-label="Sales en Marketing Vacatures, home">
+                    <img class="block h-auto max-h-9 w-auto max-w-full object-contain" src="{{ asset('images/smv-logo.svg') }}"
+                         width="320" height="64" alt="Sales en Marketing Vacatures">
                 </a>
             </div>
 
             <!-- Desktop navigation -->
-            <nav class="hidden lg:flex lg:grow z-50" aria-label="Hoofdnavigatie">
-
-                <ul class="text-sm flex grow justify-center flex-wrap items-center gap-4 lg:gap-8">
+            <nav class="hidden min-w-0 lg:block lg:justify-self-center" aria-label="Hoofdnavigatie" data-public-main-navigation>
+                <ul class="flex items-center justify-center gap-1 text-sm xl:gap-3">
                     @foreach ($navigation as $item)
                         @php($isCurrent = request()->routeIs(...$item['active']))
-                        <li class="px-3 py-1">
+                        <li>
                             <a @class([
-                                'flex items-center transition decoration-2 underline-offset-8',
-                                'font-semibold underline' => $isCurrent,
+                                'flex items-center border-b-2 border-transparent px-3 py-2 font-medium text-slate-700 transition hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                                'border-blue-700 font-semibold text-blue-800' => $isCurrent,
                             ])
-                               :class="stuck ? 'text-gray-700 hover:text-gray-900' : @js($darkAtTop ? 'text-gray-200 hover:text-white' : 'text-gray-700 hover:text-gray-900')"
                                href="{{ route($item['route']) }}"
                                @if ($isCurrent) aria-current="page" @endif>{{ $item['label'] }}</a>
                         </li>
                     @endforeach
 
                 </ul>
-                <div class="relative flex flex-1 justify-end z-40" x-data="{ open: false }">
-                    <button x-ref="accountTrigger" class="grow flex max-w-44 items-center justify-end truncate" type="button" aria-controls="account-menu" aria-haspopup="true" :aria-expanded="open" x-on:click.prevent="open = ! open">
-                        <span class="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full" :class="stuck ? 'bg-gray-100 text-gray-600' : @js($darkAtTop ? 'bg-white/10 text-gray-100' : 'bg-gray-100 text-gray-600')">
+            </nav>
+            <div class="relative ml-2 hidden shrink-0 justify-end lg:flex lg:justify-self-end" x-data="{ open: false }" data-public-account-control>
+                    <button x-ref="accountTrigger" class="flex max-w-44 items-center justify-end truncate rounded-lg px-2 py-2 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" type="button" aria-controls="account-menu" aria-haspopup="true" :aria-expanded="open" x-on:click.prevent="open = ! open">
+                        <span class="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-700">
                             <svg aria-hidden="true" class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6.75a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z" /></svg>
                         </span>
-                        <span class="truncate text-sm font-medium" :class="stuck ? 'text-gray-700' : @js($darkAtTop ? 'text-gray-200' : 'text-gray-700')">{{ auth()->user()?->name ?? 'Account' }}</span>
-                        <svg class="ml-1 h-3 w-3 shrink-0 fill-current" :class="stuck ? 'text-gray-400' : @js($darkAtTop ? 'text-gray-300' : 'text-gray-400')" viewBox="0 0 12 12" aria-hidden="true"><path d="M5.9 11.4.5 6l1.4-1.4 4 4 4-4L11.3 6z" /></svg>
+                        <span class="truncate text-sm font-medium text-slate-700">{{ auth()->user()?->name ?? 'Account' }}</span>
+                        <svg class="ml-1 h-3 w-3 shrink-0 fill-current text-slate-400" viewBox="0 0 12 12" aria-hidden="true"><path d="M5.9 11.4.5 6l1.4-1.4 4 4 4-4L11.3 6z" /></svg>
                     </button>
                     <div class="origin-top-right z-50 absolute top-full right-0 min-w-60 bg-white border border-gray-200 py-1.5 rounded-lg shadow-lg overflow-hidden mt-1" id="account-menu" x-cloak x-show="open" x-on:click.outside="open = false" x-on:keydown.escape.window="if (open) { open = false; $nextTick(() => $refs.accountTrigger.focus()) }" x-transition:enter="transition ease-out duration-200 transform" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-out duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
                         @auth
@@ -60,36 +59,34 @@
                                 <p class="truncate text-sm font-medium text-gray-800">{{ auth()->user()->name }}</p>
                                 <p class="truncate text-xs text-gray-500">{{ auth()->user()->email }}</p>
                             </div>
-                            <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('account.index') }}" x-on:click="open = false" x-on:focus="open = true">Mijn account</a>
-                            <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('account.applications') }}" x-on:click="open = false">Mijn sollicitaties</a>
-                            <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('account.orders.index') }}" x-on:click="open = false">Mijn bestellingen</a>
-                            <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('account.saved-vacancies') }}" x-on:click="open = false">Bewaarde vacatures</a>
-                            <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('account.saved-companies') }}" x-on:click="open = false">Bewaarde bedrijven</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.index') }}" x-on:click="open = false" x-on:focus="open = true">Mijn account</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.applications') }}" x-on:click="open = false">Mijn sollicitaties</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.orders.index') }}" x-on:click="open = false">Mijn bestellingen</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.saved-vacancies') }}" x-on:click="open = false">Bewaarde vacatures</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.saved-companies') }}" x-on:click="open = false">Bewaarde bedrijven</a>
                             @if ($canAccessDashboard)
-                                <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('filament.dashboard.pages.dashboard') }}" x-on:click="open = false" x-on:focus="open = true">Dashboard</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('filament.dashboard.pages.dashboard') }}" x-on:click="open = false" x-on:focus="open = true">Dashboard</a>
                             @endif
                             <form method="POST" action="{{ route('logout') }}" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault() } else { submitting = true }">@csrf<button class="font-medium text-sm text-gray-600 hover:text-gray-800 block w-full py-1.5 px-3 text-left hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60" type="submit" x-bind:disabled="submitting">Uitloggen</button></form>
                         @else
-                            <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route($loginRoute) }}" x-on:click="open = false" x-on:focus="open = true">Inloggen</a>
+                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route($loginRoute) }}" x-on:click="open = false" x-on:focus="open = true">Inloggen</a>
                             @if (Route::has('register'))
-                                <a class="font-medium text-sm text-gray-600 hover:text-gray-800 block py-1.5 px-3 hover:bg-gray-50" href="{{ route('register') }}" x-on:click="open = false" x-on:focus="open = true">Account aanmaken</a>
+                                <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('register') }}" x-on:click="open = false" x-on:focus="open = true">Account aanmaken</a>
                             @endif
                         @endauth
                     </div>
-                </div>
-            </nav>
+            </div>
 
 
 
             <!-- Mobile menu -->
-            <div class="flex lg:hidden z-50" x-data="{ expanded: false }">
+            <div class="flex shrink-0 lg:hidden" x-data="{ expanded: false }">
 
                 <!-- Hamburger button -->
                 <button
-                    class="group inline-flex w-8 h-8 text-center items-center justify-center transition"
+                    class="group inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-800 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                     type="button"
                     x-ref="menuTrigger"
-                    :class="stuck ? 'text-gray-800' : @js($darkAtTop ? 'text-gray-100' : 'text-gray-800')"
                     aria-controls="mobile-nav" :aria-expanded="expanded" @click.stop="expanded = !expanded">
                     <span class="sr-only">Menu</span>
                     <svg class="w-4 h-4 fill-current stroke-current pointer-events-none" viewBox="0 0 16 16"
@@ -110,7 +107,7 @@
                 <nav
                     id="mobile-nav"
                     aria-label="Mobiele hoofdnavigatie"
-                    class="fixed inset-x-4 top-20 z-60 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl bg-white shadow-lg shadow-black/[0.08] ring-1 ring-gray-200"
+                    class="fixed inset-x-4 top-20 z-60 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl border border-blue-100 bg-white p-1 shadow-lg shadow-blue-950/10"
                     @click.outside="expanded = false"
                     @keydown.escape.window="if (expanded) { expanded = false; $nextTick(() => $refs.menuTrigger.focus()) }"
                     x-show="expanded"
@@ -127,8 +124,8 @@
                         @foreach ($navigation as $item)
                             @php($isCurrent = request()->routeIs(...$item['active']))
                             <li><a @class([
-                                'flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100 decoration-2 underline-offset-4',
-                                'font-semibold underline' => $isCurrent,
+                                'flex border-b-2 border-transparent px-2 py-1.5 text-slate-700 hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                                'border-blue-700 font-semibold text-blue-800' => $isCurrent,
                             ]) href="{{ route($item['route']) }}" @if ($isCurrent) aria-current="page" @endif @click="expanded = false">{{ $item['label'] }}</a></li>
                         @endforeach
                         <li class="mt-2 border-t border-gray-100 pt-2">

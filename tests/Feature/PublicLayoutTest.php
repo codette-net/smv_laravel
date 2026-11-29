@@ -56,6 +56,16 @@ test('the homepage renders the shared public navigation footer and vacancy searc
         ->assertSee('href="'.route('advertising').'"', false)
         ->assertSee('href="'.route('login').'"', false)
         ->assertSee('href="'.route('register').'"', false)
+        ->assertSee('bg-white/95', false)
+        ->assertSee('max-h-9 w-auto max-w-full object-contain', false)
+        ->assertSee('h-10 w-10', false)
+        ->assertSee('data-public-main-navigation', false)
+        ->assertSee('data-public-account-control', false)
+        ->assertSee('border-blue-700 font-semibold text-blue-800', false)
+        ->assertDontSee('bg-blue-50 font-semibold text-blue-800', false)
+        ->assertSee('aria-label="Terug naar boven"', false)
+        ->assertSee('fixed right-4 bottom-4', false)
+        ->assertSee('window.matchMedia(\'(prefers-reduced-motion: reduce)\')', false)
         ->assertSee('Footer navigatie')
         ->assertSee('© '.now()->year.' Sales en Marketing Vacatures');
 });
@@ -210,6 +220,7 @@ test('the public account menu hides the dashboard link without panel access', fu
         ->assertOk()
         ->assertSee('Publieke Gebruiker')
         ->assertDontSee('href="'.route('filament.dashboard.pages.dashboard').'"', false)
+        ->assertSee('hover:bg-blue-50 hover:text-blue-800', false)
         ->assertSee('action="'.route('logout').'"', false);
 });
 

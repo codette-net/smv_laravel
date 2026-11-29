@@ -40,5 +40,6 @@
 
     <x-app.footer/>
 </div>
+<x-app.scroll-to-top />
 </body>
 </html>
