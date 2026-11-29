@@ -137,6 +137,14 @@ replaces the same results region without duplicates or a full-page navigation. R
 public contract with `npm run test:browser -- tests/Browser/public.spec.mjs`; this ticket does not
 run Playwright automatically.
 
+### Shared navigation and scroll-to-top (SMV-118E)
+
+`tests/Browser/public.spec.mjs` prepares coverage at 320, 375, 768, 1024 and 1440 px for
+bounded logo dimensions/aspect ratio, responsive navigation, Escape focus return, guest account
+dropdown, overflow, and the reduced-motion-aware `Terug naar boven` control. It complements the
+existing homepage live-search checks and does not execute automatically. Review desktop and
+mobile screenshots after running `npm run test:browser -- tests/Browser/public.spec.mjs` locally.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament
