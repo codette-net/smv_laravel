@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Vacancies;
 
+use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
 use App\Filament\Resources\Vacancies\Pages\EditVacancy;
 use App\Filament\Resources\Vacancies\Pages\ListVacancies;
@@ -15,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Gate;
 
 class VacancyResource extends Resource
 {
@@ -27,6 +29,27 @@ class VacancyResource extends Resource
     protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'title';
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! Gate::allows('viewAny', Vacancy::class)) {
+            return null;
+        }
+
+        $count = Vacancy::query()->where('status', VacancyStatus::Pending->value)->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Vacatures in afwachting van beoordeling';
+    }
 
     public static function form(Schema $schema): Schema
     {

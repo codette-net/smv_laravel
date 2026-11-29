@@ -64,17 +64,13 @@ test('ordinary admin cannot select a protected super-admin role', async ({ page 
     await expect(page.getByRole('option', { name: 'Superbeheerder', exact: true })).toHaveCount(0);
 });
 
-test('admin can inspect approval, ranking, package, Order, credit and import operations', async ({ page }) => {
+test('admin can inspect Vacancy, Company and package review surfaces', async ({ page }) => {
     await staffLogin(page, 'admin@smv-acceptance.test');
 
     const routes = [
         ['/dashboard/vacancies', 'Imported vacature wacht op review'],
         ['/dashboard/companies', 'Noorderlicht Sales Studio'],
-        ['/dashboard/commercieel/vacatureranking', 'Vacatureranking'],
         ['/dashboard/packages', 'Standaard'],
-        ['/dashboard/orders', 'SMV-ACCEPTANCE-CANCELLABLE'],
-        ['/dashboard/placement-credits', 'SMV-ACCEPTANCE-CREDIT-SUPERIOR'],
-        ['/dashboard/import-sources', 'Acceptance — trusted fixture feed'],
     ];
 
     for (const [path, fixture] of routes) {
@@ -88,11 +84,30 @@ test('admin can inspect approval, ranking, package, Order, credit and import ope
         hasText: 'Betaalde plaatsing wacht op beoordeling',
     })).toContainText('In afwachting');
 
+});
+
+test('admin can inspect commercial ranking and placement-credit controls', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+
+    await page.goto('/dashboard/placement-credits');
+    await expect(page.getByText('SMV-ACCEPTANCE-CREDIT-SUPERIOR', { exact: false }).first()).toBeVisible();
+
     await page.goto('/dashboard/commercieel/vacatureranking');
+    await expect(page.getByText('Vacatureranking', { exact: false }).first()).toBeVisible();
     await expect(page.locator('input[type="number"]').first()).toBeVisible();
     const rankingCheckbox = page.getByRole('checkbox', { name: /bulkacties/ }).first();
     await rankingCheckbox.check();
     await expect(page.getByRole('button', { name: 'Acties openen' })).toBeVisible();
+});
+
+test('admin can inspect the configured import source', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.goto('/dashboard/import-sources');
+    await expect(page.getByText('Acceptance — trusted fixture feed', { exact: false }).first()).toBeVisible();
+});
+
+test('admin can inspect cancellable and paid Order actions', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
 
     await page.goto('/dashboard/orders');
     const cancellable = page.getByRole('row').filter({ hasText: 'SMV-ACCEPTANCE-CANCELLABLE' });
@@ -103,6 +118,39 @@ test('admin can inspect approval, ranking, package, Order, credit and import ope
     const paid = page.getByRole('row').filter({ hasText: 'SMV-ACCEPTANCE-PAID' });
     await paid.getByRole('link', { name: 'Bekijken / acties' }).click();
     await expect(page.getByRole('button', { name: 'Volledig terugbetalen' })).toBeVisible();
+});
+
+test('staff dashboard presents operational attention', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await expect(page.getByText('Vacatures wachten op beoordeling')).toBeVisible();
+    await expect(page.getByText('Bedrijven wachten op goedkeuring')).toBeVisible();
+    await expect(page.getByText('Commerciële acties in behandeling')).toBeVisible();
+    await expect(page.getByText('Plaatsingsrechten: controle vereist')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('filament-dashboard-attention.png'), fullPage: true });
+});
+
+test('staff resource controls remain visible at tablet width', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto('/dashboard/vacancies');
+    await expect(page.getByText('Imported vacature wacht op review').first()).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('filament-vacancies-table.png'), fullPage: true });
+
+    await page.goto('/dashboard/placement-credits');
+    await expect(page.getByText('SMV-ACCEPTANCE-CREDIT-SUPERIOR')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('filament-placement-credits-table.png'), fullPage: true });
+
+    await page.goto('/dashboard/commercieel/vacatureranking');
+    await expect(page.locator('input[type="number"]').first()).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('filament-vacancy-ranking.png'), fullPage: true });
+});
+
+test('staff Orders remain visible at tablet width', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto('/dashboard/orders');
+    await expect(page.getByText('SMV-ACCEPTANCE-CANCELLABLE')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('filament-orders-table.png'), fullPage: true });
 });
 
 test('staff reporting shows raw analytics and offers an authorized CSV', async ({ page }) => {

@@ -31,6 +31,13 @@ test('the custom select preserves its selected value and supports keyboard openi
         ->assertSee('x-on:keydown.arrow-down.prevent="openMenu()"', false);
 
     expect($response->getContent())->toContain('querySelector(\'[aria-selected=true]\')');
+    expect($response->getContent())
+        ->toContain('border border-slate-300')
+        ->toContain("open && 'border-blue-600 ring-2 ring-blue-100 text-slate-900'")
+        ->toContain('border border-slate-300 bg-white py-1.5 shadow-lg')
+        ->toContain('x-on:keydown.escape.window')
+        ->toContain('x-show="! enhanced"')
+        ->toContain('x-on:select-dropdown-sync.window="syncFromInput()"');
 });
 
 test('the reduced-motion policy is included in the public frontend stylesheet', function (): void {

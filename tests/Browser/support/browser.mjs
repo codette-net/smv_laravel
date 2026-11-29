@@ -113,10 +113,12 @@ export async function publicLogin(page, email, expectedDestination = /\/account(
 }
 
 export async function staffLogin(page, email) {
-    await page.goto('/dashboard/login');
+    await page.goto('/dashboard/login', { waitUntil: 'domcontentloaded' });
     await page.locator('input[type="email"]').fill(email);
     await page.locator('input[type="password"]').fill('acceptance-demo-password');
-    await page.locator('button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/dashboard(?:$|\/)/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    const dashboard = page.waitForURL(/\/dashboard(?:$|\/)/, { waitUntil: 'domcontentloaded' });
+    await page.locator('button[type="submit"]').click({ noWaitAfter: true });
+    await dashboard;
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
 }

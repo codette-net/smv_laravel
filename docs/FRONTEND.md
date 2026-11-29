@@ -442,7 +442,12 @@ related-Vacancy card provides larger centered Company imagery, safe title wrappi
 dedicated non-overlapping bookmark column on both Vacancy and Company detail pages.
 
 The existing in-house rich-text field remains the publishing boundary and progressively exposes
-active heading, bold, italic and list state without replacing its textarea fallback. The Blog
+active heading, bold, italic and list state without replacing its textarea fallback. Active toolbar
+controls use mutually exclusive active/inactive colour classes, a high-contrast brand fill, border
+and pressed state; the text-style control receives the same selected-state signal. The shared
+custom select now also serves public Vacancy filters, with a native `<select>` fallback for
+no-JavaScript GET submission, visible four-edge trigger/menu borders, selected/keyboard-focus
+option treatment and Escape focus restoration. The Blog
 index features the latest public article once, then offers typed category/tag filters and
 oldest/newest sorting. Filter/sort discovery URLs are `noindex, follow` with the clean Blog index
 as canonical; clean pagination retains the established page-1-clean/page-2-self-canonical rule.
@@ -456,6 +461,20 @@ public-Vacancy scope for an eager-loaded Company count and only shows `2+ openst
 State is loaded outside Blade with the public query and never queried from Blade. The
 premium variant remains dormant presentation code because no persisted listing tier
 exists; do not treat that variant as completed commercial functionality.
+
+SMV-118C keeps the Filament dashboard and staff resources within native Filament conventions.
+The dashboard separates current saved-content KPIs from existing operational attention counts:
+pending Vacancy/Company records, active commercial operations and placement credits that already
+require review. Navigation badges use only cheap authorized pending-record aggregates. Vacancy
+and Company tables put the established pending state first and then use deterministic recency;
+they do not alter public ranking, publication or commercial lifecycle. Existing responsive section
+grids and full-width rich-text inputs in Vacancy, Company, Blog and ImportSource forms remain the
+standard; secondary table content stays toggleable while long primary titles wrap and retain a
+tooltip.
+
+The remaining shared UI follow-ups are tracked separately as SMV-118E: white global navigation,
+responsive desktop/mobile logo sizing and a shared scroll-to-top control. They are not part of the
+backoffice polish or the preserved SMV-118D promotional banner scope.
 
 The retained component catalogue and job references are not reachable from
 `routes/web.php`, but remain independently compileable through `<x-app-layout>` after

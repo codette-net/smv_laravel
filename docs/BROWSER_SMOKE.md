@@ -111,9 +111,22 @@ Vacancy detail, Company detail and Blog index for horizontal overflow at 320, 37
 prepared Company pass covers Company-index featured/save presentation, Company-detail social rows,
 guest save-login continuation and the authenticated save toggle with the saved-Companies overview.
 The employer publishing flow in `tests/Browser/accounts.spec.mjs` additionally verifies that
-toolbar state follows bold and unordered-list selections in the existing rich-text editor.
+bold, italic, ordered/unordered-list and heading states update `aria-pressed`/the selected control
+and use the visible active styling. It also exercises the shared custom dropdown's expanded border,
+keyboard opening and Escape focus restoration; `tests/Browser/public.spec.mjs` verifies that the
+public Vacancy filters reuse this control while retaining the native no-JavaScript GET fallback.
 The setup adds only deterministic rows to the guarded disposable SQLite browser database; it
 never prepares or changes shared staging data.
+
+### Filament backoffice polish (SMV-118C)
+
+`tests/Browser/staff.spec.mjs` prepares independently executable administrator-only dashboard and
+operational-workflow checks for the native operational-attention widgets and captures deterministic review screenshots for the dashboard,
+Vacancy table, Orders, placement rights and commercial ranking at a desktop/tablet administration
+width. Review, ranking/credit, import, Order, dashboard and tablet scenarios are deliberately
+separate, while staff login waits for dashboard DOM readiness rather than the full asset lifecycle.
+It remains subject to the same isolated SQLite/Fake gateway guard and does not execute state-changing
+staff actions. Run it locally with `npm run test:browser -- tests/Browser/staff.spec.mjs`.
 
 ## Remaining manual acceptance
 

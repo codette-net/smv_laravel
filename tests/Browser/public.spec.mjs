@@ -11,6 +11,19 @@ import {
 test.beforeEach(async ({ page }) => guardBrowserRuntime(page));
 test.afterEach(async ({ page }) => assertBrowserRuntime(page));
 
+test('public Vacancy filters reuse the shared accessible dropdown', async ({ page }) => {
+    await page.goto('/vacatures');
+
+    const location = page.getByRole('button', { name: /Plaats.*Alle plaatsen/ });
+    await expect(location).toHaveCSS('border-top-color', 'rgb(203, 213, 225)');
+    await location.click();
+    await expect(location).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('listbox', { name: 'Plaats' })).toHaveCSS('border-top-color', 'rgb(203, 213, 225)');
+    await page.keyboard.press('Escape');
+    await expect(location).toHaveAttribute('aria-expanded', 'false');
+    await expect(location).toBeFocused();
+});
+
 test('public visitor can navigate the critical content routes', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Sales- en marketingvacatures');

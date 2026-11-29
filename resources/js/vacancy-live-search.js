@@ -90,6 +90,8 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
                 control.value = url.searchParams.get(control.name) ?? (control.name === 'sort' ? 'nieuwste' : '');
             }
 
+            window.dispatchEvent(new Event('select-dropdown-sync'));
+
             this.filtersOpen = url.searchParams.has('meer_filters')
                 || additionalFilters.some((name) => url.searchParams.has(name))
                 || (url.searchParams.has('sort') && url.searchParams.get('sort') !== 'nieuwste');

@@ -19,24 +19,55 @@
 @endphp
 
 <div>
-    <label class="block text-sm font-medium mb-1" for="{{ $id }}" id="{{ $id }}-label">
+    <label class="block text-sm font-medium mb-1" for="{{ $id }}-fallback" id="{{ $id }}-label">
         {{ $label }}
         @if ($required)
             <span class="text-red-500" aria-hidden="true">*</span>
         @endif
     </label>
-    <div class="relative inline-flex w-full" x-data="{ open: false, value: @js($currentValue), label: @js($selectedLabel), openMenu() { this.open = true; this.$nextTick(() => { const selected = this.$refs.options.querySelector('[aria-selected=true]'); (selected ?? this.$refs.options.querySelector('button'))?.focus(); }); } }">
+    <div
+        class="relative inline-flex w-full"
+        x-data="{
+            enhanced: false,
+            open: false,
+            value: @js($currentValue),
+            label: @js($selectedLabel),
+            options: @js($options),
+            placeholder: @js($placeholder),
+            init() { this.enhanced = true; this.$watch('value', () => this.syncLabel()); },
+            syncLabel() { this.label = this.options[this.value] ?? this.placeholder; },
+            syncFromInput() { this.value = this.$refs.input.value; this.syncLabel(); },
+            openMenu() { this.open = true; this.$nextTick(() => { const selected = this.$refs.options.querySelector('[aria-selected=true]'); (selected ?? this.$refs.options.querySelector('button'))?.focus(); }); }
+        }"
+        x-on:select-dropdown-sync.window="syncFromInput()"
+    >
+        <select
+            class="form-select w-full rounded-lg border border-slate-300 bg-white text-gray-700 shadow-sm transition hover:border-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            id="{{ $id }}-fallback"
+            name="{{ $name }}"
+            x-show="! enhanced"
+            :disabled="enhanced"
+            @if ($required) required @endif
+            {{ $attributes->whereStartsWith('x-') }}
+        >
+            <option value="">{{ $placeholder }}</option>
+            @foreach ($options as $optionValue => $optionLabel)
+                <option value="{{ $optionValue }}" @selected($currentValue === $optionValue)>{{ $optionLabel }}</option>
+            @endforeach
+        </select>
         <input
             name="{{ $name }}"
             type="hidden"
             value="{{ $currentValue }}"
             x-model="value"
             x-ref="input"
+            disabled
+            :disabled="! enhanced"
             @if ($required) required @endif
             {{ $attributes->whereStartsWith('x-') }}
         >
         <button
-            class="btn min-w-44 w-full justify-between rounded-lg border-gray-300 bg-white text-gray-700 shadow-sm transition hover:border-gray-400 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            class="btn min-w-44 w-full justify-between rounded-lg border border-slate-300 bg-white text-gray-700 shadow-sm transition hover:border-slate-400 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             id="{{ $id }}"
             type="button"
             aria-haspopup="listbox"
@@ -45,7 +76,10 @@
             @if ($required) aria-required="true" @endif
             @if ($errorMessage) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
             :aria-expanded="open"
+            :class="open && 'border-blue-600 ring-2 ring-blue-100 text-slate-900'"
             x-ref="trigger"
+            x-cloak
+            x-show="enhanced"
             x-on:click.prevent="open ? open = false : openMenu()"
             x-on:keydown.arrow-down.prevent="openMenu()"
             x-on:keydown.arrow-up.prevent="openMenu()"
@@ -60,14 +94,14 @@
             </svg>
         </button>
         <div
-            class="z-20 absolute top-full left-0 w-full bg-white border border-gray-200 py-1.5 rounded-lg shadow-[-1px_2px_24px_-9px_rgba(0,0,0,0.15)] overflow-y-auto max-h-64 mt-1"
+            class="z-20 absolute top-full left-0 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-slate-300 bg-white py-1.5 shadow-lg"
             id="{{ $menuId }}"
             role="listbox"
             aria-labelledby="{{ $id }}-label"
             x-ref="options"
             x-on:click.outside="open = false"
             x-on:keydown.escape.window="if (open) { open = false; $refs.trigger.focus() }"
-            x-show="open"
+            x-show="enhanced && open"
             x-transition:enter="transition ease-out duration-100 transform"
             x-transition:enter-start="opacity-0 -translate-y-2"
             x-transition:enter-end="opacity-100 translate-y-0"
@@ -76,12 +110,12 @@
             x-transition:leave-end="opacity-0"
             x-cloak
         >
-            <div class="font-medium text-sm text-gray-600 divide-y divide-gray-200">
+            <div class="divide-y divide-slate-200 text-sm font-medium text-gray-600">
                 <button
-                    class="flex items-center justify-between w-full hover:bg-gray-50 py-2 px-3 cursor-pointer"
+                    class="flex w-full cursor-pointer items-center justify-between px-3 py-2 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
                     type="button"
                     role="option"
-                    :class="value === '' && 'text-blue-700'"
+                    :class="value === '' && 'bg-blue-50 text-blue-800'"
                     :aria-selected="value === ''"
                     x-on:click="value = ''; $refs.input.value = ''; label = @js($placeholder); open = false; $refs.input.dispatchEvent(new Event('change', { bubbles: true })); $nextTick(() => $refs.trigger.focus())"
                     x-on:keydown.arrow-down.prevent="$el.nextElementSibling?.focus()"
@@ -93,10 +127,10 @@
                 </button>
                 @foreach ($options as $optionValue => $optionLabel)
                     <button
-                        class="flex items-center justify-between w-full hover:bg-gray-50 py-2 px-3 cursor-pointer"
+                        class="flex w-full cursor-pointer items-center justify-between px-3 py-2 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
                         type="button"
                         role="option"
-                        :class="value === @js($optionValue) && 'text-blue-700'"
+                        :class="value === @js($optionValue) && 'bg-blue-50 text-blue-800'"
                         :aria-selected="value === @js($optionValue)"
                         x-on:click="value = @js($optionValue); $refs.input.value = @js($optionValue); label = @js($optionLabel); open = false; $refs.input.dispatchEvent(new Event('change', { bubbles: true })); $nextTick(() => $refs.trigger.focus())"
                         x-on:keydown.arrow-down.prevent="$el.nextElementSibling?.focus()"
