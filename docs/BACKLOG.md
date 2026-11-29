@@ -328,30 +328,34 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 - **Workstreams:**
   - **SMV-118A — Vacancy listings, cards and search/filter UX:** DONE. Polishes the shared
     homepage and `/vacatures` container, compact Vacancy card, salary summary, filter layout,
-    native selects, sorting placement and badge foundations while preserving commercial order,
+    shared progressively enhanced selects with native GET fallback, sorting placement and badge foundations while preserving commercial order,
     the server-rendered GET fallback and every SMV-072C live-search guarantee.
   - **SMV-118B — Vacancy detail, publishing and Blog UX:** DONE. Vacancy detail uses an editorial
     description panel, brand dividers, separate structured taxonomy/free-tag groups, accessible
     sharing and the shared compact related-card variant on Vacancy and Company detail. Public
     category/tag badges use three restrained colour families; Featured and New use two green
     shades, while red is reserved for errors/danger. The existing rich-text editor exposes active
-    heading, emphasis and list state. Blog discovery adds one latest article, typed category/tag
+    heading, emphasis and list state with mutually exclusive active/inactive styling. Blog discovery adds one latest article, typed category/tag
     filters, oldest/newest sorting and deterministic pagination while preserving the existing
     archives, canonical policy and authorization boundary. The final Company pass reuses the
     existing save control in the public Company sidebar, renders configured social links as
     accessible labelled rows, and shows an efficient public-Vacancy count in the Vacancy-detail
     Company sidebar only when it exceeds one; index-card badges retain the shared restrained
     badge treatment.
-  - **SMV-118C — Filament backoffice UX:** PLANNED. Replace poorly presented custom dashboard
-    sections with appropriate Filament widgets, infolists or Livewire components; present saved
-    statistics as KPIs/readable lists; improve rich-text and large-form widths, responsive grids,
-    logical field groups and wide-table wrapping/visibility/scrolling. Add supported status badges,
-    attention indicators and urgency-first sorting for pending Vacancies, Orders, refunds and
-    other review work, plus useful sorting and clearer ranking/placement administration without
-    changing authorization or business rules.
+  - **SMV-118C — Filament backoffice UX:** IN PROGRESS. Native dashboard widgets now distinguish
+    current saves from operational attention: pending Vacancy/Company review, existing commercial
+    operation states and placement credits that already require review. Authorized navigation uses
+    lightweight pending-record badges; Vacancy and Company tables put established pending review
+    records first, then retain deterministic recency ordering. Existing responsive sections,
+    full-width rich-text fields, ranking inputs, infolists and policy boundaries are preserved;
+    broader staff-browser and manual responsive review remain required.
   - **SMV-118D — Promotional Vacancy banner:** PLANNED. This label describes the existing reserved
     SMV-118 functionality; historical references to the “SMV-118 banner” remain valid and its
     original acceptance criteria are preserved below.
+  - **SMV-118E — Shared UI follow-ups:** PLANNED. Keep the global navigation background white,
+    correct the responsive logo sizing on desktop and mobile, and add a shared scroll-to-top
+    control. This is deliberately separate from SMV-118C and must not displace the preserved
+    SMV-118D banner work.
 
 ##### Preserved promotional Vacancy banner contract
 

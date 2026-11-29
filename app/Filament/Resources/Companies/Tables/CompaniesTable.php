@@ -34,6 +34,10 @@ class CompaniesTable
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with('user')
                 ->withCount('vacancies'))
+            ->defaultSort(fn (Builder $query): Builder => $query
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [CompanyStatus::Pending->value])
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id'))
             ->columns([
                 SpatieMediaLibraryImageColumn::make('logo_media')
                     ->label('Logo')
@@ -48,7 +52,9 @@ class CompaniesTable
                     ->label('Naam')
                     ->sortable()
                     ->searchable()
-                    ->wrap(),
+                    ->wrap()
+                    ->limit(80)
+                    ->tooltip(fn (Company $record): string => $record->name),
                 TextColumn::make('status')
                     ->sortable()
                     ->badge(),

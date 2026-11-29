@@ -88,7 +88,8 @@ test('the employer editor is progressively enhanced and stores sanitized rich te
         ->assertSee('data-rich-text-editor', false)
         ->assertSee('aria-label="Vet"', false)
         ->assertSee('x-bind:aria-pressed="active.bold.toString()"', false)
-        ->assertSee("active.unorderedList && 'border-blue-600 bg-blue-100 text-blue-900'", false)
+        ->assertSee("active.unorderedList ? 'border border-blue-700 bg-blue-700 text-white shadow-sm hover:border-blue-800 hover:bg-blue-800 focus-visible:outline-blue-700' : 'border border-slate-300 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-blue-600'", false)
+        ->assertSee("block !== 'p' ? 'border-blue-700 bg-blue-50 text-blue-950 focus:border-blue-700' : 'border-slate-300 bg-white text-slate-700 hover:border-blue-300 focus:border-blue-600'", false)
         ->assertSee('aria-label="Genummerde lijst"', false)
         ->assertSee('aria-label="Opnieuw"', false);
 

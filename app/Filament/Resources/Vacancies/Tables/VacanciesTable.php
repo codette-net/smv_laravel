@@ -29,17 +29,25 @@ class VacanciesTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company', 'importSource']))
+            ->defaultSort(fn (Builder $query): Builder => $query
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [VacancyStatus::Pending->value])
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id'))
             ->columns([
                 TextColumn::make('title')
                     ->label('Functietitel')
                     ->searchable()
                     ->sortable()
-                    ->wrap(),
+                    ->wrap()
+                    ->limit(80)
+                    ->tooltip(fn (Vacancy $record): string => $record->title),
                 TextColumn::make('company.name')
                     ->label('Bedrijf')
                     ->searchable()
                     ->sortable()
-                    ->wrap(),
+                    ->wrap()
+                    ->limit(50)
+                    ->tooltip(fn (Vacancy $record): ?string => $record->company?->name),
                 TextColumn::make('status')
                     ->label('Status')
                     ->sortable()

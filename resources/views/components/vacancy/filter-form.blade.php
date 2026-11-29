@@ -7,7 +7,7 @@
 
 @php
     $formAction = $action ?? route('vacancies.index');
-    $controlClasses = 'w-full rounded-lg border-gray-300 bg-white text-gray-800 shadow-sm transition focus:border-blue-500 focus:ring-blue-500';
+    $controlClasses = 'w-full rounded-lg border border-slate-300 bg-white text-gray-800 shadow-sm transition hover:border-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
 @endphp
 
 <form action="{{ $formAction }}" class="grid grid-cols-1 gap-5" id="{{ $formId }}" method="GET"
@@ -32,17 +32,15 @@
                 </button>
             </div>
         </div>
-        <div>
-            <label class="mb-1 block text-sm font-medium" for="locatie">Plaats</label>
-            <select class="form-select {{ $controlClasses }}" id="locatie" name="locatie"
-                    @if ($autoSubmit) x-on:change="submitSearch()" @endif>
-                <option value="">Alle plaatsen</option>
-                @foreach ($locations as $location)
-                    <option
-                        value="{{ $location }}" @selected($filters['locatie'] === $location)>{{ $location }}</option>
-                @endforeach
-            </select>
-        </div>
+        <x-ui.select-dropdown
+            id="locatie"
+            name="locatie"
+            label="Plaats"
+            placeholder="Alle plaatsen"
+            :options="collect($locations)->mapWithKeys(fn ($location) => [$location => $location])->all()"
+            :value="$filters['locatie']"
+            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+        />
     </div>
 
     <p class="flex items-center gap-2 text-sm text-gray-500" aria-live="polite" x-cloak x-show="loading">
@@ -84,37 +82,33 @@
                  data-advanced-vacancy-filters>
                 @foreach (['dienstverband' => 'Dienstverband', 'sector' => 'Sector', 'functiegebied' => 'Functiegebied', 'ervaring' => 'Ervaring', 'opleiding' => 'Opleidingsniveau', 'werklocatie' => 'Werklocatie'] as $filter => $label)
                     <div>
-                        <label class="mb-1 block text-sm font-medium" for="{{ $filter }}">{{ $label }}</label>
-                        <select class="form-select {{ $controlClasses }}" id="{{ $filter }}" name="{{ $filter }}"
-                                @if ($autoSubmit) x-on:change="submitSearch()" @endif>
-                            <option value="">Alle opties</option>
-                            @foreach ($taxonomyOptions[$filter] as $category)
-                                <option
-                                    value="{{ $category->slug }}" @selected($filters[$filter] === $category->slug)>{{ $category->parent ? $category->parent->name.' — '.$category->name : $category->name }}</option>
-                            @endforeach
-                        </select>
+                        <x-ui.select-dropdown
+                            :id="$filter"
+                            :name="$filter"
+                            :label="$label"
+                            placeholder="Alle opties"
+                            :options="$taxonomyOptions[$filter]->mapWithKeys(fn ($category) => [$category->slug => $category->parent ? $category->parent->name.' — '.$category->name : $category->name])->all()"
+                            :value="$filters[$filter]"
+                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+                        />
                     </div>
                 @endforeach
 
                 <fieldset class="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 p-4 @min-[360px]:col-span-2">
                     <legend class="px-1 text-sm font-semibold text-gray-800">Salaris of tarief</legend>
                     <div class="col-span-full">
-                        <label class="mb-1 block text-sm font-medium" for="vergoeding">Type vergoeding</label>
-                        <select class="form-select {{ $controlClasses }}" id="vergoeding" name="vergoeding"
-                                @if ($autoSubmit) x-on:change="submitSearch()"
-                                @endif aria-describedby="vergoeding-uitleg @if(isset($filterErrors['vergoeding'])) vergoeding-error @endif">
-                            <option value="">Kies salaris of tarief</option>
-                            <option value="maand" @selected($filters['vergoeding'] === 'maand')>Bruto maandsalaris (EUR,
-                                FTE)
-                            </option>
-                            <option value="uur" @selected($filters['vergoeding'] === 'uur')>Uurtarief (EUR)</option>
-                        </select>
+                        <x-ui.select-dropdown
+                            id="vergoeding"
+                            name="vergoeding"
+                            label="Type vergoeding"
+                            placeholder="Kies salaris of tarief"
+                            :options="['maand' => 'Bruto maandsalaris (EUR, FTE)', 'uur' => 'Uurtarief (EUR)']"
+                            :value="$filters['vergoeding']"
+                            :error="$filterErrors['vergoeding'] ?? null"
+                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+                        />
                         <p class="mt-1 text-xs text-gray-500" id="vergoeding-uitleg">Maandsalaris en uurtarief worden
                             nooit naar elkaar omgerekend.</p>
-                        @if (isset($filterErrors['vergoeding']))
-                            <p class="mt-1 text-xs text-red-600" id="vergoeding-error"
-                               role="alert">{{ $filterErrors['vergoeding'] }}</p>
-                        @endif
                     </div>
                     @foreach (['bedrag_van' => 'Vanaf', 'bedrag_tot' => 'Tot en met'] as $field => $label)
                         <div>
@@ -133,15 +127,15 @@
                 </fieldset>
 
                 <div class="@min-[360px]:col-span-2">
-                    <label class="mb-1 block text-sm font-medium" for="bedrijf">Bedrijf</label>
-                    <select class="form-select {{ $controlClasses }}" id="bedrijf" name="bedrijf"
-                            @if ($autoSubmit) x-on:change="submitSearch()" @endif>
-                        <option value="">Alle bedrijven</option>
-                        @foreach ($companies as $company)
-                            <option
-                                value="{{ $company->slug }}" @selected($filters['bedrijf'] === $company->slug)>{{ $company->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-ui.select-dropdown
+                        id="bedrijf"
+                        name="bedrijf"
+                        label="Bedrijf"
+                        placeholder="Alle bedrijven"
+                        :options="$companies->mapWithKeys(fn ($company) => [$company->slug => $company->name])->all()"
+                        :value="$filters['bedrijf']"
+                        x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+                    />
                 </div>
                 <x-ui.button variant="brand" class="justify-center @min-[360px]:col-span-2" type="submit">Vacatures tonen</x-ui.button>
             </div>

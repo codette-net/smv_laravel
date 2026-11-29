@@ -9,6 +9,22 @@ import {
 test.beforeEach(async ({ page }) => guardBrowserRuntime(page));
 test.afterEach(async ({ page }) => assertBrowserRuntime(page));
 
+async function openVacancyPlacementEditor(page) {
+    await publicLogin(page, 'employer@smv-acceptance.test');
+    await page.goto('/vacature-plaatsen');
+    await page.getByRole('article').filter({ hasText: 'Standaard' }).getByRole('button').click();
+    await expect(page).toHaveURL(/\/vacature-plaatsen\/vacature$/);
+
+    const company = page.getByRole('button', { name: /Bedrijf/ });
+    await company.focus();
+    await page.keyboard.press('Enter');
+    await expect(company).toHaveAttribute('aria-expanded', 'true');
+    const companyOption = page.getByRole('option', { name: 'Noorderlicht Sales Studio' });
+    await companyOption.focus();
+    await page.keyboard.press('Enter');
+    await expect(company).toContainText('Noorderlicht Sales Studio');
+}
+
 test('unauthenticated account and save actions return to public login', async ({ page }) => {
     await page.goto('/account');
     await expect(page).toHaveURL(/\/inloggen/);
@@ -86,6 +102,35 @@ test('dual-context user keeps candidate and employer functions without staff acc
     expect(response?.status()).toBe(403);
 });
 
+test('the rich-text toolbar reports active formatting with visible selected styling', async ({ page }) => {
+    await openVacancyPlacementEditor(page);
+
+    const editor = page.locator('[data-rich-text-editor]');
+    const bold = page.getByRole('button', { name: 'Vet' });
+    const unorderedList = page.getByRole('button', { name: 'Opsomming' });
+    await editor.fill('Actieve opmaakcontrole');
+    await editor.press('Control+A');
+    await bold.click();
+    await expect(bold).toHaveAttribute('aria-pressed', 'true');
+    await expect(bold).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    const italic = page.getByRole('button', { name: 'Cursief' });
+    await italic.click();
+    await expect(italic).toHaveAttribute('aria-pressed', 'true');
+    await expect(italic).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await unorderedList.click();
+    await expect(unorderedList).toHaveAttribute('aria-pressed', 'true');
+    await expect(unorderedList).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    const orderedList = page.getByRole('button', { name: 'Genummerde lijst' });
+    await orderedList.click();
+    await expect(orderedList).toHaveAttribute('aria-pressed', 'true');
+    await expect(orderedList).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await editor.press('Control+A');
+    const textStyle = page.getByLabel('Tekststijl');
+    await textStyle.selectOption('h2');
+    await expect(textStyle).toHaveValue('h2');
+    await expect(textStyle).toHaveCSS('background-color', 'rgb(239, 246, 255)');
+});
+
 test('employer can inspect commerce states and create a safe local draft', async ({ page }) => {
     await publicLogin(page, 'employer@smv-acceptance.test');
     await expect(page.getByRole('heading', { name: 'Werkgeversoverzicht' })).toBeVisible();
@@ -103,21 +148,12 @@ test('employer can inspect commerce states and create a safe local draft', async
     const company = page.getByRole('button', { name: /Bedrijf/ });
     await company.focus();
     await page.keyboard.press('Enter');
-    await expect(company).toHaveAttribute('aria-expanded', 'true');
     const companyOption = page.getByRole('option', { name: 'Noorderlicht Sales Studio' });
     await companyOption.focus();
     await page.keyboard.press('Enter');
     await expect(company).toContainText('Noorderlicht Sales Studio');
     await page.getByLabel('Functietitel').fill('Browser smoke conceptvacature');
     const editor = page.locator('[data-rich-text-editor]');
-    const bold = page.getByRole('button', { name: 'Vet' });
-    const unorderedList = page.getByRole('button', { name: 'Opsomming' });
-    await editor.fill('Actieve opmaakcontrole');
-    await editor.press('Control+A');
-    await bold.click();
-    await expect(bold).toHaveAttribute('aria-pressed', 'true');
-    await unorderedList.click();
-    await expect(unorderedList).toHaveAttribute('aria-pressed', 'true');
     await editor.fill('Veilige fictieve browseromschrijving voor de lokale acceptatiesuite.');
     await page.locator('input#location').fill('Utrecht');
 
@@ -143,6 +179,23 @@ test('employer can inspect commerce states and create a safe local draft', async
     await page.goto('/account/vacatures');
     await expect(page.getByText('Browser smoke conceptvacature').first()).toBeVisible();
     await expect(page.getByText(/Concept/).first()).toBeVisible();
+});
+
+test('the shared dropdown has an expanded border, keyboard selection and Escape restoration', async ({ page }) => {
+    await page.goto('/contact');
+
+    const trigger = page.getByRole('button', { name: /Onderwerp \/ reden van contact/ });
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(trigger).toHaveCSS('border-top-color', 'rgb(37, 99, 235)');
+
+    const options = page.getByRole('listbox', { name: 'Onderwerp / reden van contact' });
+    await expect(options).toBeVisible();
+    await expect(options).toHaveCSS('border-top-color', 'rgb(203, 213, 225)');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
 });
 
 test('employer dashboard remains usable at representative account widths', async ({ page }) => {
