@@ -35,9 +35,9 @@ function seedAcceptanceDataset(): void
 test('acceptance seeder creates the documented role, company, vacancy, source and history scenarios', function (): void {
     seedAcceptanceDataset();
 
-    expect(User::query()->where('email', 'like', '%@smv-acceptance.test')->count())->toBe(6)
+    expect(User::query()->where('email', 'like', '%@smv-acceptance.test')->count())->toBe(8)
         ->and(Role::query()->whereIn('name', ['candidate', 'employer', 'editor', 'admin', 'super-admin'])->count())->toBe(5)
-        ->and(Company::query()->where('slug', 'like', 'acceptance-company-%')->count())->toBe(5)
+        ->and(Company::query()->where('slug', 'like', 'acceptance-company-%')->count())->toBe(6)
         ->and(Vacancy::query()->where('reference', 'like', 'acceptance-%')->count())->toBeGreaterThanOrEqual(13)
         ->and(Vacancy::query()->where('source', VacancySource::Manual->value)->where('status', VacancyStatus::Draft->value)->where('reference', 'acceptance-manual-draft')->exists())->toBeTrue()
         ->and(Vacancy::query()->where('source', VacancySource::Manual->value)->where('status', VacancyStatus::Active->value)->where('is_filled', true)->where('reference', 'acceptance-manual-filled')->exists())->toBeTrue()
@@ -56,6 +56,12 @@ test('acceptance seeder creates the documented role, company, vacancy, source an
         ->and(OrderOperation::query()->where('status', 'requires_review')->count())->toBe(1)
         ->and(Payment::query()->whereIn('idempotency_key', ['acceptance-payment-failed', 'acceptance-payment-cancelled', 'acceptance-payment-paid'])->count())->toBe(3)
         ->and(Package::query()->whereIn('slug', ['standard', 'superior', 'custom'])->count())->toBe(3);
+
+    expect(User::query()->where('email', 'candidate@smv-acceptance.test')->whereNotNull('email_verified_at')->exists())->toBeTrue()
+        ->and(User::query()->where('email', 'employer@smv-acceptance.test')->whereNotNull('email_verified_at')->exists())->toBeTrue()
+        ->and(User::query()->where('email', 'unverified_candidate@smv-acceptance.test')->whereNull('email_verified_at')->exists())->toBeTrue()
+        ->and(User::query()->where('email', 'unverified_employer@smv-acceptance.test')->whereNull('email_verified_at')->exists())->toBeTrue()
+        ->and(Company::query()->whereBelongsTo(User::query()->where('email', 'unverified_employer@smv-acceptance.test')->firstOrFail())->exists())->toBeTrue();
 
     $availableStandard = PlacementCredit::query()
         ->where('product_code', AdvertisingPackage::Standard->value)

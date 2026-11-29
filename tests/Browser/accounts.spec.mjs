@@ -1,5 +1,6 @@
 import { expect, test } from 'playwright/test';
 import {
+    authLink,
     assertBrowserRuntime,
     expectNoHorizontalOverflow,
     guardBrowserRuntime,
@@ -35,7 +36,7 @@ test('unauthenticated account and save actions return to public login', async ({
     await expect(page.getByRole('heading', { name: 'Inloggen' })).toBeVisible();
 });
 
-test('candidate registration creates a non-staff account without a verification detour', async ({ page }) => {
+test('candidate registration creates a non-staff account with non-blocking verification guidance', async ({ page }) => {
     await page.goto('/registreren/werkzoekende');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account aanmaken als werkzoekende');
     await page.getByLabel('Naam').fill('Browser Kandidaat');
@@ -47,9 +48,67 @@ test('candidate registration creates a non-staff account without a verification 
     await expect(page).toHaveURL(/\/account$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Browser Kandidaat');
     await expect(page.getByRole('heading', { name: 'Mijn overzicht' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bevestig uw e-mailadres' })).toBeVisible();
 
     const response = await page.goto('/dashboard');
     expect(response?.status()).toBe(403);
+});
+
+test('unverified candidate can verify and complete password recovery through isolated links', async ({ page }) => {
+    const email = 'unverified_candidate@smv-acceptance.test';
+    await publicLogin(page, email);
+    await page.getByRole('link', { name: 'Verificatiemail beheren' }).click();
+    await expect(page.getByRole('heading', { name: 'E-mailadres bevestigen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Nieuwe verificatiemail versturen' }).click();
+    await expect(page.getByRole('status')).toContainText('nieuwe verificatiemail');
+
+    await page.goto(authLink('verification', email));
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByText('Uw e-mailadres is bevestigd. Bedankt!')).toBeVisible();
+
+    await page.locator('[data-public-account-control] > button').click();
+    await page.getByRole('button', { name: 'Uitloggen' }).click();
+    await publicLogin(page, email);
+    await expect(page.getByRole('heading', { name: 'Bevestig uw e-mailadres' })).toHaveCount(0);
+    await page.locator('[data-public-account-control] > button').click();
+    await page.getByRole('button', { name: 'Uitloggen' }).click();
+    await page.goto('/wachtwoord-vergeten');
+    await page.getByLabel('E-mailadres').fill(email);
+    await page.getByRole('button', { name: 'Herstel-link aanvragen' }).click();
+    await expect(page.getByRole('status')).toContainText('Als dit e-mailadres bij ons bekend is');
+
+    await page.goto(authLink('password-reset', email));
+    await page.getByLabel('Nieuw wachtwoord', { exact: true }).fill('BrowserNieuw123');
+    await page.getByLabel('Nieuw wachtwoord bevestigen').fill('BrowserNieuw123');
+    await page.getByRole('button', { name: 'Wachtwoord wijzigen' }).click();
+    await expect(page).toHaveURL(/\/inloggen$/);
+    await expect(page.getByRole('status')).toContainText('Uw wachtwoord is gewijzigd');
+    await page.getByLabel('E-mailadres').fill(email);
+    await page.getByLabel('Wachtwoord').fill('BrowserNieuw123');
+    await page.getByRole('button', { name: 'Inloggen' }).click();
+    await expect(page).toHaveURL(/\/account$/);
+});
+
+test('expired authentication links fail closed without changing account access', async ({ page }) => {
+    const email = 'unverified_employer@smv-acceptance.test';
+    await publicLogin(page, email);
+    const verificationResponse = await page.goto(authLink('verification-expired', email));
+    expect(verificationResponse?.status()).toBe(403);
+
+    await page.context().clearCookies();
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/wachtwoord-vergeten');
+    await expectNoHorizontalOverflow(page);
+    await page.getByLabel('E-mailadres').fill('onbekend@smv-acceptance.test');
+    await page.getByLabel('E-mailadres').press('Enter');
+    await expect(page.getByRole('status')).toContainText('Als dit e-mailadres bij ons bekend is');
+
+    await page.goto(authLink('password-reset-expired', email));
+    await expectNoHorizontalOverflow(page);
+    await page.getByLabel('Nieuw wachtwoord', { exact: true }).fill('MagNietWijzigen123');
+    await page.getByLabel('Nieuw wachtwoord bevestigen').fill('MagNietWijzigen123');
+    await page.getByRole('button', { name: 'Wachtwoord wijzigen' }).click();
+    await expect(page.getByText('Deze herstel-link is ongeldig of verlopen.')).toBeVisible();
 });
 
 test('candidate can save fixtures and inspect the internal application journey', async ({ page }) => {

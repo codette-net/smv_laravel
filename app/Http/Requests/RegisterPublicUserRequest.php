@@ -40,24 +40,4 @@ class RegisterPublicUserRequest extends FormRequest
             $this->merge(['context' => null]);
         }
     }
-
-    public function messages(): array
-    {
-        return [
-            'required' => 'Het veld :attribute is verplicht.',
-            'email' => 'Vul een geldig e-mailadres in.',
-            'email.unique' => 'Er bestaat al een account met dit e-mailadres.',
-            'password.confirmed' => 'De wachtwoordbevestiging komt niet overeen.',
-        ];
-    }
-
-    public function attributes(): array
-    {
-        return [
-            'name' => 'naam',
-            'company_name' => 'bedrijfsnaam',
-            'email' => 'e-mailadres',
-            'password' => 'wachtwoord',
-        ];
-    }
 }

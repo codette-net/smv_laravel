@@ -26,7 +26,7 @@ class PublicLoginRequest extends FormRequest
     {
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'Deze combinatie van e-mailadres en wachtwoord is niet bekend.',
+                'email' => __('auth.failed'),
             ]);
         }
     }

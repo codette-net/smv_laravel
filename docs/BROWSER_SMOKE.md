@@ -59,7 +59,8 @@ local state-changing command at staging.
 - Public: homepage, shared navigation, Vacancy search/filter disclosure/clear/pagination,
   Vacancy and Company details, Blog, contact and commercial pages, Vite assets and browser
   runtime failures.
-- Candidate: login, registration without an unimplemented verification detour, dashboard,
+- Candidate: login, registration with non-blocking verification guidance, signed verification,
+  forgot/reset-password recovery through an isolated test-only link helper, dashboard,
   Vacancy/Company saves, saved lists, internal Application form/history and guest redirects.
 - Employer: employer-first dashboard, package selection, draft creation, all three application
   modes, Order/payment history, available/assigned/active credit states, credit selection and
@@ -73,6 +74,15 @@ local state-changing command at staging.
 - Responsive/keyboard: 320, 375, 768, 1024 and 1440 pixel widths; public menu, search/cards,
   detail/Application pages, employer account/Order/credit pages, overflow, Escape focus return,
   reduced motion and keyboard operation of the custom Company listbox.
+
+### Account authentication completion (SMV-120A)
+
+`tests/Browser/accounts.spec.mjs` prepares a local Chromium scenario for an unverified fixture:
+login remains available, resend feedback is visible, a signed verification link confirms the
+address and a password-reset round trip ends at login. `tests/Browser/support/auth-link.php`
+creates otherwise e-mail-only URLs solely when `APP_ENV=testing` and the database is an isolated
+SQLite file below `storage/framework/testing`; it refuses every normal or staging database.
+Playwright remains a manual local rerun for this ticket.
 
 ### Homepage live-search regression (SMV-072C)
 

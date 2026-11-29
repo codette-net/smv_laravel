@@ -104,6 +104,26 @@ export function analyticsCounts() {
     return JSON.parse(result.stdout);
 }
 
+export function authLink(type, email) {
+    const result = spawnSync(phpBinary(), [
+        path.join('tests', 'Browser', 'support', 'auth-link.php'),
+        type,
+        email,
+    ], {
+        cwd: repositoryRoot,
+        env: applicationEnvironment(),
+        encoding: 'utf8',
+        stdio: 'pipe',
+        windowsHide: true,
+    });
+
+    if (result.status !== 0) {
+        throw new Error(`Could not create isolated auth link.\n${result.error ?? ''}\n${result.stdout}\n${result.stderr}`);
+    }
+
+    return result.stdout.trim();
+}
+
 export async function publicLogin(page, email, expectedDestination = /\/account(?:$|\?)/) {
     await page.goto('/inloggen');
     await page.getByLabel('E-mailadres').fill(email);

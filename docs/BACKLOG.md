@@ -485,7 +485,7 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-120A — Account Authentication Completion
 
-- **Status:** P0 — PLANNED
+- **Status:** P0 — DONE (2026-11-29)
 - **Scope:**
     - Laravel-native email verification.
     - Signed, expiring verification links.
@@ -497,6 +497,13 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
     - Preservation of existing candidate, employer and staff authorization.
     - Automated tests for verification, reset, access control and abuse prevention.
 - **Acceptance:** New users can verify their email, existing users retain safe access during rollout, forgotten passwords can be reset securely and unverified-account restrictions are explicitly documented.
+- **Implemented:** Laravel-native signed verification and password-broker reset flows, Dutch
+  notifications/forms, resend/reset rate limits, enumeration-safe reset responses and explicit
+  non-blocking rollout guidance. Existing unverified accounts keep public-account access; no
+  global `verified` middleware was introduced. Candidate/employer/staff authorization remains
+  role-based. Focused Pest coverage and isolated Playwright scenarios cover the critical links.
+  Dutch Laravel authentication, password, validation, throttle/error and notification strings
+  are provided under `lang/nl`; the focused PHP 8.3 and related authorization suites pass.
 
 #### SMV-120B — Commercial Transactional Emails
 
