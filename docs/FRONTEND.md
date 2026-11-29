@@ -642,3 +642,12 @@ image-handling conventions.
 Open copy, commercial and asset approvals are maintained in `CONTENT_STATUS.md`. The
 repository still contains a large unused Mosaic asset library; audit usage before release
 instead of deleting it blindly.
+
+### Public account authentication
+
+SMV uses the existing public layout and shared form controls for Dutch login, registration,
+email verification and password recovery. Registration still resumes saved-item and employer
+placement intent. New accounts receive a signed, expiring verification link and see an account
+banner until confirmed; this is deliberately guidance rather than a global access gate so legacy
+candidate, employer and staff accounts are not locked out. The forgot-password response is the
+same for known and unknown addresses. Red is reserved for actual validation/delivery errors.

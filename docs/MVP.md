@@ -51,6 +51,12 @@ Company ownership; employer registration performs the pending-Company onboarding
 are current intents rather than mutually exclusive product identities: employers retain
 save/application features and an existing work seeker can later complete Company
 onboarding and placement with the same account.
+SMV-120A adds Laravel-native email verification and password recovery to that single
+identity. Verification is initially non-blocking: legacy users with a null
+`email_verified_at` can still authenticate and retain Companies, Orders, applications and
+staff permissions while being prompted to verify from the public account. Password-reset
+tokens are expiring and single use; public request responses do not reveal whether an address
+exists. Commercial and application lifecycle notifications remain SMV-120B/C/D work.
 Submitted Vacancies stay read-only while awaiting moderation. Publishing in Filament
 now supports publish-now by leaving the date empty and scheduling by choosing a future
 date; this does not grant employers publication rights. Employer and Filament Vacancy

@@ -12,7 +12,9 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderCheckoutController;
 use App\Http\Controllers\OutboundApplyController;
 use App\Http\Controllers\PublicAuthController;
+use App\Http\Controllers\PublicEmailVerificationController;
 use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\PublicPasswordResetController;
 use App\Http\Controllers\SavedCompanyController;
 use App\Http\Controllers\SavedVacancyController;
 use App\Http\Controllers\SeoController;
@@ -37,8 +39,21 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/registreren/werkzoekende', [PublicAuthController::class, 'createJobSeekerRegistration'])->name('register.job-seeker');
     Route::get('/registreren/werkgever', [PublicAuthController::class, 'createEmployerRegistration'])->name('register.employer');
     Route::post('/registreren', [PublicAuthController::class, 'register'])->middleware('throttle:public-registration')->name('register.store');
+    Route::get('/wachtwoord-vergeten', [PublicPasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/wachtwoord-vergeten', [PublicPasswordResetController::class, 'email'])->middleware('throttle:password-reset')->name('password.email');
+    Route::get('/wachtwoord-herstellen/{token}', [PublicPasswordResetController::class, 'reset'])->name('password.reset');
+    Route::post('/wachtwoord-herstellen', [PublicPasswordResetController::class, 'update'])->name('password.update');
 });
 Route::post('/uitloggen', [PublicAuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/e-mailadres-verifieren', [PublicEmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/e-mailadres-verifieren/{id}/{hash}', [PublicEmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:verification'])
+        ->name('verification.verify');
+    Route::post('/e-mailadres-verificatie-opnieuw-versturen', [PublicEmailVerificationController::class, 'send'])
+        ->middleware('throttle:verification')
+        ->name('verification.send');
+});
 
 Route::middleware('auth')->prefix('account')->name('account.')->group(function (): void {
     Route::get('/', [AccountController::class, 'index'])->name('index');

@@ -101,6 +101,8 @@ final class AcceptanceDemoSeeder extends Seeder
         $definitions = [
             'candidate' => ['name' => 'Noor Kandidaat', 'legacy_role' => 'candidate', 'roles' => ['candidate']],
             'employer' => ['name' => 'Milan Werkgever', 'legacy_role' => 'employer', 'roles' => ['employer']],
+            'unverified_candidate' => ['name' => 'Onbevestigde Kandidaat', 'legacy_role' => 'candidate', 'roles' => ['candidate'], 'verified' => false],
+            'unverified_employer' => ['name' => 'Onbevestigde Werkgever', 'legacy_role' => 'employer', 'roles' => ['employer'], 'verified' => false],
             'dual' => ['name' => 'Robin Dubbelaccount', 'legacy_role' => 'candidate', 'roles' => ['candidate', 'employer']],
             'editor' => ['name' => 'Eva Redactie', 'legacy_role' => 'candidate', 'roles' => ['editor']],
             'admin' => ['name' => 'Sam Beheer', 'legacy_role' => 'candidate', 'roles' => ['admin']],
@@ -117,9 +119,9 @@ final class AcceptanceDemoSeeder extends Seeder
                 'name' => $definition['name'],
                 'role' => $definition['legacy_role'],
                 'password' => Hash::make(self::password()),
-                'email_verified_at' => now(),
             ]);
             $user->email = "{$key}@".self::EMAIL_DOMAIN;
+            $user->email_verified_at = ($definition['verified'] ?? true) ? now() : null;
             $user->save();
             $user->syncRoles($definition['roles']);
             $users[$key] = $user;
@@ -168,6 +170,17 @@ final class AcceptanceDemoSeeder extends Seeder
                 'email' => 'contact@dubbelrol-growth.'.self::EMAIL_DOMAIN,
                 'location' => 'Amersfoort',
                 'status' => CompanyStatus::Active,
+                'is_featured' => false,
+                'commercial_priority' => 0,
+            ],
+            'unverified' => [
+                'name' => 'Onbevestigde Werkgever BV',
+                'user_id' => $users['unverified_employer']->id,
+                'tagline' => 'Fictief bedrijf voor een onbevestigd bestaand werkgeversaccount.',
+                'description' => 'Een veilig acceptatieprofiel voor de niet-blokkerende verificatie-uitrol.',
+                'email' => 'contact@onbevestigde-werkgever.'.self::EMAIL_DOMAIN,
+                'location' => 'Rotterdam',
+                'status' => CompanyStatus::Pending,
                 'is_featured' => false,
                 'commercial_priority' => 0,
             ],

@@ -143,3 +143,20 @@ through `npm run test:browser`; do not reproduce its `migrate:fresh` command man
 another database. Use `npm run test:browser:install` once per machine and `npm run build`
 before release verification. `npm run test:browser:staging` is a separate read-only public
 check and requires `SMV_STAGING_BASE_URL`.
+
+## Authentication mail acceptance
+
+Local feature tests use `MAIL_MAILER=array` and Playwright creates verification/reset links
+only through its disposable-database helper. No automated test should use real SMTP. Production
+and staging must set `APP_URL` to the canonical HTTPS origin and configure `MAIL_MAILER`,
+`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` and
+`MAIL_FROM_NAME`; do not commit their values. SMV-120A notifications are synchronous, so they
+do not require a queue worker and delivery exceptions do not undo account creation.
+Keep `APP_LOCALE=nl` and `APP_FALLBACK_LOCALE=nl` on public environments so Laravel validation,
+signed-link errors, throttling pages and notification footer text use the reviewed Dutch files.
+
+Before release, use authorized candidate and employer test addresses to request verification
+and password reset, inspect sender/subject/absolute HTTPS link and expiry, verify SPF/DKIM/DMARC,
+confirm resend/reset throttling and ensure no token appears in application logs. Exercise an
+intentional invalid SMTP configuration on staging to confirm the account remains usable, then
+restore and re-cache the reviewed configuration.

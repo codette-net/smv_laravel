@@ -538,6 +538,29 @@ from repository/server operations information that is not currently available.
 
 The build must support a staging environment before production cutover.
 
+### Authentication mail boundary (SMV-120A)
+
+The `web` guard, `users` provider and Laravel password broker remain authoritative. `User`
+implements `MustVerifyEmail` and supplies Dutch verification/password-reset Notifications.
+Verification URLs are temporary signed routes; password tokens remain hashed in Laravel's
+`password_reset_tokens` table and expire after 60 minutes. Requests and resends have named
+per-address/user-and-IP rate limits.
+
+A successful reset replaces the password hash, consumes the reset token and rotates the
+remember token. That invalidates persistent remember-me authentication; ordinary active web
+sessions keep Laravel's existing session lifetime behavior and are not coupled to verification.
+
+Verification is intentionally non-blocking during the legacy rollout: authenticated unverified
+users retain their existing candidate/employer account flows and staff panel authorization stays
+Spatie-role based. Future sensitive actions may opt into `verified` middleware ticket by ticket,
+but this ticket adds none. Synchronous notification delivery is caught at the HTTP boundary so
+SMTP failure never rolls back a created account or mutates authorization. Auth mail therefore
+needs no queue worker; production still requires a valid HTTPS `APP_URL`, SMTP transport,
+sender address/name and SPF/DKIM/DMARC acceptance. Automated tests fake notifications.
+Public authentication uses the `nl` application locale and repository-owned `lang/nl`
+authentication, password, validation and framework JSON strings. The configured default and
+fallback are both Dutch; deployed environment values must not override these with English.
+
 ## Production-like acceptance data
 
 SMV-109 is a disposable, repeatable acceptance dataset rather than another factory layer. It

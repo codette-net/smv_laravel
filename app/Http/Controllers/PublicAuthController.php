@@ -10,12 +10,15 @@ use App\Models\User;
 use App\Support\RegistrationContextResolver;
 use App\Support\SavedCompanyIntent;
 use App\Support\SavedVacancyIntent;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Role;
+use Throwable;
 
 class PublicAuthController extends Controller
 {
@@ -93,6 +96,21 @@ class PublicAuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        try {
+            event(new Registered($user));
+        } catch (Throwable $exception) {
+            Log::warning('Verification email could not be sent after registration.', [
+                'user_id' => $user->id,
+                'exception' => $exception::class,
+            ]);
+
+            $request->session()->flash(
+                'verification_error',
+                __('auth.verification.registration_delivery_failed'),
+            );
+        }
+
         $savedVacancy = $savedVacancyIntent->complete($user);
         $savedCompany = $savedCompanyIntent->complete($user);
 

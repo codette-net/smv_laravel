@@ -21,6 +21,17 @@
             <div class="mt-7 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="status">{{ session('account_status') }}</div>
         @endif
 
+        @if (! auth()->user()->hasVerifiedEmail())
+            <section class="mt-7 rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm text-blue-950" aria-labelledby="verify-email-heading">
+                <h2 class="font-bold" id="verify-email-heading">Bevestig uw e-mailadres</h2>
+                <p class="mt-1 leading-6">Uw account blijft toegankelijk. Bevestig uw adres om uw account gereed te maken voor toekomstige beveiligde functies.</p>
+                @if (session('verification_error'))
+                    <p class="mt-2 text-red-700" role="alert">{{ session('verification_error') }}</p>
+                @endif
+                <a class="mt-3 inline-flex font-semibold text-blue-700 underline decoration-2 underline-offset-4 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('verification.notice') }}">Verificatiemail beheren</a>
+            </section>
+        @endif
+
         <div class="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div class="space-y-10">
                 @if ($hasEmployerContext)

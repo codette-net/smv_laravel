@@ -35,12 +35,17 @@ Blog content is reused only when the database has no Blog posts; it is not dupli
 | --- | --- | --- |
 | Candidate | `candidate@smv-acceptance.test` | Login, saved Vacancies/Companies and internal Application history |
 | Employer | `employer@smv-acceptance.test` | Owned Company and employer Vacancy context |
+| Unverified candidate | `unverified_candidate@smv-acceptance.test` | Legacy-access, verification and password-recovery acceptance |
+| Unverified employer | `unverified_employer@smv-acceptance.test` | Non-blocking employer verification rollout acceptance |
 | Dual context | `dual@smv-acceptance.test` | Owned Company plus saved content and internal Application history in one non-staff account |
 | Editor | `editor@smv-acceptance.test` | Conservative Filament editorial access |
 | Admin | `admin@smv-acceptance.test` | Filament administration, imports and monitoring |
 | Super-admin | `super_admin@smv-acceptance.test` | Full staff acceptance access |
 
 All addresses use the reserved `.test` domain and all passwords are acceptance-only fixtures.
+Candidate and employer are verified; the two explicitly unverified accounts keep normal public
+account access and expose the verification guidance. Staff fixtures remain verified. Automated
+tests use fake/array mail and never deliver these messages externally.
 
 ## Scenario guide
 
@@ -51,6 +56,7 @@ All addresses use the reserved `.test` domain and all passwords are acceptance-o
 - `acceptance-company-minimal`: deliberately incomplete public profile for missing-field states;
   Company priority `-5`.
 - `acceptance-company-dual`: active Company owned by the dual-context acceptance account.
+- `acceptance-company-unverified`: pending Company owned by the unverified employer fixture.
 - `acceptance-company-imported`: source-scoped imported-employer target Company; priority `0`.
 - `acceptance-company-empty`: active Company without a current public Vacancy; priority `0`.
 
