@@ -16,6 +16,14 @@ Schedule::command('queue:work --queue=imports --stop-when-empty --max-time=600 -
     ->everyMinute()
     ->withoutOverlapping(15);
 
+Schedule::command('commercial-mail:dispatch-pending --limit=100')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
+Schedule::command('queue:work --queue=commercial-mail --stop-when-empty --max-time=50 --timeout=30 --tries=3')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
 Schedule::command('analytics:prune-outbound-clicks')
     ->dailyAt('02:30')
     ->timezone('UTC')

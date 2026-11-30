@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Enums\AdvertisingPackage;
 use App\Enums\OrderStatus;
 use App\Models\Company;
@@ -16,7 +17,10 @@ use InvalidArgumentException;
 
 class CreateOrder
 {
-    public function __construct(private readonly PackageCatalogue $catalogue) {}
+    public function __construct(
+        private readonly PackageCatalogue $catalogue,
+        private readonly RecordCommercialNotification $recordNotification,
+    ) {}
 
     /**
      * Create an auditable order from the currently offered products.
@@ -83,7 +87,10 @@ class CreateOrder
                 ]);
             }
 
-            return $order->load(['orderItems.package', 'orderItems.vacancy', 'company', 'user']);
+            $order->load(['orderItems.package', 'orderItems.vacancy', 'company', 'user', 'placementCredits']);
+            $this->recordNotification->orderCreated($order);
+
+            return $order;
         });
     }
 

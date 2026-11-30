@@ -235,6 +235,15 @@ as provider references; PaymentIntent IDs are populated from verified provider e
 `payment_webhook_events` is the provider/event idempotency ledger and optionally links each
 processed event to its Payment. Browser return pages do not mutate financial state.
 
+SMV-120B adds `commercial_notification_outbox`. Each row belongs to an Order and optionally the
+authoritative successful Payment, snapshots the recipient and minimum immutable presentation
+data, and has a unique logical key plus unique `(order_id, type)` boundary. Delivery state is
+`pending`, `processing`, `sent`, `retry_pending` or `permanently_failed`, with bounded attempt,
+timestamp and safe failure-category fields. No SMTP credentials or full rendered message is
+stored. The Order-created intent exists only for accepted pending/payment-pending Orders; draft
+and abandoned intermediate records remain silent. The payment intent is recorded only by
+`ConfirmPayment`, after credit grant succeeds in the same transaction.
+
 ### Promotional Vacancy banner
 
 `vacancies.promotional_banner_enabled`, nullable UTC start/end timestamps and short optional

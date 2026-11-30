@@ -507,7 +507,7 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-120B — Commercial Transactional Emails
 
-- **Status:** P0 — PLANNED
+- **Status:** P0 — READY FOR REVIEW (2026-11-29)
 - **Scope:**
     - Order confirmation after an accepted Order is created.
     - Payment confirmation only after authoritative payment success.
@@ -518,6 +518,14 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
     - Production-compatible mail queue processing and scheduling.
     - Dutch customer-facing email templates.
 - **Acceptance:** Successful test payments produce exactly one logical payment-confirmation notification per relevant payment event, duplicate webhooks do not duplicate notifications, and mail transport failures do not roll back payments or credits.
+- **Implemented:** accepted pending Orders and authoritative paid transitions write one unique
+  database-backed notification intent inside their existing transaction. A bounded, dedicated
+  `commercial-mail` queue sends Dutch HTML/plain-text confirmations after commit, records
+  attempts/sent/failure state and safely recovers retryable or stale processing rows. Order and
+  payment messages use immutable snapshots, recipient snapshots and optional validated
+  operations BCC. Draft Orders, failed/pending payments and authentication/application mail do
+  not enter this BCC path. The remaining SMTP timeout ambiguity is documented; SMV-120C/D stay
+  planned.
 
 #### SMV-120C — Commercial Lifecycle Notifications
 

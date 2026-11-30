@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Models\CommercialNotification;
 use App\Models\Order;
 use App\Models\OrderOperation;
 use App\Models\Payment;
@@ -110,6 +111,25 @@ class OrderResource extends Resource
                             ))
                             ->join('; '))
                         ->placeholder('-'),
+                ]),
+            Section::make('Transactionele e-mail')
+                ->schema([
+                    TextEntry::make('commercialNotifications')
+                        ->label('Afleverstatus')
+                        ->state(fn (Order $record): string => $record->commercialNotifications
+                            ->sortByDesc('id')
+                            ->map(fn (CommercialNotification $notification): string => sprintf(
+                                '%s · %s · %d poging(en) · aangemaakt %s · laatste poging %s · verzonden %s%s',
+                                $notification->type->label(),
+                                $notification->status->label(),
+                                $notification->attempt_count,
+                                $notification->created_at?->toDateTimeString() ?? '-',
+                                $notification->last_attempt_at?->toDateTimeString() ?? '-',
+                                $notification->sent_at?->toDateTimeString() ?? '-',
+                                $notification->failure_category ? ' · foutcategorie '.$notification->failure_category : '',
+                            ))
+                            ->join('; '))
+                        ->placeholder('Geen transactionele e-mail vastgelegd.'),
                 ]),
             Section::make('Annuleringen en terugbetalingen')
                 ->schema([

@@ -8,6 +8,8 @@ use App\Enums\AdvertisingPackage;
 use App\Enums\ApplicationMode;
 use App\Enums\ApplicationStatus;
 use App\Enums\CategoryType;
+use App\Enums\CommercialNotificationStatus;
+use App\Enums\CommercialNotificationType;
 use App\Enums\CompanyStatus;
 use App\Enums\ImportEmployerIdentityType;
 use App\Enums\ImportExecutionOrigin;
@@ -29,6 +31,7 @@ use App\Enums\VacancyStatus;
 use App\Models\Application;
 use App\Models\BlogPost;
 use App\Models\Category;
+use App\Models\CommercialNotification;
 use App\Models\Company;
 use App\Models\Import;
 use App\Models\ImportLog;
@@ -1086,7 +1089,59 @@ final class AcceptanceDemoSeeder extends Seeder
             ->where('status', OrderStatus::Paid->value)
             ->each(fn (Order $order) => app(GrantPaidOrderPlacementCredits::class)->execute($order));
 
+        $this->seedCommercialNotificationAudit($pending, $paid, $employer);
+
         $this->seedRefundOperations($operator);
+    }
+
+    private function seedCommercialNotificationAudit(Order $pending, Order $paid, User $employer): void
+    {
+        foreach ([
+            [$pending, null, CommercialNotificationType::OrderConfirmation],
+            [$paid, $paid->payments()->where('status', PaymentStatus::Paid->value)->firstOrFail(), CommercialNotificationType::PaymentConfirmation],
+        ] as [$order, $payment, $type]) {
+            $order->load(['orderItems.vacancy', 'placementCredits']);
+            CommercialNotification::query()->updateOrCreate([
+                'logical_key' => "order:{$order->id}:{$type->value}",
+            ], [
+                'order_id' => $order->id,
+                'payment_id' => $payment?->id,
+                'type' => $type,
+                'recipient_email' => $employer->email,
+                'status' => CommercialNotificationStatus::Sent,
+                'payload' => [
+                    'fixture' => true,
+                    'order_reference' => $order->order_number,
+                    'purchaser_name' => $employer->name,
+                    'order_status' => $order->status->value,
+                    'order_status_label' => $order->status->getLabel(),
+                    'subtotal_cents' => $order->subtotal_cents,
+                    'vat_cents' => $order->vat_cents,
+                    'total_cents' => $order->total_cents,
+                    'currency' => $order->currency,
+                    'vat_rate_basis_points' => $order->vat_rate_basis_points,
+                    'payment_amount_cents' => $payment?->amount_cents,
+                    'payment_currency' => $payment?->currency,
+                    'items' => $order->orderItems->map(fn (OrderItem $item): array => [
+                        'title' => $item->title_snapshot,
+                        'quantity' => $item->quantity,
+                        'price_cents' => $item->price_cents,
+                        'subtotal_cents' => $item->subtotal_cents,
+                        'vat_cents' => $item->vat_cents,
+                        'total_cents' => $item->total_cents,
+                        'vat_rate_basis_points' => $item->vat_rate_basis_points,
+                        'vacancy_title' => $item->vacancy?->title,
+                    ])->values()->all(),
+                    'placement_rights' => ['available' => 0, 'assigned' => 0, 'active' => 0],
+                ],
+                'attempt_count' => 1,
+                'last_attempt_at' => now()->subHour(),
+                'sent_at' => now()->subHour(),
+                'next_attempt_at' => null,
+                'failure_category' => null,
+                'failure_message' => null,
+            ]);
+        }
     }
 
     private function seedRefundOperations(User $operator): void

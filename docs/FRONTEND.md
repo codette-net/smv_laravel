@@ -594,6 +594,11 @@ and placement-review state. Dutch EUR amounts use the same formatter on the over
 and detail. A provider-confirmed refund can therefore read **Terugbetaald** while the attached
 placement separately reads **controle nodig**.
 
+SMV-120B adds no public delivery-status UI. Customer emails link back to the existing private
+Order and placement-right pages. Staff can inspect each Order's transaction-mail type, pending/
+processing/sent/retry/permanent-failure state, attempt count and timestamps in the existing
+Filament Order detail; recipient addresses and transport diagnostics are not exposed publicly.
+
 SMV-050B provides a dedicated staff-only Filament **Vacatureranking** overview rather than
 overloading public or employer Vacancy forms. Its server-paginated table supports 25, 50, 100
 or 250 rows, Vacancy title/reference search, Company/status/package filters, effective sorting,
