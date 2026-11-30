@@ -529,7 +529,7 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-120C — Commercial Lifecycle Notifications
 
-- **Status:** P1 — PLANNED
+- **Status:** P1 — IN PROGRESS (2026-11-30)
 - **Scope:**
     - Vacancy submission confirmation to the employer.
     - Vacancy publication notification when publication becomes effective.
@@ -539,6 +539,14 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
     - Reuse of shared transactional email dispatch and audit conventions.
     - Appropriate event-specific idempotency and retry behavior.
 - **Acceptance:** Operational messages follow authoritative lifecycle transitions, do not misrepresent pending states and are not duplicated by retries or repeated webhook events.
+- **Implemented for review:** manual employer submission records one pending-moderation
+  confirmation; the first effective public-visibility transition records one publication
+  confirmation; and provider-authoritative full refunds record one confirmation after placement
+  consequences are known. Imported Vacancies, future publication timestamps, ordinary edits,
+  pending/failed refunds and unsupported partial refunds remain silent. Existing operations BCC
+  is reused instead of creating a duplicate internal paid-Order message. Scheduled publication
+  that becomes effective solely through passage of time still needs a later bounded reconciliation
+  trigger before it can produce mail at the exact effective moment.
 
 #### SMV-120D — Application Emails & Shared Mail Branding
 

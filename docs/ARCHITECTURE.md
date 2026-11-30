@@ -577,6 +577,21 @@ Business locks never cover SMTP. A process crash or SMTP timeout after remote ac
 before the local `sent` update can still cause a repeated message; the system guarantees durable,
 deduplicated intent and safe retry, not impossible database/SMTP exactly-once delivery.
 
+SMV-120C extends the same outbox without introducing another mail pipeline. The employer submit
+action records the manual Vacancy hand-off in its transaction. Manual Vacancy publication records
+only when the canonical Vacancy and Company queries say the listing is currently public; imported
+Vacancies and future `published_at` values are excluded. Company approval can complete that same
+visibility boundary. The stable `vacancy:{id}:published` identity deliberately sends at most one
+publication message across archive/re-publication cycles and ordinary edits.
+
+`ReconcileRefund` records a refund confirmation only after the provider reports authoritative
+success, credit reversal/review handling has completed and the operation still represents the
+supported full Order amount. Pending, failed and partial outcomes do not create customer mail.
+Allocated or active rights are described as requiring review and are never described as restored.
+The existing validated operations BCC is the sole internal copy; no parallel paid-Order event is
+created. A scheduled Vacancy that becomes visible only because time passes remains query-visible
+without a scheduler, but cannot emit mail until a later explicit reconciliation mechanism exists.
+
 ## Production-like acceptance data
 
 SMV-109 is a disposable, repeatable acceptance dataset rather than another factory layer. It

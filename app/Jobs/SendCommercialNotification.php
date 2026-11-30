@@ -6,6 +6,9 @@ use App\Enums\CommercialNotificationStatus;
 use App\Enums\CommercialNotificationType;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\PaymentConfirmationMail;
+use App\Mail\RefundConfirmationMail;
+use App\Mail\VacancyPublicationConfirmationMail;
+use App\Mail\VacancySubmissionConfirmationMail;
 use App\Models\CommercialNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -84,6 +87,9 @@ class SendCommercialNotification implements ShouldBeUnique, ShouldQueue
             $mailable = match ($notification->type) {
                 CommercialNotificationType::OrderConfirmation => new OrderConfirmationMail($notification),
                 CommercialNotificationType::PaymentConfirmation => new PaymentConfirmationMail($notification),
+                CommercialNotificationType::VacancySubmissionConfirmation => new VacancySubmissionConfirmationMail($notification),
+                CommercialNotificationType::VacancyPublicationConfirmation => new VacancyPublicationConfirmationMail($notification),
+                CommercialNotificationType::RefundConfirmation => new RefundConfirmationMail($notification),
             };
 
             Mail::to($notification->recipient_email)->send($mailable);

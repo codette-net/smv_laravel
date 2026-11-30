@@ -599,6 +599,12 @@ Order and placement-right pages. Staff can inspect each Order's transaction-mail
 processing/sent/retry/permanent-failure state, attempt count and timestamps in the existing
 Filament Order detail; recipient addresses and transport diagnostics are not exposed publicly.
 
+SMV-120C keeps the existing employer submission and account UI unchanged. Submission mail links
+to **Mijn vacatures**, calls the state **In afwachting** and never claims public visibility.
+Publication mail links to the canonical public Vacancy detail only after existing visibility rules
+pass. Full-refund mail links to the private Order and distinguishes withdrawn unused rights from
+rights requiring manual review. Delivery state and recipient details remain out of public pages.
+
 SMV-050B provides a dedicated staff-only Filament **Vacatureranking** overview rather than
 overloading public or employer Vacancy forms. Its server-paginated table supports 25, 50, 100
 or 250 rows, Vacancy title/reference search, Company/status/package filters, effective sorting,

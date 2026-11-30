@@ -171,6 +171,21 @@ npm run test:browser -- tests/Browser/accounts.spec.mjs
 Actual receipt, HTML/plain-text rendering, absolute HTTPS links, sender alignment and optional
 operations BCC require a separate controlled staging procedure.
 
+### Commercial lifecycle notifications (SMV-120C)
+
+`tests/Browser/accounts.spec.mjs` prepares an employer-facing check that creates a manual draft,
+submits it for review, verifies **In afwachting** in the private Vacancy overview and confirms the
+separate public destination of an accepted published fixture. It does not inspect mailboxes or
+prove SMTP delivery; Pest owns outbox, refund, BCC, retry and idempotency behavior. Run locally
+against the guarded disposable dataset with:
+
+```text
+npm run test:browser -- tests/Browser/accounts.spec.mjs --grep "employer submission remains"
+```
+
+Do not run the mutating account scenario against shared staging. Complete the controlled SMTP and
+publication/refund acceptance procedure in `docs/PAYMENTS.md` with dedicated test recipients.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

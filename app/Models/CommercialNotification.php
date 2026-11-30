@@ -14,6 +14,8 @@ class CommercialNotification extends Model
     protected $fillable = [
         'order_id',
         'payment_id',
+        'vacancy_id',
+        'order_operation_id',
         'type',
         'logical_key',
         'recipient_email',
@@ -48,5 +50,15 @@ class CommercialNotification extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
+    }
+
+    public function vacancy(): BelongsTo
+    {
+        return $this->belongsTo(Vacancy::class);
+    }
+
+    public function orderOperation(): BelongsTo
+    {
+        return $this->belongsTo(OrderOperation::class);
     }
 }

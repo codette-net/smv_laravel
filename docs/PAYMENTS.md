@@ -204,6 +204,31 @@ Optional operations copies use `SMV_OPERATIONS_BCC_ENABLED=true` and a valid
 continues. The same commercial message is BCC'd, so no second payment event exists. Verification,
 password reset, Applications and security mail never use this setting.
 
+### Vacancy and refund lifecycle confirmations
+
+Manual employer Vacancies receive one submission confirmation when the owner submits a draft and
+the canonical status becomes **In afwachting**. This message explicitly says the Vacancy is not
+yet public. A separate publication confirmation is recorded only when the manual Vacancy and its
+Company satisfy the existing public-visibility queries. A future `published_at`, filled/expired
+record, inactive Company, imported Vacancy or ordinary edit does not qualify. The logical identity
+is intentionally first-publication-only, so archiving and re-publishing does not resend mail.
+
+Passage of time makes an already scheduled Vacancy visible through the public query without a
+scheduler. There is currently no authoritative timed transition that can write an outbox row at
+that instant; scheduled-publication email therefore remains a documented follow-up rather than an
+unrelated scheduler added by this ticket. Company approval does invoke the visibility check.
+
+Refund confirmation is recorded by `ReconcileRefund` only after authoritative provider success,
+Order/Payment refund state and placement-credit consequences are durable. The message uses the
+immutable operation amount/currency and provider payment reference. Reversed unused rights and
+`requires_review` rights have different wording; neither is described as restored. Pending,
+failed, requested and partial refunds remain silent. Partial refund processing itself is not an
+approved SMV-117 capability.
+
+Submission, publication and refund messages use the existing optional operations BCC. This is the
+internal operational copy; SMV does not create a second staff-only paid-Order notification for the
+same event.
+
 ### Stripe test-environment isolation
 
 A test-mode Stripe account can send the same event ID to more than one independently configured
@@ -249,6 +274,12 @@ Stripe payloads.
    credits remain successful while the outbox becomes retryable, restore SMTP and process the
    retry. Inspect `commercial-mail:status --failed` and `queue:failed`; do not expose credentials
    or raw provider payloads in evidence.
+6. Submit one manual Vacancy and confirm the message says **In afwachting** and not published.
+   Approve it for immediate public visibility and verify exactly one publication message with the
+   public URL. Save it again and archive/re-publish it to confirm no duplicate logical message.
+7. Complete one full test-mode refund with an unused credit and one with an allocated credit.
+   Confirm the first describes withdrawal and the second describes manual review. Pending/failed
+   refund attempts must not send customer confirmation.
 
 Confirm SPF, DKIM and DMARC alignment and retain message IDs/timestamps as release evidence. A
 transport timeout can leave receipt uncertain; do not claim strict exactly-once SMTP delivery.
