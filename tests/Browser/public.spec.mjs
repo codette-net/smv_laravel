@@ -285,6 +285,38 @@ test('vacancy and company detail routes expose their intended public content', a
     await expect(page.getByRole('heading', { name: 'Vacatures bij Kompas Growth Lab' })).toBeVisible();
 });
 
+test('internal application and contact forms confirm successful accessible submissions', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/vacatures/acceptance-vacancy-manual-internal/solliciteren');
+    await expectNoHorizontalOverflow(page);
+
+    await page.getByLabel('Naam').fill('Browser Sollicitant');
+    await page.getByLabel('E-mailadres').fill('browser-application@smv-acceptance.test');
+    await page.getByLabel('Motivatie').fill('Veilige fictieve motivatie voor de geïsoleerde browsersuite.');
+    await page.getByRole('button', { name: 'Verstuur sollicitatie' }).click();
+    await expect(page).toHaveURL(/\/solliciteren\/bedankt$/);
+    await expect(page.getByRole('heading', { name: 'Bedankt voor je sollicitatie' })).toBeVisible();
+    await expect(page.getByText('Accountmanager interne sollicitaties')).toBeVisible();
+
+    await page.goto('/vacatures/acceptance-vacancy-manual-internal/solliciteren');
+    await page.getByRole('button', { name: 'Verstuur sollicitatie' }).click();
+    await expect(page.getByRole('alert')).toContainText('Controleer de gemarkeerde velden');
+    await expect(page).toHaveURL(/\/solliciteren$/);
+
+    await page.goto('/contact');
+    await expectNoHorizontalOverflow(page);
+    await page.getByLabel('Naam').fill('Browser Contact');
+    await page.getByLabel('E-mailadres').fill('browser-contact@smv-acceptance.test');
+    const purpose = page.getByRole('button', { name: /Onderwerp \/ reden van contact/ });
+    await purpose.click();
+    await page.getByRole('option').first().click();
+    await page.getByLabel('Bericht').fill('Dit is een veilige fictieve contactaanvraag voor de browsersuite.');
+    await page.getByRole('button', { name: 'Bericht versturen' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Bericht verzonden');
+    await expect(page.getByRole('dialog')).toContainText('zo spoedig mogelijk');
+    await expectNoHorizontalOverflow(page);
+});
+
 test('eligible detail GET and external apply record analytics while HEAD does not', async ({ page }) => {
     const baseline = analyticsCounts();
     const head = await page.request.head('/vacatures/acceptance-vacancy-manual-external');

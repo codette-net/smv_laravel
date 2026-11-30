@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Enums\ApplicationMode;
 use App\Http\Requests\StoreApplicationRequest;
 use App\Models\Vacancy;
-use App\Notifications\NewApplicationNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Notification;
-use Throwable;
+use Illuminate\Support\Facades\DB;
 
 class ApplicationController extends Controller
 {
@@ -20,8 +19,11 @@ class ApplicationController extends Controller
         return view('applications.create', compact('vacancy'));
     }
 
-    public function store(StoreApplicationRequest $request, Vacancy $vacancy): RedirectResponse
-    {
+    public function store(
+        StoreApplicationRequest $request,
+        Vacancy $vacancy,
+        RecordCommercialNotification $recordNotification,
+    ): RedirectResponse {
         $this->ensureInternalApplicationIsAvailable($vacancy);
 
         $data = $request->validated();
@@ -31,15 +33,10 @@ class ApplicationController extends Controller
             ? $request->file('cv')->store('applications/'.$vacancy->id, 'local')
             : null;
 
-        $application = $vacancy->applications()->create($data);
-
-        if ($vacancy->company->email) {
-            try {
-                Notification::route('mail', $vacancy->company->email)->notify(new NewApplicationNotification($application));
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
+        DB::transaction(function () use ($vacancy, $data, $recordNotification): void {
+            $application = $vacancy->applications()->create($data);
+            $recordNotification->applicationAccepted($application);
+        });
 
         return redirect()->route('applications.success', $vacancy);
     }

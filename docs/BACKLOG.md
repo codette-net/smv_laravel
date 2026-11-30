@@ -550,7 +550,7 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-120D — Application Emails & Shared Mail Branding
 
-- **Status:** P1 — PLANNED
+- **Status:** P1 — DONE (2026-11-30)
 - **Scope:**
     - Application receipt confirmation to the candidate when a reliable address is available.
     - Review and improvement of the existing employer `NewApplicationNotification`.
@@ -560,6 +560,16 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
     - Mail previews and focused notification tests.
     - Avoid exposing private applicant data in unnecessary recipients or logs.
 - **Acceptance:** Applicant and employer communication is clear and appropriately scoped, existing notifications remain functional, and transactional emails use consistent SMV branding.
+- **Implemented:** accepted internal Applications create one durable applicant receipt and one
+  employer notification intent in the existing retryable outbox transaction. Applicant payloads
+  exclude motivation, phone and CV; employer delivery uses the Company address with owner fallback
+  and attaches only an existing private CV. Validation, rollback and external/e-mail apply flows
+  remain silent. Application/authentication/contact messages never use operations BCC. The public
+  Contact flow keeps its operational mail and adds a queued Dutch sender acknowledgment with a
+  short-lived hashed replay guard and no Contact persistence. Custom transaction messages share an
+  email-safe SMV layout; Laravel Markdown mail uses Dutch repository-owned header/footer branding.
+  Focused Pest coverage passes; guarded Playwright coverage is prepared but not executed. Controlled
+  staging SMTP, queue-worker, sender-domain and client rendering acceptance remains a release task.
 
 #### SMV-120 — Infrastructure & Release Acceptance
 

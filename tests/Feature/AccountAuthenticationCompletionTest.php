@@ -43,6 +43,25 @@ test('public authentication uses Dutch framework validation and authentication m
         ]);
 });
 
+test('authentication mail renders shared Dutch SMV branding without framework fallback text', function () {
+    $user = User::factory()->unverified()->create(['name' => 'Sanne Account']);
+    $verification = (string) (new VerifyEmailAddress)->toMail($user)->render();
+    $reset = (string) (new ResetAccountPassword('test-token'))->toMail($user)->render();
+
+    expect($verification)->toContain(
+        'Sales en Marketing Vacatures',
+        'E-mailadres bevestigen',
+        'Lukt het niet om op de knop',
+        'geen marketingtracking',
+    )->not->toContain("If you're having trouble", 'All rights reserved', 'Laravel Logo')
+        ->and($reset)->toContain(
+            'Sales en Marketing Vacatures',
+            'Nieuw wachtwoord instellen',
+            'Deze link is 60 minuten geldig',
+            'geen marketingtracking',
+        )->not->toContain("If you're having trouble", 'All rights reserved', 'Laravel Logo');
+});
+
 test('password recovery forms are public Dutch pages', function () {
     $this->get(route('password.request'))
         ->assertOk()

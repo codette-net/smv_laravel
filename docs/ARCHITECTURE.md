@@ -592,6 +592,27 @@ The existing validated operations BCC is the sole internal copy; no parallel pai
 created. A scheduled Vacancy that becomes visible only because time passes remains query-visible
 without a scheduler, but cannot emit mail until a later explicit reconciliation mechanism exists.
 
+SMV-120D reuses that durable intent and retry mechanism for accepted internal Applications. The
+successful Application insert and two unique logical intents (`received` for the applicant and
+`employer-notified` for the employer) share one database transaction; SMTP never runs in that
+transaction. Applicant delivery snapshots only name, Vacancy, Company, submission time and an
+optional authenticated account URL. The employer mailable reads the related Application to send
+the submitted contact details, motivation and an optional still-present private CV to the Company
+notification address, falling back to its owning User. External/e-mail application modes never
+create Applications or notification intents. Application mail never uses operations BCC.
+
+Contact submissions deliberately remain non-persistent. The operational `ContactRequestMail`
+stays authoritative and synchronous; after it succeeds, a small queued Dutch acknowledgment is
+sent to the validated sender address on `commercial-mail`. A short-lived hashed replay guard
+prevents accidental duplicate acknowledgments without storing the submitted message or creating
+a Contact model. Unlike the Application outbox, this acknowledgment has ordinary queue retry but
+no durable domain intent because there is no durable Contact identity.
+
+All custom transaction mail uses the shared email-safe `mail.transactional-layout` component.
+Laravel Markdown authentication/contact mail uses repository-owned header/footer overrides. Both
+paths use Dutch copy, SMV blue/slate branding, a text-safe brand fallback and no frontend CSS or
+marketing tracking.
+
 ## Production-like acceptance data
 
 SMV-109 is a disposable, repeatable acceptance dataset rather than another factory layer. It

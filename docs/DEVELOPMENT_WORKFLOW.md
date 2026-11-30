@@ -185,3 +185,12 @@ php artisan queue:work --queue=commercial-mail --stop-when-empty --max-time=50 -
 Do not use `queue:flush` as ordinary recovery. First inspect the outbox and failed job; the
 outbox remains the logical delivery ledger even if a queue row is lost. SMTP failure does not
 change successful payment or credit state.
+
+The same bounded queue now handles accepted-Application applicant/employer intents and queued
+Contact acknowledgments. Application intents remain visible through the outbox status commands;
+Contact acknowledgment jobs have ordinary Laravel queue retry only because Contact submissions
+intentionally have no durable record. Before release, submit one internal Application and one
+Contact request with controlled addresses, verify Dutch HTML/plain-text branding and the optional
+CV behavior, and confirm that none of these messages receives the operations BCC. SMTP can accept
+a message and time out before SMV records success, so physical exactly-once delivery remains
+impossible; retain the durable logical intent and investigate before retrying ambiguous failures.

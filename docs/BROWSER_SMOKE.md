@@ -186,6 +186,19 @@ npm run test:browser -- tests/Browser/accounts.spec.mjs --grep "employer submiss
 Do not run the mutating account scenario against shared staging. Complete the controlled SMTP and
 publication/refund acceptance procedure in `docs/PAYMENTS.md` with dedicated test recipients.
 
+### Application and shared mail completion (SMV-120D)
+
+`tests/Browser/public.spec.mjs` prepares one guarded mobile scenario for a successful internal
+Application, validation failure, Contact submission, accessible success feedback and horizontal
+overflow. It uses the disposable database and fake/array mail configuration; it does not inspect
+mailboxes or contact SMTP. Run only in the guarded local browser environment:
+
+```text
+npm run test:browser -- tests/Browser/public.spec.mjs --grep "internal application and contact forms"
+```
+
+Pest owns recipient, outbox, retry, attachment, privacy, BCC, Dutch rendering and replay checks.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

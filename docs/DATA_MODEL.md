@@ -236,8 +236,9 @@ as provider references; PaymentIntent IDs are populated from verified provider e
 processed event to its Payment. Browser return pages do not mutate financial state.
 
 SMV-120B adds `commercial_notification_outbox`. SMV-120C makes the Order link nullable and adds
-nullable Vacancy and OrderOperation links so the same outbox can represent commercial lifecycle
-events without a parallel delivery system. Order/payment confirmations retain their Order and
+nullable Vacancy and OrderOperation links; SMV-120D adds a nullable, restricted `application_id`
+so the same outbox can represent commercial and accepted-Application lifecycle events without a
+parallel delivery system. Order/payment confirmations retain their Order and
 optional authoritative Payment; submission/publication events link a Vacancy; refund confirmation
 links the Order, Payment and authoritative refund operation. Every row snapshots the recipient and
 minimum immutable presentation data and has a unique logical key; Order events also retain the
@@ -247,6 +248,12 @@ timestamp and safe failure-category fields. No SMTP credentials or full rendered
 stored. The Order-created intent exists only for accepted pending/payment-pending Orders; draft
 and abandoned intermediate records remain silent. The payment intent is recorded only by
 `ConfirmPayment`, after credit grant succeeds in the same transaction.
+
+Each accepted internal Application can own at most one applicant receipt intent and one employer
+notification intent through stable logical keys. The applicant payload excludes email, phone,
+motivation and CV path; the validated recipient is snapshotted separately. Employer delivery uses
+the restricted Application relationship for its intended private details and optional CV. Contact
+acknowledgments add no schema because the Contact flow intentionally persists no submission.
 
 ### Promotional Vacancy banner
 

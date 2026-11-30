@@ -9,6 +9,7 @@ use App\Enums\PlacementCreditStatus;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Jobs\SendCommercialNotification;
+use App\Models\Application;
 use App\Models\CommercialNotification;
 use App\Models\Order;
 use App\Models\OrderOperation;
@@ -19,6 +20,46 @@ use Illuminate\Support\Facades\Log;
 
 class RecordCommercialNotification
 {
+    /** @return array{applicant: CommercialNotification, employer: CommercialNotification|null} */
+    public function applicationAccepted(Application $application): array
+    {
+        $application->loadMissing(['vacancy.company.user']);
+        $vacancy = $application->vacancy;
+        $company = $vacancy->company;
+
+        $applicant = $this->persist(
+            logicalKey: "application:{$application->id}:received",
+            type: CommercialNotificationType::ApplicationReceivedConfirmation,
+            recipient: (string) $application->candidate_email,
+            payload: [
+                'candidate_name' => $application->candidate_name,
+                'vacancy_title' => $vacancy->title,
+                'company_name' => $company->name,
+                'submitted_at' => $application->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                'account_applications_url' => $application->candidate_id === null ? null : route('account.applications'),
+            ],
+            application: $application,
+        );
+
+        $employerRecipient = collect([$company->email, $company->user?->email])
+            ->first(fn (mixed $email): bool => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false);
+
+        $employer = $employerRecipient === null ? null : $this->persist(
+            logicalKey: "application:{$application->id}:employer-notified",
+            type: CommercialNotificationType::EmployerNewApplication,
+            recipient: $employerRecipient,
+            payload: [
+                'candidate_name' => $application->candidate_name,
+                'vacancy_title' => $vacancy->title,
+                'company_name' => $company->name,
+                'submitted_at' => $application->created_at?->toIso8601String() ?? now()->toIso8601String(),
+            ],
+            application: $application,
+        );
+
+        return compact('applicant', 'employer');
+    }
+
     public function orderCreated(Order $order): ?CommercialNotification
     {
         if (! in_array($order->status, [OrderStatus::Pending, OrderStatus::PendingPayment], true)) {
@@ -167,6 +208,7 @@ class RecordCommercialNotification
         ?Payment $payment = null,
         ?Vacancy $vacancy = null,
         ?OrderOperation $orderOperation = null,
+        ?Application $application = null,
     ): CommercialNotification {
         $validRecipient = filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false;
         $notification = CommercialNotification::query()->firstOrCreate([
@@ -176,6 +218,7 @@ class RecordCommercialNotification
             'payment_id' => $payment?->id,
             'vacancy_id' => $vacancy?->id,
             'order_operation_id' => $orderOperation?->id,
+            'application_id' => $application?->id,
             'type' => $type,
             'recipient_email' => $recipient,
             'status' => $validRecipient

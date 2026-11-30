@@ -1,13 +1,16 @@
 <?php
 
+use App\Mail\ContactAcknowledgmentMail;
 use App\Mail\ContactRequestMail;
 use App\Models\ContactMessage;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     RateLimiter::clear('contact:127.0.0.1');
+    Cache::flush();
 });
 
 afterEach(function () {
@@ -102,11 +105,31 @@ test('a valid contact request sends one internal email and uses post redirect ge
         return $mail->hasTo('contact-recipient@example.com')
             && $mail->hasReplyTo('sanne@example.com', 'Sanne Bezoeker');
     });
+    Mail::assertQueued(ContactAcknowledgmentMail::class, fn (ContactAcknowledgmentMail $mail): bool => $mail
+        ->hasTo('sanne@example.com') && ! $mail->hasBcc('sanne@example.com'));
 
     $this->get(route('contact'))
         ->assertOk()
         ->assertSee('Bericht verzonden')
         ->assertSee('Bedankt voor uw bericht');
+});
+
+test('contact acknowledgment is Dutch private queued and replay guarded while internal mail remains operational', function () {
+    Mail::fake();
+
+    $this->post(route('contact.store'), validContactData())->assertSessionHas('contact_success');
+    $this->post(route('contact.store'), validContactData())->assertSessionHas('contact_success');
+
+    Mail::assertSent(ContactRequestMail::class, 2);
+    Mail::assertQueued(ContactAcknowledgmentMail::class, 1);
+
+    $mail = new ContactAcknowledgmentMail('Sanne Bezoeker');
+    expect($mail->envelope()->subject)->toBe('Wij hebben uw bericht ontvangen — Sales en Marketing Vacatures')
+        ->and($mail->render())->toContain('Bedankt voor uw bericht', 'zo spoedig mogelijk', 'geen marketingtracking')
+        ->not->toContain('Ik ontvang graag meer informatie')
+        ->and(view('mail.contact-acknowledgment-text', ['contactName' => 'Sanne Bezoeker'])->render())
+        ->toContain('Bedankt voor uw bericht', 'Sanne Bezoeker', 'zo spoedig mogelijk')
+        ->not->toContain('Ik ontvang graag meer informatie');
 });
 
 test('contact validation is server side and preserves safe submitted values', function () {

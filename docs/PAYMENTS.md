@@ -204,6 +204,12 @@ Optional operations copies use `SMV_OPERATIONS_BCC_ENABLED=true` and a valid
 continues. The same commercial message is BCC'd, so no second payment event exists. Verification,
 password reset, Applications and security mail never use this setting.
 
+Accepted internal Application notifications reuse the outbox delivery state and bounded
+`commercial-mail` worker but are not commercial copies: neither applicant nor employer mail ever
+receives operations BCC. Their logical identity is scoped to the Application, and mail failure
+does not change Application acceptance. The table name remains historical; the explicit nullable
+Application link avoids placing applicant details in Order/Vacancy columns.
+
 ### Vacancy and refund lifecycle confirmations
 
 Manual employer Vacancies receive one submission confirmation when the owner submits a draft and

@@ -605,6 +605,15 @@ Publication mail links to the canonical public Vacancy detail only after existin
 pass. Full-refund mail links to the private Order and distinguishes withdrawn unused rights from
 rights requiring manual review. Delivery state and recipient details remain out of public pages.
 
+SMV-120D leaves the internal application form, success route and authorization unchanged. A
+successfully stored internal Application now creates durable Dutch applicant and employer mail
+intents; validation failures and external/e-mail apply destinations do not. The applicant receipt
+contains no motivation, phone or CV. Employer mail uses the Company notification address (owner
+fallback), includes only the submitted Application details and attaches a CV only when the private
+file still exists. The public Contact form keeps its existing success/error behavior and adds a
+queued acknowledgment without echoing the submitted message. Transaction mail shares SMV
+email-safe branding and does not depend on the frontend Tailwind/Vite bundle.
+
 SMV-050B provides a dedicated staff-only Filament **Vacatureranking** overview rather than
 overloading public or employer Vacancy forms. Its server-paginated table supports 25, 50, 100
 or 250 rows, Vacancy title/reference search, Company/status/package filters, effective sorting,
