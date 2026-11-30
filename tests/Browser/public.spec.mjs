@@ -141,12 +141,46 @@ test('vacancy search, disclosure, clear action and pagination work', async ({ pa
     await expect(page).toHaveURL(/\/vacatures$/);
     await expect(search).toHaveValue('');
 
+    await page.goto('/vacatures?locatie=Utrecht&sector=saas&sort=az&page=2');
+    await page.getByRole('link', { name: 'Wis filters' }).first().click();
+    await expect(page).toHaveURL(/\/vacatures$/);
+    await expect(page.locator('input[name="locatie"]')).toHaveValue('');
+    await expect(page.locator('input[name="sector"]')).toHaveValue('');
+    await page.goBack();
+    await expect(page).toHaveURL(/locatie=Utrecht/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/vacatures$/);
+
     await page.goto('/');
     const pageTwo = page.getByRole('link', { name: 'Go to page 2' });
     await expect(pageTwo).toBeVisible();
     await pageTwo.click();
     await expect(page).toHaveURL(/page=2/);
     await expect(page.getByRole('heading', { name: /vacatures/i }).first()).toBeVisible();
+});
+
+test('typed Vacancy category archives show public results and useful empty states', async ({ page }) => {
+    await page.goto('/vacatures/sector/saas');
+    await expect(page.getByRole('heading', { level: 1, name: 'SaaS vacatures' })).toBeVisible();
+    await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Bekijk vacatures in Sales' }).first()).toHaveAttribute('href', /\/vacatures\/functiegebied\/sales$/);
+
+    await page.goto('/vacatures/sector/horeca');
+    await expect(page.getByRole('heading', { level: 1, name: 'Horeca vacatures' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Geen vacatures gevonden' })).toBeVisible();
+});
+
+test('configured direct-contact links are accessible in contact, footer and hero', async ({ page }) => {
+    await page.goto('/contact');
+    const whatsapp = page.getByRole('link', { name: /WhatsApp/ });
+
+    test.skip(await whatsapp.count() === 0, 'Configure SMV_WHATSAPP_URL, SMV_CALENDLY_URL and SMV_LINKEDIN_URL for this acceptance check.');
+
+    await expect(whatsapp.first()).toHaveAttribute('href', /^https:\/\/(wa\.me|api\.whatsapp\.com)\//);
+    await expect(page.getByRole('link', { name: /Plan een gesprek/ }).first()).toHaveAttribute('href', /^https:\/\/(?:[^/]+\.)?calendly\.com\//);
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: /Contact via WhatsApp/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Volg SMV op LinkedIn/ })).toBeVisible();
 });
 
 for (const viewport of [
@@ -255,7 +289,8 @@ test('the active promotional Vacancy banner remains one in-place public result',
     await expect(banner.getByText('Accountmanager interne sollicitaties')).toBeVisible();
     await expect(banner.getByRole('link', { name: /Bekijk vacature/ })).toHaveAttribute('href', '/vacatures/acceptance-vacancy-manual-internal');
     await expect(banner.getByRole('button', { name: /Bewaar vacature/ })).toBeVisible();
-    await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).gridColumnEnd)).toBe('span 2');
+    await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).gridColumnStart)).toBe('1');
+    await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).gridColumnEnd)).toBe('-1');
 
     const documentMarker = await page.evaluate(() => {
         window.__smvDocumentMarker = crypto.randomUUID();
@@ -271,6 +306,19 @@ test('the active promotional Vacancy banner remains one in-place public result',
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/vacatures');
     await expect(page.locator('[data-promotional-vacancy-banner]')).toHaveCount(1);
+    await expectNoHorizontalOverflow(page);
+});
+
+test('Vacancy directory keeps the established header treatment and results alignment', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/vacatures');
+
+    const heading = page.getByRole('heading', { level: 1, name: 'Vind jouw volgende vacature' });
+    await expect(heading).toBeVisible();
+    await expect(page.getByText('Ontdek actuele vacatures bij werkgevers die commercieel talent zoeken.')).toBeVisible();
+    await expect(heading).toHaveCSS('color', 'rgb(31, 41, 55)');
+    await expect(page.locator('aside').first()).toBeVisible();
+    await expect(page.locator('[data-vacancy-results]')).toBeVisible();
     await expectNoHorizontalOverflow(page);
 });
 

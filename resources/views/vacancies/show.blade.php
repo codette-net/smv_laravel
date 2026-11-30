@@ -179,10 +179,7 @@
 
                             @if ($vacancy->deadline_at)
                                 <div>
-                                    Solliciteren vóór:
-                                    <span class="font-medium text-gray-800">
-                                        {{ $vacancy->deadline_at->translatedFormat('j F Y') }}
-                                    </span>
+                                    <span class="font-medium text-gray-800">{{ $vacancy->applicationDeadlineLabel() }}</span>
                                 </div>
                             @endif
 
@@ -267,12 +264,19 @@
                             <div class="flex flex-wrap gap-2" data-vacancy-taxonomy-badges aria-label="Vacaturekenmerken">
                                 @foreach ($taxonomyPresentation as $key => [$label, $variant])
                                     @foreach ($taxonomy[$key] as $category)
-                                        <x-ui.badge :variant="$variant">
-                                            <span class="sr-only">{{ $label }}:</span>
-                                            {{ $category->parent
-                                                ? $category->parent->name . ' — ' . $category->name
-                                                : $category->name }}
-                                        </x-ui.badge>
+                                        @if ($category->publicVacancyUrl())
+                                            <a class="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $category->publicVacancyUrl() }}">
+                                                <x-ui.badge :variant="$variant">
+                                                    <span class="sr-only">{{ $label }}:</span>
+                                                    {{ $category->parent ? $category->parent->name . ' — ' . $category->name : $category->name }}
+                                                </x-ui.badge>
+                                            </a>
+                                        @else
+                                            <x-ui.badge :variant="$variant">
+                                                <span class="sr-only">{{ $label }}:</span>
+                                                {{ $category->parent ? $category->parent->name . ' — ' . $category->name : $category->name }}
+                                            </x-ui.badge>
+                                        @endif
                                     @endforeach
                                 @endforeach
                             </div>
@@ -617,10 +621,7 @@
                                         </svg>
 
                                         <span>
-                                            Solliciteren vóór<br>
-                                            <strong class="font-medium text-gray-800">
-                                                {{ $vacancy->deadline_at->translatedFormat('j F Y') }}
-                                            </strong>
+                                            <strong class="font-medium text-gray-800">{{ $vacancy->applicationDeadlineLabel() }}</strong>
                                         </span>
 
                                     </div>

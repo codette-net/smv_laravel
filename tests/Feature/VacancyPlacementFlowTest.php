@@ -5,8 +5,10 @@ use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\CommercialNotificationType;
 use App\Enums\CompanyStatus;
+use App\Enums\CompensationPeriod;
 use App\Enums\OrderStatus;
 use App\Enums\SalaryBasis;
+use App\Enums\VacancyCompensationType;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Models\Category;
@@ -48,8 +50,10 @@ function validPlacementData(Company $company, array $overrides = []): array
         'description' => 'In deze functie bouwt u langdurige klantrelaties op en werkt u samen met een ervaren commercieel team aan duurzame groei.',
         'location' => 'Utrecht',
         'application_mode' => ApplicationMode::Internal->value,
-        'salary_min' => 4000,
-        'salary_max' => 5200,
+        'compensation_type' => VacancyCompensationType::GrossMonthlySalary->value,
+        'compensation_min' => 4000,
+        'compensation_max' => 5200,
+        'compensation_salary_basis' => SalaryBasis::GrossFullTimeEquivalent->value,
         'deadline_at' => now()->addMonth()->toDateString(),
         ...$overrides,
     ];
@@ -203,23 +207,145 @@ test('vacancy placement validates ownership enums destinations and taxonomy type
     expect(Vacancy::count())->toBe(0);
 });
 
-test('employer salary input rejects zero and preserves an explicitly selected basis', function () {
+test('employer compensation input validates ranges and maps all three types without conversion', function () {
     $user = placementEmployer();
     $company = placementCompany($user);
 
     $this->actingAs($user)
         ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
-        ->post(route('vacancy-placement.store'), validPlacementData($company, ['salary_min' => 0]))
-        ->assertSessionHasErrors('salary_min');
+        ->post(route('vacancy-placement.store'), validPlacementData($company, ['compensation_min' => 0]))
+        ->assertSessionHasErrors('compensation_min');
 
     $this->actingAs($user)
         ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
         ->post(route('vacancy-placement.store'), validPlacementData($company, [
-            'salary_basis' => SalaryBasis::GrossOfferedHours->value,
+            'compensation_type' => null,
+            'compensation_min' => 18,
+            'compensation_max' => 24,
+            'compensation_salary_basis' => null,
+        ]))
+        ->assertSessionHasErrors('compensation_type');
+
+    $this->actingAs($user)
+        ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+        ->post(route('vacancy-placement.store'), validPlacementData($company, [
+            'compensation_min' => 5000,
+            'compensation_max' => 4000,
+        ]))
+        ->assertSessionHasErrors('compensation_max');
+
+    foreach ([
+        VacancyCompensationType::GrossMonthlySalary->value => ['salary_min' => 2800, 'salary_max' => 3500, 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossOfferedHours, 'rate_min' => null],
+        VacancyCompensationType::GrossHourlyWage->value => ['salary_min' => 18, 'salary_max' => 24, 'salary_period' => CompensationPeriod::Hour, 'salary_basis' => null, 'rate_min' => null],
+        VacancyCompensationType::FreelanceHourlyRate->value => ['salary_min' => null, 'salary_max' => null, 'salary_period' => null, 'salary_basis' => null, 'rate_min' => 65],
+    ] as $type => $expected) {
+        $this->actingAs($user)
+            ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+            ->post(route('vacancy-placement.store'), validPlacementData($company, [
+                'compensation_type' => $type,
+                'compensation_min' => $type === VacancyCompensationType::FreelanceHourlyRate->value ? 65 : ($type === VacancyCompensationType::GrossHourlyWage->value ? 18 : 2800),
+                'compensation_max' => $type === VacancyCompensationType::FreelanceHourlyRate->value ? 95 : ($type === VacancyCompensationType::GrossHourlyWage->value ? 24 : 3500),
+                'compensation_salary_basis' => $type === VacancyCompensationType::GrossMonthlySalary->value ? SalaryBasis::GrossOfferedHours->value : null,
+            ]))
+            ->assertRedirect();
+
+        $vacancy = Vacancy::latest('id')->firstOrFail();
+        foreach ($expected as $attribute => $value) {
+            expect($vacancy->{$attribute})->toBe($value);
+        }
+    }
+
+    $this->actingAs($user)
+        ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+        ->post(route('vacancy-placement.store'), validPlacementData($company, [
+            'compensation_type' => VacancyCompensationType::GrossHourlyWage->value,
+            'compensation_min' => null,
+            'compensation_max' => null,
+            'compensation_salary_basis' => null,
         ]))
         ->assertRedirect();
 
-    expect(Vacancy::sole()->salary_basis)->toBe(SalaryBasis::GrossOfferedHours);
+    expect(Vacancy::latest('id')->firstOrFail()->compensationLabel())->toBeNull();
+});
+
+test('compensation edit roundtrip can clear known data and preserves ambiguous legacy data', function () {
+    $user = placementEmployer();
+    $company = placementCompany($user);
+    $known = Vacancy::factory()->for($company)->create([
+        'status' => VacancyStatus::Draft,
+        'source' => VacancySource::Manual,
+        'salary_min' => 18,
+        'salary_max' => 24,
+        'salary_currency' => 'EUR',
+        'salary_period' => CompensationPeriod::Hour,
+        'rate_min' => null,
+        'rate_max' => null,
+    ]);
+
+    $this->actingAs($user)->get(route('vacancy-placement.edit', $known))
+        ->assertOk()->assertSee('Bruto uurloon')->assertSee('value="18"', false);
+
+    $this->actingAs($user)->patch(route('vacancy-placement.update', $known), validPlacementData($company, [
+        'compensation_type' => VacancyCompensationType::GrossHourlyWage->value,
+        'compensation_min' => 18,
+        'compensation_max' => 24,
+        'compensation_salary_basis' => null,
+    ]))->assertRedirect();
+    expect($known->fresh()->salary_period)->toBe(CompensationPeriod::Hour)
+        ->and($known->fresh()->salary_min)->toBe(18)
+        ->and($known->fresh()->rate_min)->toBeNull();
+
+    $this->actingAs($user)->patch(route('vacancy-placement.update', $known), validPlacementData($company, [
+        'compensation_type' => null,
+        'compensation_min' => null,
+        'compensation_max' => null,
+        'compensation_salary_basis' => null,
+    ]))->assertRedirect();
+    expect($known->fresh()->salary_min)->toBeNull()->and($known->fresh()->rate_min)->toBeNull();
+
+    $legacy = Vacancy::factory()->for($company)->create([
+        'status' => VacancyStatus::Draft,
+        'source' => VacancySource::Manual,
+        'salary_min' => 72000,
+        'salary_max' => 84000,
+        'salary_currency' => 'USD',
+        'salary_period' => CompensationPeriod::Year,
+    ]);
+
+    $this->actingAs($user)->get(route('vacancy-placement.edit', $legacy))
+        ->assertOk()->assertSee('historische of afwijkende gegevens');
+
+    $this->actingAs($user)->patch(route('vacancy-placement.update', $legacy), validPlacementData($company, [
+        'compensation_type' => null,
+        'compensation_min' => null,
+        'compensation_max' => null,
+        'compensation_salary_basis' => null,
+        'preserve_legacy_compensation' => '1',
+    ]))->assertRedirect();
+
+    expect($legacy->fresh()->salary_min)->toBe(72000)
+        ->and($legacy->fresh()->salary_currency)->toBe('USD')
+        ->and($legacy->fresh()->salary_period)->toBe(CompensationPeriod::Year);
+});
+
+test('employer date deadline remains open through the selected calendar day', function () {
+    $user = placementEmployer();
+    $company = placementCompany($user);
+    $date = now()->addDays(5)->toDateString();
+
+    $this->actingAs($user)
+        ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+        ->post(route('vacancy-placement.store'), validPlacementData($company, ['deadline_at' => $date]))
+        ->assertRedirect();
+
+    expect(Vacancy::sole()->deadline_at?->format('Y-m-d H:i:s'))->toBe($date.' 23:59:59');
+
+    Vacancy::query()->delete();
+
+    $this->actingAs($user)
+        ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+        ->post(route('vacancy-placement.store'), validPlacementData($company, ['deadline_at' => now()->subDay()->toDateString()]))
+        ->assertSessionHasErrors('deadline_at');
 });
 
 test('only the owner may preview and edit a draft and editing returns to preview', function () {

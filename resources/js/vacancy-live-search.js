@@ -1,4 +1,4 @@
-export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
+export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters = {} } = {}) {
     return {
         filtersOpen,
         loading: false,
@@ -10,6 +10,7 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
         popstateHandler: null,
         sortChangeHandler: null,
         form: null,
+        baselineFilters,
 
         init() {
             this.form = this.$root;
@@ -17,7 +18,7 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
                 const url = new URL(window.location.href);
 
                 this.syncFormFromUrl(url);
-                this.$nextTick(() => this.updateResults(url, { updateHistory: false }));
+                this.$nextTick(() => this.updateResults(url, { updateHistory: false, force: true }));
             };
 
             this.sortChangeHandler = (event) => {
@@ -52,15 +53,17 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
         clearSearch(target) {
             const url = new URL(target, window.location.origin);
 
+            this.abortController?.abort();
+            this.pendingUrl = null;
             this.syncFormFromUrl(url);
-            this.$nextTick(() => this.updateResults(url));
+            this.$nextTick(() => this.updateResults(url, { force: true }));
         },
 
         formUrl() {
             const url = new URL(this.form.action, window.location.origin);
 
             for (const [name, value] of new FormData(this.form).entries()) {
-                if (typeof value === 'string' && value !== '') {
+                if (typeof value === 'string' && value !== '' && this.baselineFilters[name] !== value) {
                     url.searchParams.append(name, value);
                 }
             }
@@ -87,7 +90,9 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
                     continue;
                 }
 
-                control.value = url.searchParams.get(control.name) ?? (control.name === 'sort' ? 'nieuwste' : '');
+                control.value = url.searchParams.get(control.name)
+                    ?? this.baselineFilters[control.name]
+                    ?? (control.name === 'sort' ? 'nieuwste' : '');
             }
 
             window.dispatchEvent(new Event('select-dropdown-sync'));
@@ -97,10 +102,10 @@ export default function vacancyLiveSearch({ filtersOpen = false } = {}) {
                 || (url.searchParams.has('sort') && url.searchParams.get('sort') !== 'nieuwste');
         },
 
-        async updateResults(url, { updateHistory = true } = {}) {
+        async updateResults(url, { updateHistory = true, force = false } = {}) {
             const targetUrl = new URL(url, window.location.origin);
 
-            if (targetUrl.href === this.pendingUrl || targetUrl.href === this.lastSuccessfulUrl) {
+            if (targetUrl.href === this.pendingUrl || (! force && targetUrl.href === this.lastSuccessfulUrl)) {
                 this.loading = false;
 
                 return;

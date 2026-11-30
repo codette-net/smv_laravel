@@ -85,4 +85,13 @@ class Category extends Model
     {
         return $this->morphedByMany(BlogPost::class, 'categoryable');
     }
+
+    public function publicVacancyUrl(): ?string
+    {
+        return match ($this->type) {
+            CategoryType::sector => route('vacancies.sectors.show', ['category' => $this->slug]),
+            CategoryType::function_area => route('vacancies.function-areas.show', ['category' => $this->slug]),
+            default => null,
+        };
+    }
 }

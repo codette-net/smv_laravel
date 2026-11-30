@@ -6,6 +6,7 @@
 @section('header_theme', 'dark')
 
 @section('content')
+    @php($contactLinks = app(\App\Support\PublicContactLinks::class)->all())
     <section class="relative">
         <div
             class="smv-hero-dark pointer-events-none absolute inset-0 -z-10"
@@ -22,6 +23,20 @@
                         <a class="btn bg-accent-600 text-white hover:bg-accent-700" href="{{ route('vacancies.index') }}">Bekijk vacatures <span class="ml-1 text-accent-200">→</span></a>
                         <a class="btn border border-white/25 bg-primary-900/45 text-white hover:bg-primary-900/70" href="{{ route('advertising') }}">Voor werkgevers</a>
                     </div>
+                    @if ($contactLinks['whatsapp'] || $contactLinks['linkedin'])
+                        <div class="mt-5 flex flex-wrap justify-center gap-3 md:justify-start" aria-label="Contact en sociale media">
+                            @if ($contactLinks['whatsapp'])
+                                <a class="inline-flex size-9 items-center justify-center rounded-full border border-white/25 text-blue-200 transition hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" href="{{ $contactLinks['whatsapp'] }}" target="_blank" rel="noopener noreferrer" aria-label="Contact via WhatsApp (opent in een nieuw venster)">
+                                    <svg class="size-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9.84 9.84 0 0 0-8.48 14.82L2 22l5.32-1.4A10 10 0 1 0 12 2Zm0 18.17a8.15 8.15 0 0 1-4.15-1.14l-.3-.18-3.15.83.84-3.07-.2-.32A8.16 8.16 0 1 1 12 20.17Zm4.48-6.12c-.25-.12-1.46-.72-1.69-.8-.22-.08-.38-.12-.54.12-.16.25-.63.8-.77.96-.14.17-.28.19-.52.07a6.7 6.7 0 0 1-1.99-1.23 7.45 7.45 0 0 1-1.37-1.7c-.14-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.54-1.31-.74-1.79-.2-.47-.4-.4-.54-.41h-.47c-.16 0-.43.06-.65.3-.23.25-.86.85-.86 2.06s.88 2.39 1 2.55c.13.16 1.73 2.64 4.2 3.7.58.26 1.04.41 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+                                </a>
+                            @endif
+                            @if ($contactLinks['linkedin'])
+                                <a class="inline-flex size-9 items-center justify-center rounded-full border border-white/25 text-blue-200 transition hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" href="{{ $contactLinks['linkedin'] }}" target="_blank" rel="noopener noreferrer" aria-label="Volg SMV op LinkedIn (opent in een nieuw venster)">
+                                    <svg class="size-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.25H3V21h3.5V8.25ZM4.75 3A2.04 2.04 0 1 0 4.75 7.08 2.04 2.04 0 0 0 4.75 3ZM21 13.7c0-3.84-2.05-5.63-4.78-5.63-2.2 0-3.19 1.21-3.74 2.06V8.25H9V21h3.48v-6.32c0-1.67.32-3.3 2.4-3.3 2.05 0 2.08 1.92 2.08 3.41V21H21v-7.3Z"/></svg>
+                                </a>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

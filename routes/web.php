@@ -111,6 +111,8 @@ Route::get('/blog/tag/{blogTag}', [BlogPostController::class, 'tag'])->name('blo
 Route::get('/blog/{blogPost}', [BlogPostController::class, 'show'])->name('blog.show');
 
 Route::get('/vacatures', [VacancyController::class, 'index'])->name('vacancies.index');
+Route::get('/vacatures/sector/{category}', [VacancyController::class, 'category'])->defaults('taxonomy', 'sector')->name('vacancies.sectors.show');
+Route::get('/vacatures/functiegebied/{category}', [VacancyController::class, 'category'])->defaults('taxonomy', 'functiegebied')->name('vacancies.function-areas.show');
 Route::post('/vacatures/{vacancy}/bewaren', [SavedVacancyController::class, 'store'])->name('vacancies.save');
 Route::delete('/vacatures/{vacancy}/bewaren', [SavedVacancyController::class, 'destroy'])->middleware('auth')->name('vacancies.unsave');
 Route::get('/vacatures/{vacancy}', [VacancyController::class, 'show'])->name('vacancies.show');

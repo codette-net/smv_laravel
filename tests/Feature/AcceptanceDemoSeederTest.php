@@ -56,7 +56,8 @@ test('acceptance seeder creates the documented role, company, vacancy, source an
         ->and(OrderOperation::query()->where('provider_status', 'succeeded')->count())->toBe(2)
         ->and(OrderOperation::query()->where('status', 'requires_review')->count())->toBe(1)
         ->and(Payment::query()->whereIn('idempotency_key', ['acceptance-payment-failed', 'acceptance-payment-cancelled', 'acceptance-payment-paid'])->count())->toBe(3)
-        ->and(CommercialNotification::query()->where('recipient_email', 'employer@smv-acceptance.test')->where('status', 'sent')->count())->toBe(2)
+        // Two commerce confirmations plus the two SMV-120C refund confirmations.
+        ->and(CommercialNotification::query()->where('recipient_email', 'employer@smv-acceptance.test')->where('status', 'sent')->count())->toBe(4)
         ->and(Package::query()->whereIn('slug', ['standard', 'superior', 'custom'])->count())->toBe(3);
 
     expect(User::query()->where('email', 'candidate@smv-acceptance.test')->whereNotNull('email_verified_at')->exists())->toBeTrue()

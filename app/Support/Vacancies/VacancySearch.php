@@ -51,8 +51,8 @@ class VacancySearch
             return $errors;
         }
 
-        if (! in_array($filters['vergoeding'], ['maand', 'uur'], true)) {
-            $errors['vergoeding'] = 'Kies of je op bruto maandsalaris (FTE) of uurtarief wilt filteren.';
+        if (! in_array($filters['vergoeding'], ['maand', 'uurloon', 'uurtarief', 'uur'], true)) {
+            $errors['vergoeding'] = 'Kies of je op bruto maandsalaris, bruto uurloon of ZZP-uurtarief wilt filteren.';
         }
 
         foreach (['bedrag_van' => 'Het minimumbedrag', 'bedrag_tot' => 'Het maximumbedrag'] as $field => $label) {
@@ -149,13 +149,15 @@ class VacancySearch
     /** @param array<string, string> $filters */
     private function applyCompensationFilter(Builder $query, array $filters): void
     {
-        $isMonthly = $filters['vergoeding'] === 'maand';
-        $minimumColumn = $isMonthly ? 'salary_min' : 'rate_min';
-        $maximumColumn = $isMonthly ? 'salary_max' : 'rate_max';
+        $isRate = in_array($filters['vergoeding'], ['uur', 'uurtarief'], true);
+        $minimumColumn = $isRate ? 'rate_min' : 'salary_min';
+        $maximumColumn = $isRate ? 'rate_max' : 'salary_max';
 
-        $isMonthly
-            ? $query->withComparableMonthlySalary()
-            : $query->withComparableHourlyRate();
+        match ($filters['vergoeding']) {
+            'maand' => $query->withComparableMonthlySalary(),
+            'uurloon' => $query->withComparableHourlyWage(),
+            default => $query->withComparableHourlyRate(),
+        };
 
         if ($filters['bedrag_van'] !== '') {
             $query->whereRaw("COALESCE({$maximumColumn}, {$minimumColumn}) >= ?", [(int) $filters['bedrag_van']]);

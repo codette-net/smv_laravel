@@ -72,6 +72,11 @@ Use `acceptance-manual-external` for combined raw detail-view/outbound-click rep
 `acceptance-manual-internal` for a views-only record and the public internal Application flow,
 and `acceptance-import-restored` as a clicks-only reporting record.
 
+For SMV-121 taxonomy acceptance, the dataset has multiple public sector/function-area Vacancies,
+an internal Vacancy assigned to both SaaS and IT, non-public categorized draft/archived/expired
+records, and categories such as Horeca with no eligible public result. Fixtures remain
+idempotent and never infer or rewrite production taxonomy assignments.
+
 For ranking acceptance, `acceptance-manual-internal` has Superior package intent,
 Company `+5` and Vacancy `+5`, for an effective score of `10`; the package component remains
 `0` because the related Order is unpaid. `acceptance-manual-external` has an active paid

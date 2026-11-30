@@ -289,9 +289,9 @@ test('vacancy cards render compact salary text and preserve featured bookmark se
         ->assertSee('data-card-tier="featured"', false)
         ->assertSee('data-vacancy-bookmark', false)
         ->assertSee('data-compensation-summary', false)
-        ->assertSee('€ 3.500 tot € 4.500 bruto per maand')
+        ->assertSee('Salaris: € 3.500 tot € 4.500 bruto per maand')
         ->assertDontSee('€ 3.500 – € 4.500', false)
-        ->assertDontSee('Salaris:');
+        ->assertDontSee('Salarisindicatie:');
 });
 
 test('homepage and vacancy listing share compensation filter semantics while preserving their routes', function () {

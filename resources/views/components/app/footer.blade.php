@@ -1,4 +1,5 @@
 @php
+    $contactLinks = app(\App\Support\PublicContactLinks::class)->all();
     $groups = [
         'Voor werkzoekenden' => [
             ['label' => 'Vacatures', 'route' => 'vacancies.index'],
@@ -44,9 +45,16 @@
 
         <div class="flex flex-col gap-3 border-t border-slate-200 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <span>© {{ now()->year }} Sales en Marketing Vacatures</span>
-            @guest
-                <a class="w-fit rounded-sm font-medium transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route($loginRoute) }}">Inloggen</a>
-            @endguest
+            <div class="flex flex-wrap items-center gap-4">
+                @foreach (['whatsapp' => 'WhatsApp', 'calendly' => 'Plan een gesprek', 'linkedin' => 'LinkedIn'] as $key => $label)
+                    @if ($contactLinks[$key])
+                        <a class="w-fit rounded-sm font-medium transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ $contactLinks[$key] }}" target="_blank" rel="noopener noreferrer">{{ $label }}<span class="sr-only"> (opent in een nieuw venster)</span></a>
+                    @endif
+                @endforeach
+                @guest
+                    <a class="w-fit rounded-sm font-medium transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route($loginRoute) }}">Inloggen</a>
+                @endguest
+            </div>
         </div>
     </div>
 </footer>

@@ -120,7 +120,13 @@
             @if ($metadataCategories->isNotEmpty())
                 <div class="mt-3 flex flex-wrap gap-1.5" data-vacancy-metadata>
                     @foreach ($metadataCategories as $category)
-                        <x-ui.badge size="xs" :variant="$badgeVariant($category)">{{ $category->name }}</x-ui.badge>
+                        @if ($category->publicVacancyUrl())
+                            <a class="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $category->publicVacancyUrl() }}" aria-label="Bekijk vacatures in {{ $category->name }}">
+                                <x-ui.badge size="xs" :variant="$badgeVariant($category)">{{ $category->name }}</x-ui.badge>
+                            </a>
+                        @else
+                            <x-ui.badge size="xs" :variant="$badgeVariant($category)">{{ $category->name }}</x-ui.badge>
+                        @endif
                     @endforeach
                 </div>
             @endif
@@ -138,7 +144,7 @@
                     <p>Geplaatst <span class="font-medium text-slate-700">{{ $vacancy->published_at->diffForHumans() }}</span></p>
                 @endif
                 @if ($vacancy->deadline_at)
-                    <p>Deadline <span class="font-medium text-slate-700">{{ $vacancy->deadline_at->translatedFormat('j F Y') }}</span></p>
+                    <p class="font-medium text-slate-700">{{ $vacancy->applicationDeadlineLabel() }}</p>
                 @endif
             </div>
 

@@ -59,9 +59,7 @@ class VacancyFilterOptions
             ->map(fn (CategoryType $type): Collection => Category::query()
                 ->with('parent')
                 ->where('type', $type->value)
-                ->whereHas('vacancies', fn (Builder $query): Builder => $query
-                    ->publiclyVisible()
-                    ->whereHas('company', fn (Builder $query): Builder => $query->publiclyVisible()))
+                ->whereIn('id', $this->publicCategoryIds($type))
                 ->orderBy('name')
                 ->get())
             ->all();
@@ -88,5 +86,32 @@ class VacancyFilterOptions
             'ervaring' => CategoryType::experience,
             'opleiding' => CategoryType::qualification,
         ];
+    }
+
+    /** @return Collection<int, int> */
+    private function publicCategoryIds(CategoryType $type): Collection
+    {
+        $ids = Category::query()
+            ->where('type', $type->value)
+            ->whereHas('vacancies', fn (Builder $query): Builder => $query
+                ->publiclyVisible()
+                ->whereHas('company', fn (Builder $query): Builder => $query->publiclyVisible()))
+            ->pluck('id');
+
+        if (! in_array($type, [CategoryType::sector, CategoryType::function_area], true)) {
+            return $ids;
+        }
+
+        $frontier = $ids;
+        while ($frontier->isNotEmpty()) {
+            $frontier = Category::query()
+                ->where('type', $type->value)
+                ->whereIn('id', Category::query()->whereIn('id', $frontier)->whereNotNull('parent_id')->pluck('parent_id'))
+                ->whereNotIn('id', $ids)
+                ->pluck('id');
+            $ids = $ids->merge($frontier)->unique();
+        }
+
+        return $ids;
     }
 }

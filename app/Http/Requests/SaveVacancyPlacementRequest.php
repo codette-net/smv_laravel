@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\SalaryBasis;
+use App\Enums\VacancyCompensationType;
 use App\Enums\VacancyStatus;
 use App\Models\Vacancy;
 use App\Rules\MeaningfulVacancyDescription;
@@ -60,9 +61,20 @@ class SaveVacancyPlacementRequest extends FormRequest
             'application_mode' => ['required', Rule::enum(ApplicationMode::class)],
             'application_email' => ['nullable', 'required_if:application_mode,'.ApplicationMode::Email->value, 'email:rfc', 'max:255'],
             'application_url' => ['nullable', 'required_if:application_mode,'.ApplicationMode::External->value, 'url:http,https', 'max:2048'],
-            'salary_min' => ['nullable', 'integer', 'min:1', 'max:1000000'],
-            'salary_max' => ['nullable', 'integer', 'min:1', 'max:1000000', 'gte:salary_min'],
-            'salary_basis' => ['nullable', Rule::enum(SalaryBasis::class)],
+            'compensation_type' => [
+                'nullable',
+                Rule::requiredIf($this->filled('compensation_min') || $this->filled('compensation_max')),
+                Rule::enum(VacancyCompensationType::class),
+            ],
+            'compensation_min' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'compensation_max' => ['nullable', 'integer', 'min:1', 'max:1000000', 'gte:compensation_min'],
+            'compensation_salary_basis' => [
+                'nullable',
+                Rule::requiredIf($this->input('compensation_type') === VacancyCompensationType::GrossMonthlySalary->value
+                    && ($this->filled('compensation_min') || $this->filled('compensation_max'))),
+                Rule::in([SalaryBasis::GrossFullTimeEquivalent->value, SalaryBasis::GrossOfferedHours->value]),
+            ],
+            'preserve_legacy_compensation' => ['nullable', 'boolean'],
             'deadline_at' => ['nullable', 'date', 'after_or_equal:today'],
             'employment_type_category_id' => $this->categoryRules(CategoryType::employment_type),
             'workplace_category_id' => $this->categoryRules(CategoryType::workplace),
@@ -80,7 +92,7 @@ class SaveVacancyPlacementRequest extends FormRequest
             'company_id.exists' => 'Kies een bedrijf dat bij uw account hoort.',
             'application_email.required_if' => 'Vul een sollicitatie-e-mailadres in.',
             'application_url.required_if' => 'Vul een externe sollicitatielink in.',
-            'salary_max.gte' => 'Het maximale salaris moet gelijk aan of hoger dan het minimale salaris zijn.',
+            'compensation_max.gte' => 'Het maximumbedrag moet gelijk aan of hoger dan het minimumbedrag zijn.',
         ];
     }
 
@@ -92,9 +104,10 @@ class SaveVacancyPlacementRequest extends FormRequest
             'description' => 'vacaturebeschrijving',
             'location' => 'locatie',
             'application_mode' => 'sollicitatiemethode',
-            'salary_min' => 'minimumsalaris',
-            'salary_max' => 'maximumsalaris',
-            'salary_basis' => 'salarisbasis',
+            'compensation_type' => 'type vergoeding',
+            'compensation_min' => 'minimumbedrag',
+            'compensation_max' => 'maximumbedrag',
+            'compensation_salary_basis' => 'basis van het maandsalaris',
             'deadline_at' => 'sollicitatiedeadline',
         ];
     }

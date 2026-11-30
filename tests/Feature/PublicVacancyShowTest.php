@@ -56,7 +56,7 @@ test('a publicly visible vacancy resolves by its canonical slug and renders its 
         ->assertSee(route('bedrijven.show', $vacancy->company), false)
         ->assertSee(route('vacancies.apply.external', $vacancy), false)
         ->assertDontSee('https://example.test/solliciteren', false)
-        ->assertSee('Solliciteren vóór:')
+        ->assertSee('Solliciteren kan tot 25 augustus 2026 om 12:00')
         ->assertDontSee('1 openstaande vacature');
 });
 
