@@ -115,6 +115,26 @@ abuse protection without external services. Mail errors are reported through Lar
 exception handler but never shown verbatim to visitors, and no submitted Contact record
 is written to the database.
 
+Optional direct-contact destinations use `config/smv.php → PublicContactLinks →
+home/contact/footer`. The support boundary accepts only HTTPS URLs for the expected WhatsApp,
+Calendly or LinkedIn host. Blade never reads environment values directly and invalid
+configuration fails closed by hiding the link.
+Values belong in `.env` as ordinary unescaped HTTPS URLs and are read only through Laravel
+configuration. After changing them in a cached environment, rebuild the configuration cache
+(`php artisan config:clear` during inspection, then `php artisan config:cache` for deployment);
+editing `.env` alone does not replace an already cached value.
+
+The employer compensation input is a presentation boundary over the canonical Vacancy fields:
+monthly and hourly employment amounts use `salary_*` with `month`/`hour`, while a freelance
+hourly rate uses `rate_*` with `hour`. No period or hours conversion occurs. A monthly amount
+also retains the explicit FTE-versus-offered-hours basis. Unsupported legacy combinations are
+not projected into these three choices and remain untouched by unrelated employer edits.
+
+Vacancy sector and function-area archives route through `VacancyController` into the existing
+`VacancySearch` query. Typed lookup is authoritative, parent expansion remains in the shared
+query, and no second search or Category model exists. Only categories with eligible public
+Vacancies enter the sitemap; valid empty archives remain reachable but noindex.
+
 ## Admin architecture
 
 Filament should manage the operational data needed by the business, including at minimum the domains that exist in the final MVP.

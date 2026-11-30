@@ -313,7 +313,8 @@ visible. Secondary filters use an accessible native disclosure and cover employm
 workplace, sector/function-area hierarchy, experience, qualification, Company and
 compensation. The disclosure opens for active secondary state, retains that state during
 automatic submissions and remains usable without JavaScript. Compensation uses
-`vergoeding=maand|uur`, `bedrag_van` and `bedrag_tot`; invalid input is shown in Dutch and is
+`vergoeding=maand|uurloon|uurtarief`, `bedrag_van` and `bedrag_tot` (legacy `uur` remains a
+ZZP-rate alias); invalid input is shown in Dutch and is
 not partially applied. Province remains deferred until an explicit structured value exists.
 
 Manually created and imported vacancies must use exactly the same application models
@@ -427,10 +428,39 @@ partial is replaced, and retains all SMV-072C scroll, history and stale-response
 The canonical `x-vacancy.card` now uses a compact 16–18 rem auto-fill grid, restrained borders
 and shadows, a 16:9 Company image/logo area, title-first hierarchy, concise location and
 compensation text, and taxonomy-specific badge colours. Monthly gross-FTE ranges are presented
-as, for example, `€ 3.500 tot € 4.500 bruto per maand`; basis-neutral and hourly values remain
+as, for example, `Salaris: € 3.500 tot € 4.500 bruto per maand`; basis-neutral and hourly values remain
 truthful and are not converted. Featured labels and top-right save controls have separate layout
 space. The dormant premium presentation remains presentational only; no ranking, entitlement,
 publication or application behavior changed.
+
+SMV-121 makes the same contract explicit on cards and detail: salary uses `Salaris`/
+`Salarisindicatie`, an hourly rate uses `Uurtarief`, and another known rate period uses
+`Tarief`/`Tariefindicatie`. Unknown salary basis or currency is displayed as stored and is never
+described as FTE or converted. Employer date-only deadlines are inclusive through 23:59:59 UTC;
+Filament and imported exact timestamps keep their time and are rendered with that time.
+The employer create/edit form now starts with three explicit choices: bruto maandsalaris,
+bruto uurloon and freelance/ZZP-uurtarief. Its live preview follows the selected semantics;
+minimum and maximum stay optional. Monthly data additionally records whether the amount is FTE
+or for offered hours. Recognized records roundtrip through the same choice, while ambiguous,
+non-EUR or otherwise legacy compensation is called out and preserved on unrelated edits.
+
+Comparison with `main` confirms that SMV-121 did not change the ordinary `/vacatures` hero
+surface, gradient/background, responsive spacing or directory alignment: only typed archive
+title/subtitle content was added. The full-width promotional banner remains in its ranked DOM
+position. An odd number of preceding cards can therefore leave unused grid space; filling it
+would require moving a later result ahead of the banner or moving the banner itself, both of
+which violate the ranking/order contract, so no result reordering is applied.
+
+Sector and function-area badges now link to typed Vacancy archives. Those archives reuse the
+existing filter form, search query, cards, pagination and public lifecycle scope; a parent sector
+includes its descendants. Additional query state is `noindex`, while an empty valid archive is a
+useful `noindex` page. `Wis filters` returns an archive to its category baseline and a general
+listing/homepage to its unfiltered route, including place, advanced filters, sort and pagination.
+
+Optional WhatsApp, Calendly and LinkedIn destinations come from `SMV_WHATSAPP_URL`,
+`SMV_CALENDLY_URL` and `SMV_LINKEDIN_URL`. Only HTTPS URLs on the corresponding provider host
+are rendered. Contact/footer reuse the same configuration; the homepage hero uses restrained,
+accessible WhatsApp and LinkedIn icon links.
 
 SMV-118B extends that presentation system into Vacancy detail, publishing and Blog surfaces.
 Vacancy descriptions now sit in an off-white editorial panel with a restrained brand border,

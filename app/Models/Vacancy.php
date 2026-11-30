@@ -313,6 +313,18 @@ class Vacancy extends Model implements HasMedia
             ->where(fn (Builder $query) => $query->whereNull('rate_min')->orWhereNull('rate_max')->orWhereColumn('rate_min', '<=', 'rate_max'));
     }
 
+    /** @param Builder<Vacancy> $query */
+    public function scopeWithComparableHourlyWage(Builder $query): Builder
+    {
+        return $query
+            ->where('salary_currency', 'EUR')
+            ->where('salary_period', CompensationPeriod::Hour->value)
+            ->where(fn (Builder $query) => $query->where('salary_min', '>', 0)->orWhere('salary_max', '>', 0))
+            ->where(fn (Builder $query) => $query->whereNull('salary_min')->orWhere('salary_min', '>', 0))
+            ->where(fn (Builder $query) => $query->whereNull('salary_max')->orWhere('salary_max', '>', 0))
+            ->where(fn (Builder $query) => $query->whereNull('salary_min')->orWhereNull('salary_max')->orWhereColumn('salary_min', '<=', 'salary_max'));
+    }
+
     public function hasComparableMonthlySalary(): bool
     {
         return $this->salary_currency === 'EUR'
@@ -328,6 +340,13 @@ class Vacancy extends Model implements HasMedia
             && $this->validPositiveRange($this->rate_min, $this->rate_max);
     }
 
+    public function hasComparableHourlyWage(): bool
+    {
+        return $this->salary_currency === 'EUR'
+            && $this->salary_period === CompensationPeriod::Hour
+            && $this->validPositiveRange($this->salary_min, $this->salary_max);
+    }
+
     public function vacancy_url(): string
     {
         return '/vacatures/'.$this->slug;
@@ -341,19 +360,23 @@ class Vacancy extends Model implements HasMedia
     public function compensationLabel(): ?string
     {
         if ($this->salary_min !== null || $this->salary_max !== null) {
-            $period = $this->salary_period === CompensationPeriod::Month
-                ? match ($this->salary_basis) {
+            $period = match ($this->salary_period) {
+                CompensationPeriod::Month => match ($this->salary_basis) {
                     SalaryBasis::GrossFullTimeEquivalent => ' bruto per maand (o.b.v. fulltime)',
                     SalaryBasis::GrossOfferedHours => ' bruto per maand (voor aangeboden uren)',
                     default => ' per maand',
-                }
-            : $this->periodSuffix($this->salary_period);
+                },
+                CompensationPeriod::Hour => ' bruto per uur',
+                default => $this->periodSuffix($this->salary_period),
+            };
 
-            return $this->formattedRange('Salaris', $this->salary_min, $this->salary_max, $this->salary_currency).$period;
+            return $this->formattedRange('Salarisindicatie', $this->salary_min, $this->salary_max, $this->salary_currency).$period;
         }
 
         if ($this->rate_min !== null || $this->rate_max !== null) {
-            return $this->formattedRange('Tarief', $this->rate_min, $this->rate_max, $this->rate_currency).$this->periodSuffix($this->rate_period);
+            $label = $this->rate_period === CompensationPeriod::Hour ? 'Uurtarief' : 'Tariefindicatie';
+
+            return $this->formattedRange($label, $this->rate_min, $this->rate_max, $this->rate_currency).$this->periodSuffix($this->rate_period);
         }
 
         return null;
@@ -362,22 +385,39 @@ class Vacancy extends Model implements HasMedia
     public function compensationSummary(): ?string
     {
         if ($this->salary_min !== null || $this->salary_max !== null) {
-            $period = $this->salary_period === CompensationPeriod::Month
-                ? match ($this->salary_basis) {
+            $period = match ($this->salary_period) {
+                CompensationPeriod::Month => match ($this->salary_basis) {
                     SalaryBasis::GrossFullTimeEquivalent, SalaryBasis::GrossOfferedHours => ' bruto per maand',
                     default => ' per maand',
-                }
-            : $this->periodSuffix($this->salary_period);
+                },
+                CompensationPeriod::Hour => ' bruto per uur',
+                default => $this->periodSuffix($this->salary_period),
+            };
 
-            return $this->formattedCompactRange($this->salary_min, $this->salary_max, $this->salary_currency).$period;
+            return 'Salaris: '.$this->formattedCompactRange($this->salary_min, $this->salary_max, $this->salary_currency).$period;
         }
 
         if ($this->rate_min !== null || $this->rate_max !== null) {
-            return $this->formattedCompactRange($this->rate_min, $this->rate_max, $this->rate_currency)
+            $label = $this->rate_period === CompensationPeriod::Hour ? 'Uurtarief' : 'Tarief';
+
+            return $label.': '.$this->formattedCompactRange($this->rate_min, $this->rate_max, $this->rate_currency)
                 .$this->periodSuffix($this->rate_period);
         }
 
         return null;
+    }
+
+    public function applicationDeadlineLabel(): ?string
+    {
+        if ($this->deadline_at === null) {
+            return null;
+        }
+
+        if ($this->deadline_at->format('H:i:s') === '23:59:59') {
+            return 'Solliciteren kan tot en met '.$this->deadline_at->translatedFormat('j F Y');
+        }
+
+        return 'Solliciteren kan tot '.$this->deadline_at->translatedFormat('j F Y').' om '.$this->deadline_at->format('H:i');
     }
 
     public function actualWorkplaceLabel(): ?string

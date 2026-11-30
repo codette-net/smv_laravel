@@ -530,6 +530,30 @@ test('hourly rate filtering supports one-sided ranges without salary conversion'
         ->assertDontSee('Maandsalaris is geen tarief');
 });
 
+test('hourly wage filtering does not include freelance hourly rates', function () {
+    $company = publicListingCompany();
+    publicListingVacancy($company, [
+        'title' => 'Passend bruto uurloon',
+        'salary_min' => 18,
+        'salary_max' => 24,
+        'salary_currency' => 'EUR',
+        'salary_period' => CompensationPeriod::Hour,
+    ]);
+    publicListingVacancy($company, [
+        'title' => 'Losstaand ZZP-tarief',
+        'rate_min' => 18,
+        'rate_max' => 24,
+        'rate_currency' => 'EUR',
+        'rate_period' => CompensationPeriod::Hour,
+    ]);
+
+    $this->get(route('vacancies.index', ['vergoeding' => 'uurloon', 'bedrag_van' => 20]))
+        ->assertOk()
+        ->assertSee('Passend bruto uurloon')
+        ->assertDontSee('Losstaand ZZP-tarief')
+        ->assertSee('Vergoeding: vanaf € 20 bruto per uur');
+});
+
 test('invalid compensation filters show Dutch feedback and are not partially applied', function (array $parameters, string $message) {
     $company = publicListingCompany();
     publicListingVacancy($company, ['title' => 'Blijft zichtbaar bij ongeldige invoer']);
@@ -539,7 +563,7 @@ test('invalid compensation filters show Dutch feedback and are not partially app
         ->assertSee($message)
         ->assertSee('Blijft zichtbaar bij ongeldige invoer');
 })->with([
-    'missing mode' => [['bedrag_van' => '3000'], 'Kies of je op bruto maandsalaris (FTE) of uurtarief wilt filteren.'],
+    'missing mode' => [['bedrag_van' => '3000'], 'Kies of je op bruto maandsalaris, bruto uurloon of ZZP-uurtarief wilt filteren.'],
     'negative amount' => [['vergoeding' => 'maand', 'bedrag_van' => '-1'], 'Het minimumbedrag moet een positief heel bedrag zijn.'],
     'non numeric amount' => [['vergoeding' => 'maand', 'bedrag_tot' => 'veel'], 'Het maximumbedrag moet een positief heel bedrag zijn.'],
     'array amount' => [['vergoeding' => 'maand', 'bedrag_van' => ['3000']], 'Het minimumbedrag moet een positief heel bedrag zijn.'],

@@ -535,6 +535,9 @@ final class AcceptanceDemoSeeder extends Seeder
             'description' => 'Een stabiele fictieve vacature voor de interne sollicitatieflow en kandidaatgeschiedenis.',
             'source' => VacancySource::Manual,
         ], $categories['internal'], ['acceptance', 'internal']);
+        $vacancies['internal']->categories()->syncWithoutDetaching($this->categories([
+            CategoryType::sector->value => 'it',
+        ]));
 
         $vacancies['external'] = $this->upsertVacancy('manual-external', [
             'company_id' => $companies['complete']->id,

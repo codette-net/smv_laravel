@@ -99,6 +99,17 @@ query, and submits with Enter. A delayed first response followed by a newer quer
 abort/sequence protection prevents stale results from winning. Keep a manual Chrome/Windows
 check on shared staging because the original observation came from that environment.
 
+SMV-121 extends the prepared public regression: a combined place/sector/sort/page URL is
+cleared without a document reload, enhanced values and query parameters are emptied, and
+browser back/forward restores both states. Existing homepage focus/scroll checks remain the
+regression boundary. Category archive and configured contact/hero-link checks use the guarded
+acceptance dataset and environment configuration during the manual local run; Playwright is
+prepared but is not executed automatically.
+The final SMV-121 correction also prepares employer checks for all three compensation choices,
+their live wording and a stored edit roundtrip. The public suite checks the unchanged directory
+heading/alignment, full-grid-width in-place promotional banner, provider-configured hero/contact/
+footer destinations and the existing typed archive/reset/history behavior.
+
 ### Vacancy listing polish regression (SMV-118A)
 
 `tests/Browser/public.spec.mjs` also checks the shared homepage/directory listing contract at

@@ -62,7 +62,10 @@
                                 <x-ui.rich-textarea name="description" label="Vacaturebeschrijving" :value="$descriptionValue" rows="14" required />
                             </div>
                             <x-ui.input name="location" label="Locatie" :value="$vacancy?->location" required />
-                            <x-ui.input name="deadline_at" label="Sollicitatiedeadline (optioneel)" type="date" :value="$vacancy?->deadline_at?->format('Y-m-d')" />
+                            <div>
+                                <x-ui.input name="deadline_at" label="Solliciteren kan tot en met (optioneel)" type="date" :value="$vacancy?->deadline_at?->format('Y-m-d')" />
+                                <p class="mt-1 text-xs leading-5 text-slate-500">Kandidaten kunnen de hele gekozen datum solliciteren. Daarna sluit de vacature automatisch.</p>
+                            </div>
                         </div>
                     </fieldset>
 
@@ -89,20 +92,65 @@
                         </div>
                     </fieldset>
 
-                    <fieldset>
-                        <legend class="text-lg font-semibold text-slate-900">Salarisindicatie</legend>
-                        <p class="mt-2 text-sm leading-6 text-slate-600">Optioneel bruto maandsalaris in euro's. Geef aan of dit een fulltime-equivalent of het salaris voor de aangeboden uren is.</p>
+                    @php
+                        $compensationType = (string) $fieldValue('compensation_type', $compensationInput['type']);
+                        $compensationMinimum = $fieldValue('compensation_min', $compensationInput['minimum']);
+                        $compensationMaximum = $fieldValue('compensation_max', $compensationInput['maximum']);
+                        $compensationSalaryBasis = (string) $fieldValue('compensation_salary_basis', $compensationInput['salary_basis']);
+                    @endphp
+                    <fieldset
+                        x-data="{
+                            type: @js($compensationType),
+                            minimum: @js((string) ($compensationMinimum ?? '')),
+                            maximum: @js((string) ($compensationMaximum ?? '')),
+                            format(value) { return value === '' ? null : new Intl.NumberFormat('nl-NL').format(Number(value)); },
+                            preview() {
+                                const min = this.format(this.minimum);
+                                const max = this.format(this.maximum);
+                                if (!this.type || (!min && !max)) return 'Geen vergoeding opgegeven';
+                                const amount = min && max ? `€ ${min} – € ${max}` : (min ? `Vanaf € ${min}` : `Tot € ${max}`);
+                                return amount + ({
+                                    gross_monthly_salary: ' bruto per maand',
+                                    gross_hourly_wage: ' bruto per uur',
+                                    freelance_hourly_rate: ' per uur (ZZP)'
+                                }[this.type] ?? '');
+                            }
+                        }"
+                    >
+                        <legend class="text-lg font-semibold text-slate-900">Vergoeding</legend>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Kies eerst het type vergoeding. Bedragen zijn optioneel en worden niet naar een andere periode omgerekend.</p>
+                        @if ($compensationInput['preserve_legacy'])
+                            <input name="preserve_legacy_compensation" type="hidden" value="1">
+                            <p class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">De bestaande vergoeding gebruikt historische of afwijkende gegevens. Deze blijven bij opslaan behouden, tenzij u hieronder bewust een nieuw type kiest.</p>
+                        @endif
                         <div class="mt-5 grid gap-5 sm:grid-cols-2">
-                            <x-ui.input name="salary_min" label="Vanaf" type="number" min="1" step="1" :value="$vacancy?->salary_min" />
-                            <x-ui.input name="salary_max" label="Tot" type="number" min="1" step="1" :value="$vacancy?->salary_max" />
                             <div class="sm:col-span-2">
                                 <x-ui.select-dropdown
-                                    name="salary_basis"
-                                    label="Salarisbasis"
-                                    :options="collect(\App\Enums\SalaryBasis::cases())->mapWithKeys(fn ($basis) => [$basis->value => $basis->getLabel()])"
-                                    :value="$fieldValue('salary_basis', $vacancy?->salary_basis?->value)"
-                                    placeholder="Onbekend of niet opgegeven"
+                                    name="compensation_type"
+                                    label="Type vergoeding"
+                                    :options="collect(\App\Enums\VacancyCompensationType::cases())->mapWithKeys(fn ($type) => [$type->value => $type->getLabel()])"
+                                    :value="$compensationType"
+                                    placeholder="Geen vergoeding tonen"
+                                    x-model="type"
                                 />
+                            </div>
+                            <x-ui.input name="compensation_min" label="Minimum (€)" type="number" min="1" step="1" :value="$compensationMinimum" x-model="minimum" />
+                            <x-ui.input name="compensation_max" label="Maximum (€)" type="number" min="1" step="1" :value="$compensationMaximum" x-model="maximum" />
+                            <div class="sm:col-span-2" x-show="type === 'gross_monthly_salary'" x-cloak>
+                                <x-ui.select-dropdown
+                                    name="compensation_salary_basis"
+                                    label="Het maandbedrag geldt voor"
+                                    :options="[
+                                        \App\Enums\SalaryBasis::GrossFullTimeEquivalent->value => \App\Enums\SalaryBasis::GrossFullTimeEquivalent->getLabel(),
+                                        \App\Enums\SalaryBasis::GrossOfferedHours->value => \App\Enums\SalaryBasis::GrossOfferedHours->getLabel(),
+                                    ]"
+                                    :value="$compensationSalaryBasis"
+                                    placeholder="Kies de salarisbasis"
+                                />
+                            </div>
+                            <div class="sm:col-span-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3" aria-live="polite" aria-atomic="true">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Voorbeeld</p>
+                                <p class="mt-1 font-semibold text-slate-900" x-text="preview()"></p>
                             </div>
                         </div>
                     </fieldset>

@@ -5,6 +5,7 @@
 @section('canonical', route('contact'))
 
 @section('content')
+    @php($contactLinks = app(\App\Support\PublicContactLinks::class)->all())
     <div class="flex">
         <div class="w-full md:w-3/5">
             <div class="flex min-h-screen flex-col justify-center">
@@ -31,6 +32,21 @@
                                 <dd class="mt-1 text-slate-600">Op werkdagen proberen we binnen 24 uur te reageren.</dd>
                             </div>
                         </dl>
+
+                        @if ($contactLinks['whatsapp'] || $contactLinks['calendly'])
+                            <section class="mt-8 rounded-xl border border-blue-200 bg-blue-50 p-6" aria-labelledby="direct-contact">
+                                <h2 class="text-lg font-semibold text-slate-900" id="direct-contact">Liever direct contact?</h2>
+                                <p class="mt-2 text-sm leading-6 text-slate-600">Stuur een bericht of kies zelf een geschikt moment voor een gesprek.</p>
+                                <div class="mt-4 flex flex-wrap gap-3">
+                                    @if ($contactLinks['whatsapp'])
+                                        <a class="btn bg-green-700 text-white hover:bg-green-800" href="{{ $contactLinks['whatsapp'] }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="sr-only"> (opent in een nieuw venster)</span></a>
+                                    @endif
+                                    @if ($contactLinks['calendly'])
+                                        <a class="btn border border-blue-300 bg-white text-blue-700 hover:bg-blue-100" href="{{ $contactLinks['calendly'] }}" target="_blank" rel="noopener noreferrer">Plan een gesprek<span class="sr-only"> (opent in een nieuw venster)</span></a>
+                                    @endif
+                                </div>
+                            </section>
+                        @endif
 
                         @if (session('contact_error'))
                             <div class="mt-8 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">

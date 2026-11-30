@@ -26,6 +26,12 @@ async function openVacancyPlacementEditor(page) {
     await expect(company).toContainText('Noorderlicht Sales Studio');
 }
 
+async function chooseSharedSelect(page, label, option) {
+    const trigger = page.getByRole('button', { name: new RegExp(label) });
+    await trigger.click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+}
+
 test('unauthenticated account and save actions return to public login', async ({ page }) => {
     await page.goto('/account');
     await expect(page).toHaveURL(/\/inloggen/);
@@ -216,6 +222,22 @@ test('employer can inspect commerce states and create a safe local draft', async
     await editor.fill('Veilige fictieve browseromschrijving voor de lokale acceptatiesuite.');
     await page.locator('input#location').fill('Utrecht');
 
+    await chooseSharedSelect(page, 'Type vergoeding', 'Bruto uurloon');
+    await page.getByLabel('Minimum (€)').fill('18');
+    await page.getByLabel('Maximum (€)').fill('24');
+    await expect(page.getByText('€ 18 – € 24 bruto per uur')).toBeVisible();
+
+    await chooseSharedSelect(page, 'Type vergoeding', 'Freelance / ZZP-uurtarief');
+    await page.getByLabel('Minimum (€)').fill('65');
+    await page.getByLabel('Maximum (€)').fill('95');
+    await expect(page.getByText('€ 65 – € 95 per uur (ZZP)')).toBeVisible();
+
+    await chooseSharedSelect(page, 'Type vergoeding', 'Bruto maandsalaris');
+    await page.getByLabel('Minimum (€)').fill('2800');
+    await page.getByLabel('Maximum (€)').fill('3500');
+    await chooseSharedSelect(page, 'Het maandbedrag geldt voor', 'Bruto fulltime-equivalent (FTE)');
+    await expect(page.getByText('€ 2.800 – € 3.500 bruto per maand')).toBeVisible();
+
     const mode = page.getByLabel('Sollicitatiemethode');
     await mode.selectOption('email');
     await expect(page.getByLabel('Sollicitatie-e-mailadres')).toBeVisible();
@@ -227,6 +249,12 @@ test('employer can inspect commerce states and create a safe local draft', async
     await page.getByRole('button', { name: /Opslaan en voorbeeld/ }).click();
     await expect(page).toHaveURL(/\/vacature-plaatsen\/vacature\/browser-smoke-conceptvacature\/voorbeeld$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Browser smoke conceptvacature');
+    await expect(page.getByText(/€2\.800.*€3\.500 bruto per maand/)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Gegevens bewerken' }).click();
+    await expect(page.getByRole('button', { name: /Type vergoeding.*Bruto maandsalaris/ })).toBeVisible();
+    await expect(page.getByLabel('Minimum (€)')).toHaveValue('2800');
+    await expect(page.getByLabel('Maximum (€)')).toHaveValue('3500');
 
     await page.goto('/account/plaatsingsrechten');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/plaatsingsrechten/i);

@@ -15,6 +15,8 @@ redirect implementation and launch verification remain release work.
 - homepage: `/`
 - vacancy listing: `/vacatures`
 - vacancy detail: `/vacatures/{vacancy-slug}`
+- vacancy sector archive: `/vacatures/sector/{sector-slug}`
+- vacancy function-area archive: `/vacatures/functiegebied/{functiegebied-slug}`
 - company listing: `/bedrijven`
 - company detail: `/bedrijven/{company-slug}`
 - blog index: `/blog`
@@ -38,11 +40,12 @@ boundary; structured JSON-LD keeps its separate JSON encoding. Non-production
 environments always output `noindex, nofollow`.
 
 Clean listing pages and unfiltered pagination pages are indexable and self-canonical.
-For the Vacancy, Company and Blog listings and Blog category/tag archives, page 1 uses
+For the Vacancy, Company and Blog listings, Vacancy sector/function-area archives and Blog category/tag archives, page 1 uses
 the clean route and page 2+ uses only `?page=N`; unrelated query parameters are not
 copied into canonicals.
-Vacancy search, filter and sort combinations remain usable but output `noindex, follow`
-and canonicalize to `/vacatures`; no programmatic taxonomy landing pages are implied.
+Vacancy search, filter and sort combinations remain usable but output `noindex, follow`.
+General filters canonicalize to `/vacatures`; archive filters canonicalize to their typed
+sector/function-area route. A valid empty taxonomy archive is `noindex, follow`.
 Shared Dutch GET state includes keyword, place, typed taxonomy filters and the explicit
 `vergoeding=maand|uur`, `bedrag_van` and `bedrag_tot` compensation parameters. Homepage
 search submissions remain on `/`.
@@ -56,6 +59,8 @@ they have at least one publicly visible Blog post. `/over-ons`, `/tarieven`, `/c
 and `/adverteren` are included because they are public, indexable content pages; the
 absence of an operational Contact submission flow does not make the Contact information
 page itself non-indexable. The entity queries are chunked.
+Sector/function-area archives are included only when the category has an eligible public
+Vacancy at sitemap generation time. Type-scoped routes prevent cross-type slug resolution.
 `/robots.txt` advertises the sitemap and excludes the Filament `/dashboard` path in
 production, while non-production environments block crawling entirely.
 

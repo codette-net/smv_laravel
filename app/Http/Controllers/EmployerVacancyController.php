@@ -8,7 +8,6 @@ use App\Actions\Placements\AllocatePlacementCredit;
 use App\Enums\AdvertisingPackage;
 use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
-use App\Enums\CompensationPeriod;
 use App\Enums\ContactPurpose;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
@@ -18,11 +17,13 @@ use App\Models\Category;
 use App\Models\PlacementCredit;
 use App\Models\Vacancy;
 use App\Support\Commerce\PackageCatalogue;
+use App\Support\Vacancies\VacancyCompensationInput;
 use App\Support\Vacancies\VacancyDescription;
 use App\Support\VacancyPlacementSession;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -104,6 +105,7 @@ class EmployerVacancyController extends Controller
             'taxonomyOptions' => $this->taxonomyOptions(),
             'selectedTaxonomy' => [],
             'descriptionValue' => null,
+            'compensationInput' => app(VacancyCompensationInput::class)->forVacancy(null),
         ]);
     }
 
@@ -150,6 +152,7 @@ class EmployerVacancyController extends Controller
             'taxonomyOptions' => $this->taxonomyOptions(),
             'selectedTaxonomy' => $this->selectedTaxonomy($vacancy),
             'descriptionValue' => $this->editableDescription($vacancy->description),
+            'compensationInput' => app(VacancyCompensationInput::class)->forVacancy($vacancy),
         ]);
     }
 
@@ -245,7 +248,7 @@ class EmployerVacancyController extends Controller
     {
         $data = $request->validated();
         $mode = ApplicationMode::from($data['application_mode']);
-        $hasSalary = ($data['salary_min'] ?? null) !== null || ($data['salary_max'] ?? null) !== null;
+        $vacancy = $request->route('vacancy');
 
         return [
             'company_id' => $data['company_id'],
@@ -255,12 +258,12 @@ class EmployerVacancyController extends Controller
             'application_mode' => $mode,
             'application_email' => $mode === ApplicationMode::Email ? ($data['application_email'] ?? null) : null,
             'application_url' => $mode === ApplicationMode::External ? ($data['application_url'] ?? null) : null,
-            'salary_min' => $data['salary_min'] ?? null,
-            'salary_max' => $data['salary_max'] ?? null,
-            'salary_currency' => $hasSalary ? 'EUR' : null,
-            'salary_period' => $hasSalary ? CompensationPeriod::Month : null,
-            'salary_basis' => $hasSalary ? ($data['salary_basis'] ?? null) : null,
-            'deadline_at' => $data['deadline_at'] ?? null,
+            ...app(VacancyCompensationInput::class)->attributes($data, $vacancy instanceof Vacancy ? $vacancy : null),
+            // This form collects a date rather than an exact timestamp, so the
+            // selected date is inclusive. Filament/import timestamps stay exact.
+            'deadline_at' => filled($data['deadline_at'] ?? null)
+                ? Carbon::parse($data['deadline_at'], config('app.timezone'))->endOfDay()
+                : null,
             ...$protected,
         ];
     }

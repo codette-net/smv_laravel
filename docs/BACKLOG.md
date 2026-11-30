@@ -80,6 +80,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-116 Company placement credits and entitlements | **P0 — DONE** | Eligible paid OrderItems grant individually tracked Company credits exactly once from immutable quantity/duration/priority/benefit snapshots. Company-scoped allocation, publication-time activation, expiry, SQL ranking, audit history, recovery command, employer overview, staff inspection and deterministic acceptance fixtures are implemented without bypassing review. |
 | SMV-117 Order cancellation, refunds and internal audit | **DONE** | Authorized unpaid cancellation and provider-authoritative complete refunds now use durable audited operations, idempotent reconciliation and fail-closed placement-credit review safeguards. |
 | SMV-119 Commerce acceptance UX and role-aware account | **DONE** | Actual Company ownership makes `/account` employer-first while candidate activity remains accessible in the same account. Placement lifecycle counts/blockers, consistent Order/payment badges, Dutch EUR formatting, customer refund/review wording and discoverable staff actions are covered without changing payment, publication or ranking behavior. |
+| SMV-121 Pre-release public UX and discovery fixes | **IN REVIEW** | Inclusive employer deadline dates, three type-safe employer compensation choices, allowlisted configurable contact/social links, complete async filter reset and tested sector/function-area detail archives are implemented. The directory header matches `main`; the ranked full-width banner remains in place without result reordering. Playwright and shared staging visual/configuration acceptance remain manual. |
 | SMV-118 Promotional Vacancy banner and UI/UX polish | **P2 — IN PROGRESS (manual acceptance)** | SMV-118A through SMV-118E are implemented. Keep the parent open until the prepared browser checks and final manual release acceptance are reconciled; the completed banner remains independent from ranking, featured state and automatic Superior fulfilment. |
 | SMV-052 Employer vacancy-posting flow | **OBSOLETE** | Superseded by the more explicit SMV-078 staged advertising and quick-registration flow; do not implement both. |
 | SMV-078 Employer vacancy advertising flow & quick registration | **DONE (stabilized account foundation)** | Guests choose a placement before auth; public login/registration, owned Company onboarding/profile editing, protected Vacancy drafts, preview, pending moderation hand-off and owned Vacancy history exist without payment/publication entitlement. |
@@ -865,10 +866,13 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-085 — Public sector and function-area overview/archives
 
-- **Classification/status:** MVP — NOT STARTED.
+- **Classification/status:** MVP — PARTIALLY DONE. SMV-121 delivered typed detail archives,
+  descendant-aware public results, composable filters, pagination, cards, empty state, canonical/
+  robots behavior, sitemap inclusion and badge links. A combined category overview, curated
+  stored descriptions, breadcrumbs and Company-sector presentation remain in this ticket.
 - **Goal/evidence:** turn existing filter-only taxonomies into crawlable discovery pages.
-  Blog archives provide proven typed binding/canonical patterns; no Vacancy taxonomy routes
-  currently exist.
+  Blog archives provided the typed binding/canonical pattern; SMV-121 now supplies the scoped
+  Vacancy detail routes, while overview and curated context remain deferred here.
 - **In scope:** `/vacatures/categorieen`, typed sector/function-area detail routes before the
   Vacancy catch-all, descriptions, public distinct counts/results, hierarchy semantics,
   existing filters, pagination, breadcrumbs and relevant explicitly-sector-linked Companies.
@@ -887,7 +891,8 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-086 — Clickable Vacancy and Company taxonomy labels
 
-- **Classification/status:** MVP — NOT STARTED.
+- **Classification/status:** MVP — PARTIALLY DONE. SMV-121 linked sector/function-area labels
+  on Vacancy cards and details; Company-sector labels still depend on SMV-084.
 - **Goal/evidence:** link current unlinked Vacancy badges and new explicit Company sector
   labels to SMV-085 archives. Blog chips are already correctly linked and type-scoped.
 - **In scope:** deliberate sector/function-area labels on Vacancy cards/detail; sector labels

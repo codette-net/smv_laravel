@@ -18,9 +18,37 @@ use Throwable;
 
 class VacancyController extends Controller
 {
+    public function category(
+        Request $request,
+        string $category,
+        VacancyFilterOptions $filterOptions,
+        VacancySearch $vacancySearch,
+    ): View {
+        $filter = (string) $request->route('taxonomy');
+        $type = match ($filter) {
+            'sector' => CategoryType::sector,
+            'functiegebied' => CategoryType::function_area,
+            default => abort(404),
+        };
+        $archiveCategory = Category::query()
+            ->where('type', $type->value)
+            ->where('slug', $category)
+            ->firstOrFail();
+
+        $request->attributes->set('archiveCategory', $archiveCategory);
+
+        return $this->index($request, $filterOptions, $vacancySearch);
+    }
+
     public function index(Request $request, VacancyFilterOptions $filterOptions, VacancySearch $vacancySearch): View
     {
+        /** @var Category|null $archiveCategory */
+        $archiveCategory = $request->attributes->get('archiveCategory');
+        $archiveFilter = $archiveCategory?->type === CategoryType::sector ? 'sector' : 'functiegebied';
         $filters = $vacancySearch->filters($request, $filterOptions);
+        if ($archiveCategory !== null) {
+            $filters[$archiveFilter] = $archiveCategory->slug;
+        }
         $sort = $vacancySearch->sort($request);
         $sortOptions = VacancyFilterOptions::SORTS;
         $vacancies = $vacancySearch->query(
@@ -30,7 +58,11 @@ class VacancyController extends Controller
         );
         $secondaryFilterCount = $vacancySearch->secondaryFilterCount($filters);
 
-        $hasFilters = collect($filters)->contains(fn (string $value): bool => filled($value)) || $sort !== 'nieuwste';
+        $userFilters = collect($filters)->when(
+            $archiveCategory !== null,
+            fn (Collection $filters): Collection => $filters->except($archiveFilter),
+        );
+        $hasFilters = $userFilters->contains(fn (string $value): bool => filled($value)) || $sort !== 'nieuwste';
         $page = max(1, $request->integer('page', 1));
         $vacancies = $vacancies->paginate(12)->withQueryString();
         $activeFilters = $this->activeFilters($filters, $sort);
@@ -52,10 +84,15 @@ class VacancyController extends Controller
             'hasAdditionalFilters' => $secondaryFilterCount > 0 || $sort !== 'nieuwste' || $request->boolean('meer_filters'),
             'secondaryFilterCount' => $secondaryFilterCount,
             'filterErrors' => $vacancySearch->validationErrors($filters),
-            'seoCanonical' => $hasFilters || $page === 1
-                ? route('vacancies.index')
-                : route('vacancies.index', ['page' => $page]),
-            'seoRobots' => $hasFilters ? 'noindex, follow' : 'index, follow',
+            'archiveCategory' => $archiveCategory,
+            'filterAction' => $archiveCategory?->publicVacancyUrl() ?? route('vacancies.index'),
+            'filterBaseline' => $archiveCategory === null ? [] : [$archiveFilter => $archiveCategory->slug],
+            'seoCanonical' => $archiveCategory !== null
+                ? ($hasFilters || $page === 1 ? $archiveCategory->publicVacancyUrl() : $archiveCategory->publicVacancyUrl().'?page='.$page)
+                : ($hasFilters || $page === 1 ? route('vacancies.index') : route('vacancies.index', ['page' => $page])),
+            'seoRobots' => $hasFilters || ($archiveCategory !== null && $vacancies->total() === 0)
+                ? 'noindex, follow'
+                : 'index, follow',
         ]);
     }
 
@@ -183,7 +220,8 @@ class VacancyController extends Controller
         };
 
         $mode = match ($filters['vergoeding']) {
-            'uur' => ' per uur',
+            'uur', 'uurtarief' => ' per uur (ZZP)',
+            'uurloon' => ' bruto per uur',
             'maand' => ' bruto per maand (FTE)',
             default => ' (kies een geldig type)',
         };

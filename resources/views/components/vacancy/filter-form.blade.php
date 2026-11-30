@@ -2,6 +2,7 @@
     'filters', 'sort', 'sortOptions', 'locations', 'taxonomyOptions', 'companies',
     'action' => null, 'autoSubmit' => true, 'hasFilters' => false,
     'hasAdditionalFilters' => false, 'secondaryFilterCount' => 0, 'filterErrors' => [],
+    'baselineFilters' => [],
     'formId' => 'vacancy-filter-form',
 ])
 
@@ -11,7 +12,7 @@
 @endphp
 
 <form action="{{ $formAction }}" class="grid grid-cols-1 gap-5" id="{{ $formId }}" method="GET"
-      x-data="vacancyLiveSearch({ filtersOpen: @js($hasAdditionalFilters) })"
+      x-data="vacancyLiveSearch({ filtersOpen: @js($hasAdditionalFilters), baselineFilters: @js($baselineFilters) })"
       x-on:pageshow.window="loading = false" x-on:submit.prevent="submitSearch()">
     <div class="grid grid-cols-1 gap-4" data-primary-vacancy-filters>
         <div>
@@ -102,12 +103,12 @@
                             name="vergoeding"
                             label="Type vergoeding"
                             placeholder="Kies salaris of tarief"
-                            :options="['maand' => 'Bruto maandsalaris (EUR, FTE)', 'uur' => 'Uurtarief (EUR)']"
+                            :options="['maand' => 'Bruto maandsalaris (EUR, FTE)', 'uurloon' => 'Bruto uurloon (EUR)', 'uurtarief' => 'ZZP-uurtarief (EUR)']"
                             :value="$filters['vergoeding']"
                             :error="$filterErrors['vergoeding'] ?? null"
                             x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
                         />
-                        <p class="mt-1 text-xs text-gray-500" id="vergoeding-uitleg">Maandsalaris en uurtarief worden
+                        <p class="mt-1 text-xs text-gray-500" id="vergoeding-uitleg">Maandsalaris, uurloon en ZZP-uurtarief worden
                             nooit naar elkaar omgerekend.</p>
                     </div>
                     @foreach (['bedrag_van' => 'Vanaf', 'bedrag_tot' => 'Tot en met'] as $field => $label)

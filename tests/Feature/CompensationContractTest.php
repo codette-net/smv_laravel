@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\CategoryType;
 use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancyStatus;
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Vacancy;
 use App\Support\Seo\StructuredData;
@@ -91,6 +93,26 @@ test('only explicit valid EUR hourly rates are comparable', function () {
     $incomparable->each(fn (Vacancy $vacancy) => expect($vacancy->fresh()->hasComparableHourlyRate())->toBeFalse());
 });
 
+test('gross hourly wages remain distinct from freelance hourly rates and are independently filterable', function () {
+    $wage = compensationVacancy([
+        'salary_min' => 18,
+        'salary_max' => 24,
+        'salary_currency' => 'EUR',
+        'salary_period' => CompensationPeriod::Hour,
+    ]);
+    $rate = compensationVacancy([
+        'rate_min' => 65,
+        'rate_max' => 95,
+        'rate_currency' => 'EUR',
+        'rate_period' => CompensationPeriod::Hour,
+    ]);
+
+    expect(Vacancy::withComparableHourlyWage()->pluck('id')->all())->toBe([$wage->id])
+        ->and(Vacancy::withComparableHourlyRate()->pluck('id')->all())->toBe([$rate->id])
+        ->and($wage->compensationLabel())->toContain('bruto per uur')
+        ->and($rate->compensationLabel())->toContain('Uurtarief')->not->toContain('bruto');
+});
+
 test('existing compensation remains intact with unknown basis', function () {
     $vacancy = compensationVacancy([
         'salary_min' => 3200,
@@ -123,11 +145,37 @@ test('vacancy cards use compact unambiguous compensation summaries', function ()
     $hourlyFrom = compensationVacancy(['rate_min' => 45, 'rate_max' => null, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Hour]);
     $hourlyUntil = compensationVacancy(['rate_min' => null, 'rate_max' => 85, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Hour]);
 
-    expect($fte->compensationSummary())->toBe('€ 3.500 tot € 4.500 bruto per maand')
-        ->and($unknown->compensationSummary())->toBe('€ 3.500 tot € 4.500 per maand')
-        ->and($hourlyFrom->compensationSummary())->toBe('Vanaf € 45 per uur')
-        ->and($hourlyUntil->compensationSummary())->toBe('Tot € 85 per uur')
+    expect($fte->compensationSummary())->toBe('Salaris: € 3.500 tot € 4.500 bruto per maand')
+        ->and($unknown->compensationSummary())->toBe('Salaris: € 3.500 tot € 4.500 per maand')
+        ->and($hourlyFrom->compensationSummary())->toBe('Uurtarief: Vanaf € 45 per uur')
+        ->and($hourlyUntil->compensationSummary())->toBe('Uurtarief: Tot € 85 per uur')
         ->and($fte->compensationSummary())->not->toContain('–');
+});
+
+test('public compensation wording preserves one-sided non-EUR and ambiguous source context', function () {
+    $minimum = compensationVacancy(['salary_min' => 3200, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month]);
+    $maximum = compensationVacancy(['salary_max' => 5200, 'salary_currency' => 'USD', 'salary_period' => CompensationPeriod::Year]);
+    $daily = compensationVacancy(['rate_min' => 650, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Day]);
+    $none = compensationVacancy();
+
+    expect($minimum->compensationLabel())->toBe('Salarisindicatie vanaf €3.200 per maand')
+        ->and($maximum->compensationLabel())->toBe('Salarisindicatie tot USD 5.200 per jaar')
+        ->and($daily->compensationLabel())->toBe('Tariefindicatie vanaf €650 per dag')
+        ->and($none->compensationLabel())->toBeNull();
+});
+
+test('compensation wording stays truthful for employment and freelance vacancies', function () {
+    $employment = Category::factory()->create(['name' => 'Loondienst', 'type' => CategoryType::employment_type]);
+    $freelance = Category::factory()->create(['name' => 'Freelance', 'type' => CategoryType::employment_type]);
+    $salary = compensationVacancy(['salary_min' => 4000, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent]);
+    $rate = compensationVacancy(['rate_min' => 95, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Hour]);
+    $salary->categories()->attach($employment);
+    $rate->categories()->attach($freelance);
+
+    expect($salary->compensationLabel())->toContain('Salarisindicatie', 'bruto per maand')
+        ->and($rate->compensationLabel())->toContain('Uurtarief', 'per uur')
+        ->and($salary->categories()->whereKey($employment)->exists())->toBeTrue()
+        ->and($rate->categories()->whereKey($freelance)->exists())->toBeTrue();
 });
 
 test('JobPosting omits invalid legacy salary and preserves valid basis-neutral output', function () {

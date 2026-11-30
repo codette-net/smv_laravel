@@ -57,6 +57,30 @@ class SeoController extends Controller
                 }
             });
 
+        $vacancyCategoryIds = Category::query()
+            ->whereIn('type', [CategoryType::sector->value, CategoryType::function_area->value])
+            ->whereHas('vacancies', fn ($query) => $query->publiclyVisible()->whereHas('company', fn ($query) => $query->publiclyVisible()))
+            ->pluck('id');
+        $categoryFrontier = $vacancyCategoryIds;
+        while ($categoryFrontier->isNotEmpty()) {
+            $categoryFrontier = Category::query()
+                ->whereIn('id', Category::query()->whereIn('id', $categoryFrontier)->whereNotNull('parent_id')->pluck('parent_id'))
+                ->whereNotIn('id', $vacancyCategoryIds)
+                ->pluck('id');
+            $vacancyCategoryIds = $vacancyCategoryIds->merge($categoryFrontier)->unique();
+        }
+
+        Category::query()
+            ->whereIn('id', $vacancyCategoryIds)
+            ->whereIn('type', [CategoryType::sector->value, CategoryType::function_area->value])
+            ->select(['id', 'slug', 'type', 'updated_at'])
+            ->chunkById(500, function ($categories) use ($sitemap): void {
+                foreach ($categories as $category) {
+                    $sitemap->add(Url::create($category->publicVacancyUrl())
+                        ->setLastModificationDate($category->updated_at));
+                }
+            });
+
         Category::query()
             ->where('type', CategoryType::blog_category->value)
             ->whereHas('blogPosts', fn ($query) => $query->publiclyVisible())

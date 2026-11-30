@@ -145,8 +145,8 @@ class VacancyForm
                             ->label('Verloopt op')
                             ->helperText('Na dit moment is de vacature niet meer publiek actief.'),
                         DateTimePicker::make('deadline_at')
-                            ->label('Solliciteren vóór')
-                            ->helperText('Na dit moment kunnen kandidaten niet meer solliciteren en is de vacature volgens de huidige MVP-regel niet meer publiek zichtbaar.')
+                            ->label('Solliciteren mogelijk tot')
+                            ->helperText('Dit is een exact datum- en tijdstip in de applicatietijdzone (UTC). Vanaf dit moment kunnen kandidaten niet meer solliciteren en is de vacature niet meer publiek zichtbaar.')
                             ->default(fn () => now()->addMonths(2)),
                     ]),
                 Section::make('Promotiebanner')
