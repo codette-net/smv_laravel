@@ -9,6 +9,8 @@ enum CommercialNotificationType: string
     case VacancySubmissionConfirmation = 'vacancy_submission_confirmation';
     case VacancyPublicationConfirmation = 'vacancy_publication_confirmation';
     case RefundConfirmation = 'refund_confirmation';
+    case ApplicationReceivedConfirmation = 'application_received_confirmation';
+    case EmployerNewApplication = 'employer_new_application';
 
     public function label(): string
     {
@@ -18,6 +20,8 @@ enum CommercialNotificationType: string
             self::VacancySubmissionConfirmation => 'Bevestiging vacature-indiening',
             self::VacancyPublicationConfirmation => 'Publicatiebevestiging vacature',
             self::RefundConfirmation => 'Terugbetalingsbevestiging',
+            self::ApplicationReceivedConfirmation => 'Ontvangstbevestiging sollicitatie',
+            self::EmployerNewApplication => 'Nieuwe sollicitatie voor werkgever',
         };
     }
 }

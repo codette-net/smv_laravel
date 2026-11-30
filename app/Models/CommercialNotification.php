@@ -16,6 +16,7 @@ class CommercialNotification extends Model
         'payment_id',
         'vacancy_id',
         'order_operation_id',
+        'application_id',
         'type',
         'logical_key',
         'recipient_email',
@@ -60,5 +61,10 @@ class CommercialNotification extends Model
     public function orderOperation(): BelongsTo
     {
         return $this->belongsTo(OrderOperation::class);
+    }
+
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(Application::class)->withTrashed();
     }
 }

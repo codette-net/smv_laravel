@@ -24,6 +24,9 @@ class NewApplicationNotification extends Notification
             ->subject('Nieuwe sollicitatie voor '.$this->application->vacancy->title)
             ->greeting('Nieuwe sollicitatie ontvangen')
             ->line($this->application->candidate_name.' heeft gesolliciteerd op '.$this->application->vacancy->title.'.')
-            ->line('E-mailadres: '.$this->application->candidate_email);
+            ->line('E-mailadres: '.$this->application->candidate_email)
+            ->when(filled($this->application->motivation), fn (MailMessage $message) => $message->line('Motivatie: '.$this->application->motivation))
+            ->line('Gebruik de contactgegevens hierboven uitsluitend voor de behandeling van deze sollicitatie.')
+            ->salutation("Met vriendelijke groet,  \nSales en Marketing Vacatures");
     }
 }

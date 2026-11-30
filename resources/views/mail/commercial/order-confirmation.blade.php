@@ -2,7 +2,7 @@
     $payload = $commercialNotification->payload;
     $orderUrl = route('account.orders.show', $commercialNotification->order_id);
 @endphp
-<x-mail.commercial-layout title="Uw bestelling" preheader="Uw bestelling {{ $payload['order_reference'] }} is ontvangen.">
+<x-mail.transactional-layout title="Uw bestelling" preheader="Uw bestelling {{ $payload['order_reference'] }} is ontvangen.">
     <h1 style="margin:0 0 16px;font-size:26px">Uw bestelling is ontvangen</h1>
     <p>Beste {{ $payload['purchaser_name'] ?? 'klant' }},</p>
     <p>We hebben bestelling <strong>{{ $payload['order_reference'] }}</strong> ontvangen. De bestelling wacht nog op betaling en is dus nog niet betaald.</p>
@@ -29,4 +29,4 @@
 
     <p style="margin:28px 0"><a href="{{ $orderUrl }}" style="background:#1d4ed8;border-radius:8px;color:#ffffff;display:inline-block;font-weight:700;padding:12px 18px;text-decoration:none">Bekijk uw bestelling</a></p>
     <p style="color:#475569;font-size:14px">Werkt de knop niet? Open dan: <a href="{{ $orderUrl }}">{{ $orderUrl }}</a></p>
-</x-mail.commercial-layout>
+</x-mail.transactional-layout>

@@ -1,19 +1,19 @@
 <?php
 
 use App\Enums\ApplicationMode;
+use App\Enums\CommercialNotificationType;
 use App\Enums\CompanyStatus;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Filament\Resources\Applications\ApplicationResource;
 use App\Models\Application;
+use App\Models\CommercialNotification;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Vacancy;
-use App\Notifications\NewApplicationNotification;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
@@ -73,7 +73,6 @@ test('internal application form is public only for current internally configured
 
 test('a valid internal application is stored privately and redirects to confirmation', function () {
     Storage::fake('local');
-    Notification::fake();
     $vacancy = applicableVacancy();
 
     $response = $this->post(route('applications.store', $vacancy), [
@@ -93,7 +92,8 @@ test('a valid internal application is stored privately and redirects to confirma
         ->and($application->candidate_name)->toBe('Sanne Sollicitant')
         ->and($application->cv_path)->not->toBeNull();
     Storage::disk('local')->assertExists($application->cv_path);
-    Notification::assertSentOnDemand(NewApplicationNotification::class);
+    expect(CommercialNotification::query()->where('type', CommercialNotificationType::ApplicationReceivedConfirmation->value)->count())->toBe(1)
+        ->and(CommercialNotification::query()->where('type', CommercialNotificationType::EmployerNewApplication->value)->count())->toBe(1);
 
     $this->get(route('applications.success', $vacancy))->assertOk()->assertSee('Bedankt voor je sollicitatie');
 });

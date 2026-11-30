@@ -3,7 +3,7 @@
     $orderUrl = route('account.orders.show', $commercialNotification->order_id);
     $placementsUrl = route('account.placements');
 @endphp
-<x-mail.commercial-layout title="Betaling ontvangen" preheader="Uw betaling voor {{ $payload['order_reference'] }} is bevestigd.">
+<x-mail.transactional-layout title="Betaling ontvangen" preheader="Uw betaling voor {{ $payload['order_reference'] }} is bevestigd.">
     <h1 style="margin:0 0 16px;font-size:26px">Uw betaling is ontvangen</h1>
     <p>Beste {{ $payload['purchaser_name'] ?? 'klant' }},</p>
     <p>We hebben de betaling voor bestelling <strong>{{ $payload['order_reference'] }}</strong> bevestigd.</p>
@@ -38,4 +38,4 @@
         <a href="{{ $placementsUrl }}" style="color:#1d4ed8;display:inline-block;font-weight:700;padding:12px 18px">Bekijk plaatsingsrechten</a>
     </p>
     <p style="color:#475569;font-size:14px">Dit is een betalingsbevestiging en geen btw-factuur.</p>
-</x-mail.commercial-layout>
+</x-mail.transactional-layout>

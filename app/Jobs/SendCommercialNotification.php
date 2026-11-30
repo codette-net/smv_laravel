@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Enums\CommercialNotificationStatus;
 use App\Enums\CommercialNotificationType;
+use App\Mail\ApplicationReceivedConfirmationMail;
+use App\Mail\EmployerNewApplicationMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\PaymentConfirmationMail;
 use App\Mail\RefundConfirmationMail;
@@ -90,6 +92,8 @@ class SendCommercialNotification implements ShouldBeUnique, ShouldQueue
                 CommercialNotificationType::VacancySubmissionConfirmation => new VacancySubmissionConfirmationMail($notification),
                 CommercialNotificationType::VacancyPublicationConfirmation => new VacancyPublicationConfirmationMail($notification),
                 CommercialNotificationType::RefundConfirmation => new RefundConfirmationMail($notification),
+                CommercialNotificationType::ApplicationReceivedConfirmation => new ApplicationReceivedConfirmationMail($notification),
+                CommercialNotificationType::EmployerNewApplication => new EmployerNewApplicationMail($notification),
             };
 
             Mail::to($notification->recipient_email)->send($mailable);
