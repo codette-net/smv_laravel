@@ -240,6 +240,38 @@ test('employer can inspect commerce states and create a safe local draft', async
     await expect(page.getByText(/Concept/).first()).toBeVisible();
 });
 
+test('employer submission remains in moderation and published Vacancy has a public destination', async ({ page }) => {
+    await openVacancyPlacementEditor(page);
+    await page.getByLabel('Functietitel').fill('Browser lifecycle notificatievacature');
+    await page.locator('[data-rich-text-editor]').fill('Fictieve vacaturetekst voor de gecontroleerde indienings- en publicatieflow.');
+    await page.locator('input#location').fill('Utrecht');
+    await page.getByLabel('Sollicitatiemethode').selectOption('internal');
+    await page.getByRole('button', { name: /Opslaan en voorbeeld/ }).click();
+
+    await expect(page).toHaveURL(/\/vacature-plaatsen\/vacature\/browser-lifecycle-notificatievacature\/voorbeeld$/);
+    const credit = page.getByLabel('Beschikbaar plaatsingsrecht');
+    if (await credit.count()) {
+        await credit.selectOption({ index: 1 });
+    }
+    await page.getByRole('button', { name: /Indienen voor controle/ }).click();
+
+    if (await page.getByRole('heading', { name: 'Uw vacature is veilig ingediend' }).count()) {
+        await expect(page.getByText('staat nu in afwachting')).toBeVisible();
+    } else {
+        await expect(page).toHaveURL(/\/account\/bestellingen\//);
+        await expect(page.getByText(/gekoppelde vacature blijft in beoordeling/i)).toBeVisible();
+    }
+
+    await page.goto('/account/vacatures');
+    const submitted = page.getByText('Browser lifecycle notificatievacature').first();
+    await expect(submitted).toBeVisible();
+    await expect(submitted.locator('xpath=ancestor::article[1]')).toContainText('In afwachting');
+
+    await page.goto('/vacatures/acceptance-vacancy-placement-superior-active');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Actieve betaalde Superior-plaatsing');
+    await expect(page).toHaveURL(/\/vacatures\/acceptance-vacancy-placement-superior-active$/);
+});
+
 test('the shared dropdown has an expanded border, keyboard selection and Escape restoration', async ({ page }) => {
     await page.goto('/contact');
 

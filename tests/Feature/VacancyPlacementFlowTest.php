@@ -3,12 +3,14 @@
 use App\Enums\AdvertisingPackage;
 use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
+use App\Enums\CommercialNotificationType;
 use App\Enums\CompanyStatus;
 use App\Enums\OrderStatus;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Models\Category;
+use App\Models\CommercialNotification;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Payment;
@@ -291,7 +293,8 @@ test('submission creates one immutable pending Order without payment publication
         ->and($order->total_cents)->toBe(48_158)
         ->and($order->orderItems->sole()->product_code)->toBe('superior')
         ->and($order->orderItems->sole()->vacancy_id)->toBe($vacancy->id)
-        ->and(Payment::count())->toBe(0);
+        ->and(Payment::count())->toBe(0)
+        ->and(CommercialNotification::query()->where('type', CommercialNotificationType::VacancySubmissionConfirmation->value)->count())->toBe(1);
 
     $this->get(route('account.orders.show', $order))
         ->assertOk()

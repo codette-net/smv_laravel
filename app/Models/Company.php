@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Actions\Placements\ActivatePlacementCredit;
 use App\Enums\CategoryType;
 use App\Enums\CompanyStatus;
+use App\Enums\VacancySource;
 use App\Support\Companies\CompanyDescription;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,6 +41,10 @@ class Company extends Model implements HasMedia
                 $company->vacancies()
                     ->whereHas('placementCredits', fn (Builder $query) => $query->whereNull('activated_at')->whereNull('reversed_at'))
                     ->each(fn (Vacancy $vacancy) => app(ActivatePlacementCredit::class)->execute($vacancy));
+
+                $company->vacancies()
+                    ->where('source', VacancySource::Manual->value)
+                    ->each(fn (Vacancy $vacancy) => app(RecordCommercialNotification::class)->vacancyPublished($vacancy));
             }
         });
     }

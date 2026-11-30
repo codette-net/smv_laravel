@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Actions\Placements\ActivatePlacementCredit;
 use App\Enums\AdvertisingPackage;
 use App\Enums\ApplicationMode;
@@ -65,6 +66,11 @@ class Vacancy extends Model implements HasMedia
         });
 
         static::saved(function (Vacancy $vacancy): void {
+            if (! $vacancy->wasChanged('id')
+                && $vacancy->wasChanged(['status', 'published_at', 'deadline_at', 'expires_at', 'is_filled'])) {
+                app(RecordCommercialNotification::class)->vacancyPublished($vacancy);
+            }
+
             if ($vacancy->status === VacancyStatus::Active) {
                 app(ActivatePlacementCredit::class)->execute($vacancy);
             }

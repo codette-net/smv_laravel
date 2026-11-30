@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Enums\OrderOperationStatus;
 use App\Enums\OrderOperationType;
 use App\Enums\OrderStatus;
@@ -13,7 +14,10 @@ use InvalidArgumentException;
 
 class ReconcileRefund
 {
-    public function __construct(private readonly ApplyRefundToPlacementCredits $applyCredits) {}
+    public function __construct(
+        private readonly ApplyRefundToPlacementCredits $applyCredits,
+        private readonly RecordCommercialNotification $recordNotification,
+    ) {}
 
     public function execute(OrderOperation $operation, PaymentOperationResult $result): OrderOperation
     {
@@ -74,6 +78,8 @@ class ReconcileRefund
                     'placement_review_required' => $requiresReview,
                 ],
             ]);
+
+            $this->recordNotification->refundConfirmed($locked->fresh());
 
             return $locked->fresh();
         });

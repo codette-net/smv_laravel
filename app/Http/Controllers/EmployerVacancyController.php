@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Actions\Orders\CreateOrReuseVacancyOrder;
 use App\Actions\Placements\AllocatePlacementCredit;
 use App\Enums\AdvertisingPackage;
@@ -188,6 +189,7 @@ class EmployerVacancyController extends Controller
         VacancyPlacementSession $placement,
         CreateOrReuseVacancyOrder $createOrder,
         AllocatePlacementCredit $allocateCredit,
+        RecordCommercialNotification $recordNotification,
     ): RedirectResponse {
         $this->authorizeOwnedDraft($vacancy);
 
@@ -195,13 +197,14 @@ class EmployerVacancyController extends Controller
             $credit = PlacementCredit::query()->findOrFail($request->integer('placement_credit_id'));
 
             try {
-                DB::transaction(function () use ($request, $vacancy, $credit, $allocateCredit): void {
+                DB::transaction(function () use ($request, $vacancy, $credit, $allocateCredit, $recordNotification): void {
                     $allocateCredit->execute($request->user(), $credit, $vacancy);
                     $vacancy->update([
                         'status' => VacancyStatus::Pending,
                         'published_at' => null,
                         'is_featured' => false,
                     ]);
+                    $recordNotification->vacancySubmitted($vacancy->fresh());
                 });
             } catch (\InvalidArgumentException $exception) {
                 return back()->withErrors(['placement_credit_id' => $exception->getMessage()]);
@@ -212,13 +215,14 @@ class EmployerVacancyController extends Controller
             return to_route('vacancy-placement.success', $vacancy);
         }
 
-        $order = DB::transaction(function () use ($vacancy, $createOrder) {
+        $order = DB::transaction(function () use ($vacancy, $createOrder, $recordNotification) {
             $order = $createOrder->execute(auth()->user(), $vacancy);
             $vacancy->update([
                 'status' => VacancyStatus::Pending,
                 'published_at' => null,
                 'is_featured' => false,
             ]);
+            $recordNotification->vacancySubmitted($vacancy->fresh());
 
             return $order;
         });

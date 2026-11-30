@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\CategoryType;
+use App\Enums\CommercialNotificationType;
 use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancySource;
@@ -9,6 +10,7 @@ use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
 use App\Filament\Resources\Vacancies\Pages\EditVacancy;
 use App\Filament\Resources\Vacancies\VacancyResource;
 use App\Models\Category;
+use App\Models\CommercialNotification;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -82,7 +84,8 @@ test('an administrator can create a manual vacancy with lifecycle fields and cat
         ->and($vacancy->description)->not->toContain('onclick', '<script', 'secret()')
         ->and($vacancy->deadline_at?->equalTo(now()->addMonths(2)))->toBeTrue()
         ->and($vacancy->categories->contains($category))->toBeTrue()
-        ->and($vacancy->categories->contains($qualification))->toBeTrue();
+        ->and($vacancy->categories->contains($qualification))->toBeTrue()
+        ->and(CommercialNotification::query()->where('type', CommercialNotificationType::VacancyPublicationConfirmation->value)->count())->toBe(1);
 });
 
 test('editing a vacancy does not overwrite its existing deadline', function () {

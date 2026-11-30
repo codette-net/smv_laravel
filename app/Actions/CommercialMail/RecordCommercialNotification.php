@@ -6,10 +6,14 @@ use App\Enums\CommercialNotificationStatus;
 use App\Enums\CommercialNotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PlacementCreditStatus;
+use App\Enums\VacancySource;
+use App\Enums\VacancyStatus;
 use App\Jobs\SendCommercialNotification;
 use App\Models\CommercialNotification;
 use App\Models\Order;
+use App\Models\OrderOperation;
 use App\Models\Payment;
+use App\Models\Vacancy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -33,31 +37,157 @@ class RecordCommercialNotification
         );
     }
 
+    public function vacancySubmitted(Vacancy $vacancy): ?CommercialNotification
+    {
+        $vacancy->loadMissing(['company.user']);
+
+        if ($vacancy->source !== VacancySource::Manual
+            || $vacancy->status !== VacancyStatus::Pending
+            || $vacancy->company?->user === null) {
+            return null;
+        }
+
+        return $this->persist(
+            logicalKey: "vacancy:{$vacancy->id}:submitted",
+            type: CommercialNotificationType::VacancySubmissionConfirmation,
+            recipient: (string) $vacancy->company->user->email,
+            payload: [
+                'purchaser_name' => $vacancy->company->user->name,
+                'vacancy_title' => $vacancy->title,
+                'company_name' => $vacancy->company->name,
+                'submitted_at' => ($vacancy->updated_at ?? now())->toIso8601String(),
+                'vacancy_status' => $vacancy->status->value,
+                'vacancy_status_label' => $vacancy->status->getLabel(),
+                'account_vacancies_url' => route('account.vacancies'),
+            ],
+            vacancy: $vacancy,
+        );
+    }
+
+    public function vacancyPublished(Vacancy $vacancy): ?CommercialNotification
+    {
+        $vacancy->loadMissing(['company.user']);
+
+        if ($vacancy->source !== VacancySource::Manual || $vacancy->company?->user === null) {
+            return null;
+        }
+
+        $isPublic = Vacancy::query()
+            ->publiclyVisible()
+            ->whereKey($vacancy->id)
+            ->whereHas('company', fn ($query) => $query->publiclyVisible())
+            ->exists();
+
+        if (! $isPublic) {
+            return null;
+        }
+
+        return $this->persist(
+            logicalKey: "vacancy:{$vacancy->id}:published",
+            type: CommercialNotificationType::VacancyPublicationConfirmation,
+            recipient: (string) $vacancy->company->user->email,
+            payload: [
+                'purchaser_name' => $vacancy->company->user->name,
+                'vacancy_title' => $vacancy->title,
+                'company_name' => $vacancy->company->name,
+                'published_at' => $vacancy->published_at?->toIso8601String(),
+                'vacancy_status' => $vacancy->status->value,
+                'vacancy_status_label' => $vacancy->status->getLabel(),
+                'public_vacancy_url' => route('vacancies.show', $vacancy),
+                'account_vacancies_url' => route('account.vacancies'),
+            ],
+            vacancy: $vacancy,
+        );
+    }
+
+    public function refundConfirmed(OrderOperation $operation): ?CommercialNotification
+    {
+        $operation->load(['order.user', 'order.placementCredits', 'payment']);
+        $order = $operation->order;
+        $payment = $operation->payment;
+
+        if (! $operation->providerSucceeded()
+            || $order === null
+            || $payment === null
+            || $operation->amount_cents !== $order->total_cents) {
+            return null;
+        }
+
+        $credits = $order->placementCredits;
+
+        return $this->persist(
+            logicalKey: "order-operation:{$operation->id}:refund-confirmed",
+            type: CommercialNotificationType::RefundConfirmation,
+            recipient: (string) $order->user->email,
+            payload: [
+                'purchaser_name' => $order->user->name,
+                'order_reference' => $order->order_number,
+                'refund_kind' => 'full',
+                'refund_amount_cents' => $operation->amount_cents,
+                'currency' => $operation->currency,
+                'payment_reference' => $payment->provider_payment_id,
+                'refund_reference' => $operation->provider_reference,
+                'confirmed_at' => ($operation->completed_at ?? now())->toIso8601String(),
+                'placement_rights' => [
+                    'reversed' => $credits->filter(fn ($credit): bool => $credit->status() === PlacementCreditStatus::Reversed)->count(),
+                    'requires_review' => $credits->filter(fn ($credit): bool => $credit->status() === PlacementCreditStatus::RequiresReview)->count(),
+                ],
+                'order_url' => route('account.orders.show', $order),
+            ],
+            order: $order,
+            payment: $payment,
+            orderOperation: $operation,
+        );
+    }
+
     private function record(
         Order $order,
         CommercialNotificationType $type,
         ?Payment $payment = null,
     ): CommercialNotification {
         $order->loadMissing(['user', 'orderItems.vacancy', 'placementCredits']);
-        $recipient = (string) $order->user->email;
-        $validRecipient = filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false;
 
+        return $this->persist(
+            logicalKey: "order:{$order->id}:{$type->value}",
+            type: $type,
+            recipient: (string) $order->user->email,
+            payload: $this->snapshot($order, $payment),
+            order: $order,
+            payment: $payment,
+        );
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function persist(
+        string $logicalKey,
+        CommercialNotificationType $type,
+        string $recipient,
+        array $payload,
+        ?Order $order = null,
+        ?Payment $payment = null,
+        ?Vacancy $vacancy = null,
+        ?OrderOperation $orderOperation = null,
+    ): CommercialNotification {
+        $validRecipient = filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false;
         $notification = CommercialNotification::query()->firstOrCreate([
-            'logical_key' => "order:{$order->id}:{$type->value}",
+            'logical_key' => $logicalKey,
         ], [
-            'order_id' => $order->id,
+            'order_id' => $order?->id,
             'payment_id' => $payment?->id,
+            'vacancy_id' => $vacancy?->id,
+            'order_operation_id' => $orderOperation?->id,
             'type' => $type,
             'recipient_email' => $recipient,
             'status' => $validRecipient
                 ? CommercialNotificationStatus::Pending
                 : CommercialNotificationStatus::PermanentlyFailed,
-            'payload' => $this->snapshot($order, $payment),
+            'payload' => $payload,
             'failure_category' => $validRecipient ? null : 'invalid_recipient',
             'failure_message' => $validRecipient ? null : 'Het vastgelegde klantadres is ongeldig.',
         ]);
 
-        if ($notification->status !== CommercialNotificationStatus::PermanentlyFailed) {
+        if ($notification->wasRecentlyCreated
+            && $notification->status !== CommercialNotificationStatus::PermanentlyFailed) {
             DB::afterCommit(function () use ($notification): void {
                 try {
                     SendCommercialNotification::dispatch($notification->id)
