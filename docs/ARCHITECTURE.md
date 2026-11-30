@@ -561,6 +561,22 @@ Public authentication uses the `nl` application locale and repository-owned `lan
 authentication, password, validation and framework JSON strings. The configured default and
 fallback are both Dutch; deployed environment values must not override these with English.
 
+## Commercial transactional mail
+
+Commercial mail deliberately uses a durable outbox rather than synchronous SMTP. `CreateOrder`
+records the accepted pending-Order event and `ConfirmPayment` records authoritative payment
+success after idempotent placement-credit grant. Both intents participate in the existing
+business transaction; a unique Order/event identity absorbs retries and duplicate Stripe
+webhooks. Queue dispatch is requested after commit and the scheduled dispatcher repairs any
+intent left pending if that dispatch was unavailable.
+
+`SendCommercialNotification` claims one row under a short database lock, releases the lock,
+then calls the mail transport on the dedicated `commercial-mail` queue. Attempts, safe failure
+categories and final state remain operationally inspectable without storing SMTP secrets.
+Business locks never cover SMTP. A process crash or SMTP timeout after remote acceptance but
+before the local `sent` update can still cause a repeated message; the system guarantees durable,
+deduplicated intent and safe retry, not impossible database/SMTP exactly-once delivery.
+
 ## Production-like acceptance data
 
 SMV-109 is a disposable, repeatable acceptance dataset rather than another factory layer. It

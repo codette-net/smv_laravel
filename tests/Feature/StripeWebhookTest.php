@@ -3,8 +3,10 @@
 use App\Actions\Orders\CreateOrder;
 use App\Actions\Payments\StartPayment;
 use App\Enums\AdvertisingPackage;
+use App\Enums\CommercialNotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Models\CommercialNotification;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Payment;
@@ -116,6 +118,7 @@ test('a verified paid Checkout event confirms the Payment and Order exactly once
         ->and($payment->fresh()->paid_at)->not->toBeNull()
         ->and($order->fresh()->status)->toBe(OrderStatus::Paid)
         ->and(PaymentWebhookEvent::count())->toBe(1)
+        ->and(CommercialNotification::query()->where('type', CommercialNotificationType::PaymentConfirmation->value)->count())->toBe(1)
         ->and(PlacementCredit::query()->where('order_id', $order->id)->count())->toBe(1);
 });
 
@@ -243,3 +246,18 @@ test('webhook rejects amount currency metadata and livemode mismatches', functio
     'metadata' => [['metadata' => ['smv_payment_id' => '999', 'smv_order_reference' => 'wrong']]],
     'livemode' => [['livemode' => true]],
 ]);
+
+test('a correctly signed Checkout event from another environment is rejected without a local Payment', function (): void {
+    [, $payment] = stripeWebhookAttempt();
+    $payload = stripeWebhookPayload('evt_other_environment', 'checkout.session.completed', $payment, [
+        'id' => 'cs_test_created_in_another_environment',
+    ]);
+
+    sendStripeWebhook($this, $payload, stripeWebhookSignature($payload, 'whsec_smv_test'))
+        ->assertStatus(422)
+        ->assertContent('Webhook could not be reconciled.');
+
+    expect($payment->fresh()->status)->toBe(PaymentStatus::Pending)
+        ->and(PaymentWebhookEvent::count())->toBe(0)
+        ->and(CommercialNotification::query()->where('type', CommercialNotificationType::PaymentConfirmation->value)->count())->toBe(0);
+});

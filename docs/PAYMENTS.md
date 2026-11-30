@@ -185,6 +185,74 @@ unpaid cancellation, successful/pending/failed full refund, duplicate event deli
 after an indeterminate response, unused-credit reversal and active-placement review. Compare
 Order, Payment, operation and credit history before enabling live mode.
 
+## Order and payment confirmations
+
+Accepted `pending`/`pending_payment` Orders create one logical Order-confirmation intent from
+their immutable OrderItem and tax snapshots. Draft Orders do not. `ConfirmPayment` creates one
+logical payment-confirmation intent only after the Payment and Order are authoritative `paid`
+and placement credits have been granted. Repeated gateway callbacks, delayed Stripe events and
+reconciliation reuse the same `(Order, notification type)` record. Pending, failed, cancelled or
+expired attempts never produce a paid confirmation.
+
+The Dutch messages show Order reference, package/Vacancy snapshot, quantity, net/VAT/total,
+payment state and private account links. Payment confirmation explains available, assigned and
+active rights and explicitly does not promise publication or immediate Superior activation. It
+is a payment confirmation, not a VAT invoice.
+
+Optional operations copies use `SMV_OPERATIONS_BCC_ENABLED=true` and a valid
+`SMV_OPERATIONS_EMAIL`. Missing/invalid configuration disables only the BCC; the customer path
+continues. The same commercial message is BCC'd, so no second payment event exists. Verification,
+password reset, Applications and security mail never use this setting.
+
+### Stripe test-environment isolation
+
+A test-mode Stripe account can send the same event ID to more than one independently configured
+destination. Stripe CLI forwarding and a Dashboard webhook are separate deliveries with separate
+signing secrets; receiving a locally created Checkout event at both URLs does not make its local
+Order or Payment exist on staging. SMV therefore reconciles a Checkout Session only when the
+receiving database contains its `provider_reference` and the amount, currency, mode,
+`client_reference_id` and SMV metadata all match. A correctly signed cross-environment event is
+deliberately rejected with HTTP 422 and does not create or update financial records.
+
+Use one originating application per acceptance attempt:
+
+1. For local testing, start Checkout from the local application and use `stripe listen
+   --forward-to http://smv_laravel.test/stripe/webhook`. Configure the local application with the
+   CLI listener's `whsec_...` secret, never the Dashboard endpoint secret.
+2. For staging testing, start Checkout from the staging application so the staging database owns
+   the Order, Payment and Checkout Session. Let the Stripe Dashboard test-mode destination deliver
+   to `https://vacatures.marketing/stripe/webhook` using that destination's own signing secret.
+3. Prefer separate Stripe test accounts for local and staging. When a shared test account is
+   unavoidable, unrelated destinations may receive and safely reject each other's events; inspect
+   the receiving application log by event ID before treating a 422 as a code regression.
+4. Never copy a local Payment row, fabricate matching metadata or weaken reconciliation to make a
+   cross-environment event pass. Retry the acceptance flow from the intended environment instead.
+
+The public webhook response remains generic. The application log records only safe event/session
+identifiers and a reconciliation category; it must not include customer data, secrets or raw
+Stripe payloads.
+
+### Controlled staging SMTP acceptance
+
+1. Back up the staging database, deploy the reviewed migration/code and confirm HTTPS
+   `APP_URL`, database queue, sender identity and test-mode Stripe webhook configuration.
+2. Keep operations BCC disabled first. Purchase one placement with an authorized employer test
+   address, run the scheduler/`commercial-mail` worker, and verify one pending-Order message and
+   one post-webhook payment message in both HTML and plain text.
+3. Check reference, snapshotted package/Vacancy, net/VAT/total, payment wording, account links,
+   placement-right counts and the explicit non-invoice/publication caveats. Redeliver the same
+   Stripe event and confirm no second logical outbox row or customer message is created.
+4. Enable a controlled operations address, clear/rebuild config cache, repeat with a new Order
+   and verify exactly one BCC of each commercial message. Disable BCC again and verify customer
+   delivery continues. Never use a real customer or acceptance-fixture `.test` address.
+5. Temporarily use an invalid staging SMTP credential, confirm the financial transition and
+   credits remain successful while the outbox becomes retryable, restore SMTP and process the
+   retry. Inspect `commercial-mail:status --failed` and `queue:failed`; do not expose credentials
+   or raw provider payloads in evidence.
+
+Confirm SPF, DKIM and DMARC alignment and retain message IDs/timestamps as release evidence. A
+transport timeout can leave receipt uncertain; do not claim strict exactly-once SMTP delivery.
+
 ## Deliberate boundary
 
 An eligible paid Order grants placement credits but never publishes, features or approves a

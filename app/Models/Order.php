@@ -69,6 +69,11 @@ class Order extends Model
         return $this->hasMany(OrderOperation::class);
     }
 
+    public function commercialNotifications(): HasMany
+    {
+        return $this->hasMany(CommercialNotification::class);
+    }
+
     public function vacancies(): BelongsToMany
     {
         return $this->belongsToMany(Vacancy::class, 'order_items');

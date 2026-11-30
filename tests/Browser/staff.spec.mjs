@@ -118,6 +118,8 @@ test('admin can inspect cancellable and paid Order actions', async ({ page }) =>
     const paid = page.getByRole('row').filter({ hasText: 'SMV-ACCEPTANCE-PAID' });
     await paid.getByRole('link', { name: 'Bekijken / acties' }).click();
     await expect(page.getByRole('button', { name: 'Volledig terugbetalen' })).toBeVisible();
+    await expect(page.getByText('Transactionele e-mail')).toBeVisible();
+    await expect(page.getByText(/Betalingsbevestiging · Verzonden/)).toBeVisible();
 });
 
 test('staff dashboard presents operational attention', async ({ page }) => {

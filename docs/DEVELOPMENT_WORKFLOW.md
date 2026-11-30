@@ -160,3 +160,28 @@ and password reset, inspect sender/subject/absolute HTTPS link and expiry, verif
 confirm resend/reset throttling and ensure no token appears in application logs. Exercise an
 intentional invalid SMTP configuration on staging to confirm the account remains usable, then
 restore and re-cache the reviewed configuration.
+
+## Commercial mail queue on Hostinger
+
+Set `QUEUE_CONNECTION=database`, a reviewed HTTPS `APP_URL`, SMTP variables and the
+`COMMERCIAL_MAIL_*` values documented in `.env.example`. Operations BCC is disabled by default;
+enable it only with both `SMV_OPERATIONS_BCC_ENABLED=true` and a validated
+`SMV_OPERATIONS_EMAIL`. After deployment run migrations and keep the existing once-per-minute
+Laravel scheduler cron (`php artisan schedule:run`) active. The scheduler uses overlap locks to
+enqueue pending intents and run a bounded, stop-when-empty worker on `commercial-mail`; it does
+not rely on a permanent shared-hosting daemon.
+
+Manual inspection and recovery commands:
+
+```text
+php artisan commercial-mail:status
+php artisan commercial-mail:status --failed
+php artisan commercial-mail:dispatch-pending --limit=100
+php artisan queue:failed
+php artisan queue:retry <failed-job-id>
+php artisan queue:work --queue=commercial-mail --stop-when-empty --max-time=50 --timeout=30 --tries=3
+```
+
+Do not use `queue:flush` as ordinary recovery. First inspect the outbox and failed job; the
+outbox remains the logical delivery ledger even if a queue row is lost. SMTP failure does not
+change successful payment or credit state.

@@ -155,6 +155,22 @@ dropdown, overflow, and the reduced-motion-aware `Terug naar boven` control. It 
 existing homepage live-search checks and does not execute automatically. Review desktop and
 mobile screenshots after running `npm run test:browser -- tests/Browser/public.spec.mjs` locally.
 
+### Commercial transactional mail (SMV-120B)
+
+The guarded acceptance dataset creates simulated `sent` outbox rows only for `.test` accounts;
+it never queues or sends fixture mail. `tests/Browser/staff.spec.mjs` prepares a staff assertion
+that a paid Order exposes its **Betalingsbevestiging · Verzonden** audit state. Customer Order,
+paid state and placement-right visibility remain covered by the existing account scenarios.
+Browser tests do not prove SMTP receipt. Run locally, without real SMTP, using:
+
+```text
+npm run test:browser -- tests/Browser/staff.spec.mjs
+npm run test:browser -- tests/Browser/accounts.spec.mjs
+```
+
+Actual receipt, HTML/plain-text rendering, absolute HTTPS links, sender alignment and optional
+operations BCC require a separate controlled staging procedure.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

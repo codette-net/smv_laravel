@@ -2,6 +2,7 @@
 
 namespace App\Actions\Payments;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Actions\Placements\GrantPaidOrderPlacementCredits;
 use App\Enums\OrderOperationStatus;
 use App\Enums\OrderOperationType;
@@ -13,7 +14,10 @@ use InvalidArgumentException;
 
 class ConfirmPayment
 {
-    public function __construct(private readonly GrantPaidOrderPlacementCredits $grantCredits) {}
+    public function __construct(
+        private readonly GrantPaidOrderPlacementCredits $grantCredits,
+        private readonly RecordCommercialNotification $recordNotification,
+    ) {}
 
     public function execute(Payment $payment, bool $providerAuthoritative = false): Payment
     {
@@ -51,6 +55,7 @@ class ConfirmPayment
                 }
 
                 $this->grantCredits->execute($order);
+                $this->recordNotification->paymentConfirmed($lockedPayment);
 
                 return $lockedPayment->fresh();
             }
@@ -64,6 +69,7 @@ class ConfirmPayment
                     ]);
 
                     $this->grantCredits->execute($order);
+                    $this->recordNotification->paymentConfirmed($lockedPayment);
 
                     return $lockedPayment->fresh();
                 }
@@ -92,6 +98,7 @@ class ConfirmPayment
             ]);
             $order->update(['status' => OrderStatus::Paid]);
             $this->grantCredits->execute($order);
+            $this->recordNotification->paymentConfirmed($lockedPayment);
 
             return $lockedPayment->fresh();
         });
