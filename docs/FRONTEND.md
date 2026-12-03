@@ -662,6 +662,11 @@ function area and exact shared typed sector before featured/date/ID ordering. Bo
 compact card, existing public scopes and saved state; no unrelated Vacancy fills an empty slot.
 Temporary boost expiry is not implemented.
 
+SMV-088 reuses that compact card on Blog detail under **Gerelateerde vacatures**. Eligible
+manual editorial links remain first in their established publication-date/ID order, followed
+by exact explicitly selected function-area and sector matches. Automatic groups are featured
+first and then date/ID ordered. The section is hidden when no relevant public result exists.
+
 SMV-116 adds only the compact account placement-credit overview and credit selector to the
 existing employer flow. Staff inspect the same immutable grants and their event history through
 the read-only Filament **Plaatsingsrechten** resource and Order/Company infolists. There are no

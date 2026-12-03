@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BlogPostStatus;
+use App\Enums\CategoryType;
 use Database\Factories\BlogPostFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -88,6 +89,16 @@ class BlogPost extends Model implements HasMedia
     public function categories(): MorphToMany
     {
         return $this->morphToMany(Category::class, 'categoryable');
+    }
+
+    public function functionAreas(): MorphToMany
+    {
+        return $this->categories()->where('type', CategoryType::function_area->value);
+    }
+
+    public function sectors(): MorphToMany
+    {
+        return $this->categories()->where('type', CategoryType::sector->value);
     }
 
     public function vacancies(): BelongsToMany

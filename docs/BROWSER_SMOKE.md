@@ -139,6 +139,10 @@ public Vacancy filters reuse this control while retaining the native no-JavaScri
 The setup adds only deterministic rows to the guarded disposable SQLite browser database; it
 never prepares or changes shared staging data.
 
+SMV-088 adds a focused public Blog-detail assertion to `tests/Browser/public.spec.mjs` for
+the manual-first acceptance fixture, exact taxonomy fallback and absence of unrelated filler.
+It uses the same guarded dataset and requires no browser-only mutation.
+
 ### Filament backoffice polish (SMV-118C)
 
 `tests/Browser/staff.spec.mjs` prepares independently executable administrator-only dashboard and

@@ -7,6 +7,7 @@ use App\Enums\CategoryType;
 use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\User;
+use App\Support\Blog\SyncBlogPostTaxonomy;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -49,7 +50,7 @@ class BlogContentSeeder extends Seeder
                 ['name' => $article['category']],
             );
 
-            $post->categories()->sync([$category->id]);
+            app(SyncBlogPostTaxonomy::class)($post, CategoryType::blog_category, [$category->id]);
             $post->syncTagsWithType($article['tags'], 'blog');
 
             if ($article['cover'] !== null) {

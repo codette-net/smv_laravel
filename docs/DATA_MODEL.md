@@ -353,8 +353,16 @@ SMV-061 adds optional controlled content relations without a second taxonomy sys
 - `blog_post_vacancy` and `blog_post_company` many-to-many pivots for manually selected
   related content.
 
+SMV-088 also lets a BlogPost select exact `function_area` and `sector` Category records
+through the same `categoryables` relation. Type-scoped synchronization changes only the
+edited taxonomy type, so Blog categories and the other Vacancy taxonomy remain intact.
+Parent and child Categories are explicit independent selections; no descendant inference
+or cross-type slug matching occurs.
+
 The public Blog only renders related records when their existing public visibility
-scope permits it. The relation itself is retained for editorial continuity. WordPress
+scope permits it. Manual Vacancies rank before exact function-area and sector matches;
+one bounded query deduplicates results and returns at most six without unrelated filler.
+The relation itself is retained for editorial continuity. WordPress
 blog content is deliberately not migrated or imported.
 
 ### Legacy planning reference

@@ -4,6 +4,9 @@ namespace App\Filament\Resources\BlogPosts\Schemas;
 
 use App\Enums\BlogPostStatus;
 use App\Enums\CategoryType;
+use App\Models\BlogPost;
+use App\Models\Category;
+use App\Support\Blog\SyncBlogPostTaxonomy;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -80,6 +83,7 @@ class BlogPostForm
                         ->multiple()
                         ->searchable()
                         ->preload()
+                        ->saveRelationshipsUsing(fn (BlogPost $record, ?array $state) => app(SyncBlogPostTaxonomy::class)($record, CategoryType::blog_category, $state))
                         ->helperText('Alleen blogcategorieën zijn hier beschikbaar.'),
                     SpatieTagsInput::make('tags')
                         ->label('Tags')
@@ -98,7 +102,24 @@ class BlogPostForm
                         ->multiple()
                         ->searchable()
                         ->helperText('Gekoppelde bedrijven worden alleen getoond zolang zij publiek zichtbaar zijn.'),
+                    self::taxonomySelect('functionAreas', 'Functiegebieden', CategoryType::function_area),
+                    self::taxonomySelect('sectors', 'Sectoren', CategoryType::sector),
                 ]),
         ]);
+    }
+
+    private static function taxonomySelect(string $relationship, string $label, CategoryType $type): Select
+    {
+        return Select::make($relationship)
+            ->label($label)
+            ->relationship($relationship, 'name', fn ($query) => $query->with('parent')->orderBy('name')->orderBy('id'))
+            ->getOptionLabelFromRecordUsing(fn (Category $record): string => $record->parent === null
+                ? $record->name
+                : $record->parent->name.' — '.$record->name)
+            ->multiple()
+            ->searchable()
+            ->preload()
+            ->saveRelationshipsUsing(fn (BlogPost $record, ?array $state) => app(SyncBlogPostTaxonomy::class)($record, $type, $state))
+            ->helperText('De koppeling is exact en blijft gescheiden van andere taxonomietypen.');
     }
 }

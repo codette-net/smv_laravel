@@ -70,8 +70,9 @@ Imports
 Blog
 ├── posts and Media Library cover images
 ├── typed categories and tags
-├── manual Vacancy/Company relations
+├── manual Vacancy/Company relations plus explicit function-area/sector associations
 ├── public index/detail/archive routes
+├── bounded manual-first Vacancy relevance through the shared relevance service
 └── metadata, BlogPosting JSON-LD and sitemap integration
 
 SEO / migration

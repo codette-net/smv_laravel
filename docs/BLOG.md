@@ -30,6 +30,7 @@ Required fields/concepts:
 - optional multiple `blog_category` Categories through the existing polymorphic taxonomy
 - optional typed Spatie Tags with type `blog`
 - optional manual editorial relations to Vacancies and Companies
+- optional exact `function_area` and `sector` Category associations for Vacancy fallback
 
 Posts are publicly visible only when status is `published`, `published_at` is present
 and not in the future, and the record is not soft-deleted. Slugs are generated when
@@ -68,7 +69,13 @@ relations are retained when a related record later becomes non-public, but the p
 Blog page renders only `Vacancy::publiclyVisible()` Vacancies and publicly visible
 Companies. Category and tag archives likewise show only publicly visible posts.
 
-The feature deliberately does not infer or generate recommendations. WordPress Blog
+The Blog detail Vacancy block uses manual eligible relations first, followed by exact
+function-area and sector matches. Automatic groups are featured-first and deterministically
+ordered; all groups are deduplicated and capped at six. Hidden/expired/filled/future records
+and Vacancies of non-public Companies are excluded, and unrelated Vacancies are never filler.
+Taxonomy selectors synchronize only their own Category type.
+
+The feature deliberately does not infer from Blog category/tag names, free text or AI. WordPress Blog
 import remains a separate future migration decision.
 
 ## Explicitly out of scope

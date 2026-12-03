@@ -7,6 +7,7 @@ use App\Enums\ImportStatus;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Models\Application;
+use App\Models\BlogPost;
 use App\Models\CommercialNotification;
 use App\Models\Company;
 use App\Models\Import;
@@ -21,6 +22,7 @@ use App\Models\PlacementCreditEvent;
 use App\Models\User;
 use App\Models\Vacancy;
 use App\Models\VacancyDetailView;
+use App\Support\Vacancies\RelevantVacancies;
 use Database\Seeders\AcceptanceDemoSeeder;
 use Filament\Panel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -115,6 +117,16 @@ test('acceptance seeder creates the documented role, company, vacancy, source an
             'vacancy' => 5,
             'effective' => 10,
         ]);
+
+    $blogPost = BlogPost::query()->where('slug', 'zo-bouw-je-een-moderne-contentstrategie')->firstOrFail();
+    $blogPost->load(['functionAreas', 'sectors']);
+    $blogResults = app(RelevantVacancies::class)->forBlogPost($blogPost);
+
+    expect($blogPost->vacancies->modelKeys())->toBe([$internal->id])
+        ->and($blogPost->functionAreas->pluck('slug')->all())->toBe(['business-development'])
+        ->and($blogPost->sectors->pluck('slug')->all())->toBe(['fintech'])
+        ->and($blogResults->first()->is($internal))->toBeTrue()
+        ->and($blogResults->pluck('title')->all())->toContain('Business developer externe sollicitatielink');
 });
 
 test('acceptance imports use safe local fixtures and expose useful policy and monitoring states', function (): void {

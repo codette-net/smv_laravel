@@ -3,6 +3,7 @@
 namespace App\Support\Vacancies;
 
 use App\Enums\CategoryType;
+use App\Models\BlogPost;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -58,6 +59,39 @@ class RelevantVacancies
         return $this->publicQuery($user)
             ->whereBelongsTo($company)
             ->orderByDesc('is_featured')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /** @return Collection<int, Vacancy> */
+    public function forBlogPost(BlogPost $blogPost, ?User $user = null, int $limit = self::DEFAULT_LIMIT): Collection
+    {
+        $functionAreaIds = $blogPost->functionAreas->modelKeys();
+        $sectorIds = $blogPost->sectors->modelKeys();
+
+        return $this->publicQuery($user)
+            ->where(function (Builder $query) use ($blogPost, $functionAreaIds, $sectorIds): void {
+                $query->whereHas('relatedBlogPosts', fn (Builder $query): Builder => $query->whereKey($blogPost->getKey()))
+                    ->when($functionAreaIds !== [], fn (Builder $query): Builder => $query
+                        ->orWhereHas('categories', fn (Builder $query): Builder => $query
+                            ->where('type', CategoryType::function_area->value)
+                            ->whereKey($functionAreaIds)))
+                    ->when($sectorIds !== [], fn (Builder $query): Builder => $query
+                        ->orWhereHas('categories', fn (Builder $query): Builder => $query
+                            ->where('type', CategoryType::sector->value)
+                            ->whereKey($sectorIds)));
+            })
+            ->withExists([
+                'relatedBlogPosts as is_manual_blog_match' => fn (Builder $query): Builder => $query
+                    ->whereKey($blogPost->getKey()),
+                'categories as shares_function_area' => fn (Builder $query): Builder => $query
+                    ->where('type', CategoryType::function_area->value)
+                    ->whereKey($functionAreaIds),
+            ])
+            ->orderByRaw('CASE WHEN is_manual_blog_match = 1 THEN 0 WHEN shares_function_area = 1 THEN 1 ELSE 2 END')
+            ->orderByRaw('CASE WHEN is_manual_blog_match = 1 OR is_featured = 1 THEN 0 ELSE 1 END')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit($limit)

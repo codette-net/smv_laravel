@@ -120,6 +120,10 @@ Categories and `keywords` from typed `blog` tags. Category and tag archives have
 own title, description and canonical URL, are normally indexable, and intentionally do
 not emit BlogPosting structured data for the archive itself.
 
+SMV-088 adds only crawlable internal Vacancy links on Blog detail. Explicit typed editorial
+associations drive a visibility-safe, bounded manual/function-area/sector ranking; canonical,
+robots, BlogPosting and sitemap behavior remain unchanged.
+
 Future Blog work may support richer editorial content and further Blog SEO once there
 is sufficient content to justify it.
 

@@ -339,6 +339,10 @@ provides typed category/tag filtering, oldest/newest sorting and paginated disco
 discovery URLs stay `noindex, follow` and canonicalize to the clean Blog index; clean pagination
 keeps the established canonical convention.
 
+Editors can additionally select exact typed function areas and sectors for Vacancy fallback.
+Blog detail ranks eligible manual Vacancies first, then function-area and sector matches,
+deduplicates across groups, limits the result to six and never fills with unrelated records.
+
 Reason:
 
 - quick to administer with Filament
@@ -348,7 +352,7 @@ Reason:
 
 Eight supplied stakeholder articles are available as idempotent native Blog seed
 content. This is not a general WordPress migration. Comments, newsletters, author pages
-and automatic related-content matching remain outside the MVP.
+and inferred matching from Blog categories, tags or text remain outside the MVP.
 
 ### CMS/pages
 
