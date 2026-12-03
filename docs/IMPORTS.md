@@ -661,6 +661,13 @@ Mappings must be reusable per ImportSource.
 
 Source-specific aliases belong to import mapping/configuration, not to the Category model.
 
+Aliases are scoped by `ImportSource` and `CategoryType` and must target a Category of that
+same type. Exact canonical name/slug resolution is also type-scoped; fuzzy similarity and
+automatic Category creation are not used. Unknown values remain unresolved for staff review.
+Imported Vacancy updates replace only taxonomy types explicitly present in the mapping and
+preserve unrelated assignments. Importing a Vacancy never copies its Categories to the
+resolved Company, and Company sectors are never used as an implicit Vacancy fallback.
+
 ## Company resolution
 
 Preferred conceptual resolution order:

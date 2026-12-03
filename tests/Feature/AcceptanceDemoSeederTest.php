@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AdvertisingPackage;
+use App\Enums\CategoryType;
 use App\Enums\ImportMissingVacancyPolicy;
 use App\Enums\ImportPublicationPolicy;
 use App\Enums\ImportStatus;
@@ -117,6 +118,15 @@ test('acceptance seeder creates the documented role, company, vacancy, source an
             'vacancy' => 5,
             'effective' => 10,
         ]);
+
+    $completeCompany = $internal->company->load(['sectors', 'companyCategories']);
+    expect($completeCompany->sectors->pluck('slug')->all())->toBe(['financiele-dienstverlening'])
+        ->and($completeCompany->companyCategories->pluck('slug')->all())->toBe(['saas'])
+        ->and($internal->categories()->where('type', CategoryType::sector->value)->pluck('slug')->all())
+        ->toEqualCanonicalizing(['saas', 'it'])
+        ->and($completeCompany->sectors->modelKeys())->not->toContain(
+            $internal->categories()->where('type', CategoryType::sector->value)->where('slug', 'saas')->value('categories.id'),
+        );
 
     $blogPost = BlogPost::query()->where('slug', 'zo-bouw-je-een-moderne-contentstrategie')->firstOrFail();
     $blogPost->load(['functionAreas', 'sectors']);

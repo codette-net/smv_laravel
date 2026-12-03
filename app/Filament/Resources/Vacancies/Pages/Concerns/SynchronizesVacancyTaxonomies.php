@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Vacancies\Pages\Concerns;
 
 use App\Enums\CategoryType;
+use App\Models\Category;
 use App\Models\Vacancy;
 
 trait SynchronizesVacancyTaxonomies
@@ -31,16 +32,19 @@ trait SynchronizesVacancyTaxonomies
 
     protected function syncTaxonomies(Vacancy $vacancy): void
     {
-        $taxonomyIds = collect(self::TAXONOMY_FIELDS)
-            ->flatMap(fn (CategoryType $type, string $field) => $this->data[$field] ?? [])
-            ->map(fn (mixed $id): int => (int) $id)
-            ->all();
+        foreach (self::TAXONOMY_FIELDS as $field => $type) {
+            $selectedIds = Category::query()
+                ->where('type', $type->value)
+                ->whereKey($this->data[$field] ?? [])
+                ->pluck('id')
+                ->all();
+            $currentIds = $vacancy->categories()
+                ->where('type', $type->value)
+                ->pluck('categories.id')
+                ->all();
 
-        $otherCategoryIds = $vacancy->categories()
-            ->whereNotIn('type', array_map(fn (CategoryType $type): string => $type->value, self::TAXONOMY_FIELDS))
-            ->pluck('categories.id')
-            ->all();
-
-        $vacancy->categories()->sync([...$otherCategoryIds, ...$taxonomyIds]);
+            $vacancy->categories()->detach(array_diff($currentIds, $selectedIds));
+            $vacancy->categories()->syncWithoutDetaching($selectedIds);
+        }
     }
 }

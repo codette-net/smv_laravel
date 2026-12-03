@@ -19,6 +19,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rule;
 
 class VacancyForm
 {
@@ -253,6 +254,9 @@ class VacancyForm
                 ->all())
             ->searchable()
             ->preload()
+            ->nestedRecursiveRules([
+                Rule::exists('categories', 'id')->where('type', $type->value),
+            ])
             ->dehydrated(false);
     }
 

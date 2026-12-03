@@ -164,6 +164,13 @@ non-staff roles, rejects arbitrary role names and prevents an ordinary administr
 assigning or modifying `super-admin`. Account context is presented separately from staff
 authorization and is derived from Company ownership plus candidate activity.
 
+Company administration exposes `company_category` and `sector` as separate multi-select
+relationships. Vacancy administration likewise keeps Sector and Function Area independent.
+Both boundaries validate submitted Category IDs by type and synchronize only that type, so
+clearing one selector cannot detach another taxonomy. Category parent/child edits are limited
+to the same type at both form and model boundaries. No Company/Vacancy taxonomy inheritance
+or public mutation route exists; Company Function Area ownership is deferred beyond MVP.
+
 ## Public employer placement
 
 The first SMV-078 slice uses the existing Laravel `web` guard rather than a second auth

@@ -136,6 +136,20 @@ Employment type adds the canonical Loondienst/Freelance/Stage choices without re
 detaching existing Fulltime/Parttime assignments; those remain available as compatibility
 values until a deliberate hours/employment taxonomy migration is approved.
 
+SMV-084 makes taxonomy ownership explicit:
+
+| Entity | Sector | Function area | Company category | Blog category |
+| --- | --- | --- | --- | --- |
+| Vacancy | Explicit | Explicit | No | No |
+| Company | Explicit | Not in MVP | Existing explicit relation | No |
+| BlogPost | Explicit editorial association | Explicit editorial association | No | Existing explicit relation |
+
+All associations continue to use `categoryables`; its unique key prevents duplicate pivots.
+Filament saves synchronize only the targeted Category type and validate every submitted ID
+against that type. Company sectors never propagate to Vacancies, Vacancy taxonomies never
+propagate to Companies, and Blog associations remain independent. Parent IDs must reference
+the same type. Identical slugs across different types are valid and resolve by type plus ID.
+
 Flexible descriptive Vacancy tags use Spatie Laravel Tags, not `Category`. Tags such
 as AI, CRM, SaaS and B2B are free-form; filterable employment, workplace, sector,
 function-area and experience values must remain structured Categories. Future imports

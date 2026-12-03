@@ -198,11 +198,16 @@ test('controlled taxonomy types are replaced while unrelated taxonomy types rema
     $workplace = Category::factory()->create(['name' => 'Hybride', 'type' => CategoryType::workplace]);
     $newFunction = Category::factory()->create(['name' => 'Nieuwe functie', 'type' => CategoryType::function_area]);
     $newSector = Category::factory()->create(['name' => 'Nieuwe sector', 'type' => CategoryType::sector]);
+    $companySector = Category::factory()->create(['name' => 'Bedrijfssector', 'type' => CategoryType::sector]);
+    $source->company->categories()->attach($companySector);
     $vacancy = Vacancy::factory()->create(['company_id' => $source->company_id, 'import_source_id' => $source->id, 'source_reference' => 'update-1']);
     $vacancy->categories()->attach([$oldFunction->id, $oldSector->id, $experience->id, $workplace->id]);
     app(VacancyImportRunner::class)->run($mapping->fresh('fields'));
     $ids = $vacancy->fresh()->categories->pluck('id')->all();
     expect($ids)->toContain($newFunction->id, $newSector->id, $experience->id, $workplace->id)->not->toContain($oldFunction->id, $oldSector->id);
+    expect($ids)->not->toContain($companySector->id)
+        ->and($source->company->fresh()->categories->modelKeys())->toBe([$companySector->id])
+        ->and($source->company->categories->modelKeys())->not->toContain($newFunction->id, $newSector->id);
     app(VacancyImportRunner::class)->run($mapping->fresh('fields'));
     expect($vacancy->fresh()->categories)->toHaveCount(4);
 });

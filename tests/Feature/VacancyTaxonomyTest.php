@@ -2,6 +2,7 @@
 
 use App\Enums\CategoryType;
 use App\Filament\Resources\Categories\CategoryResource;
+use App\Filament\Resources\Categories\Pages\EditCategory;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Models\Vacancy;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Spatie\Tags\Tag;
 
@@ -36,6 +38,37 @@ test('a category hierarchy only accepts same-type non-self parents', function ()
 
     expect(fn () => $otherType->update(['parent_id' => $parent->id]))->toThrow(InvalidArgumentException::class)
         ->and(fn () => $parent->update(['parent_id' => $parent->id]))->toThrow(InvalidArgumentException::class);
+});
+
+test('function areas accept same-type parents while Company and Blog categories cannot parent them', function () {
+    $functionParent = Category::factory()->create(['type' => CategoryType::function_area]);
+    $functionChild = Category::factory()->create([
+        'type' => CategoryType::function_area,
+        'parent_id' => $functionParent->id,
+    ]);
+    $companyCategory = Category::factory()->create(['type' => CategoryType::company_category]);
+    $blogCategory = Category::factory()->create(['type' => CategoryType::blog_category]);
+
+    expect($functionChild->parent->is($functionParent))->toBeTrue()
+        ->and(fn () => $functionChild->update(['parent_id' => $companyCategory->id]))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $functionChild->update(['parent_id' => $blogCategory->id]))->toThrow(InvalidArgumentException::class);
+});
+
+test('Category administration rejects a forged cross-type parent before persistence', function () {
+    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+    $administrator = User::factory()->create();
+    $administrator->assignRole('admin');
+    $child = Category::factory()->create(['type' => CategoryType::sector]);
+    $wrongParent = Category::factory()->create(['type' => CategoryType::company_category]);
+
+    $this->actingAs($administrator);
+
+    Livewire::test(EditCategory::class, ['record' => $child->getRouteKey()])
+        ->fillForm(['parent_id' => $wrongParent->id])
+        ->call('save')
+        ->assertHasFormErrors(['parent_id']);
+
+    expect($child->fresh()->parent_id)->toBeNull();
 });
 
 test('vacancies keep structured categories separate from flexible Spatie tags', function () {

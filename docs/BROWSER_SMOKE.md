@@ -150,8 +150,11 @@ operational-workflow checks for the native operational-attention widgets and cap
 Vacancy table, Orders, placement rights and commercial ranking at a desktop/tablet administration
 width. Review, ranking/credit, import, Order, dashboard and tablet scenarios are deliberately
 separate, while staff login waits for dashboard DOM readiness rather than the full asset lifecycle.
-It remains subject to the same isolated SQLite/Fake gateway guard and does not execute state-changing
-staff actions. Run it locally with `npm run test:browser -- tests/Browser/staff.spec.mjs`.
+It remains subject to the same isolated SQLite/Fake gateway guard. SMV-084 prepares a focused
+Company edit scenario that adds/removes a Sector, reloads the record and proves the Company
+Category remains intact, plus a read-only Vacancy Sector/Function Area control check. These
+state changes occur only in the disposable browser database. Run it locally with
+`npm run test:browser -- tests/Browser/staff.spec.mjs`.
 
 ### Promotional Vacancy banner (SMV-118D)
 

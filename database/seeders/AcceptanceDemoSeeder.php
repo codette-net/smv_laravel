@@ -50,6 +50,7 @@ use App\Models\Vacancy;
 use App\Models\VacancyDetailView;
 use App\Payments\PaymentOperationResult;
 use App\Support\Blog\SyncBlogPostTaxonomy;
+use App\Support\Companies\SyncCompanyTaxonomy;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -82,6 +83,7 @@ final class AcceptanceDemoSeeder extends Seeder
 
         DB::transaction(function () use ($users): void {
             $companies = $this->seedCompanies($users);
+            $this->seedCompanyTaxonomies($companies);
             $sources = $this->seedImportSources($users['admin'], $companies);
             $runs = $this->seedImportHistory($sources, $users['admin']);
             $vacancies = $this->seedVacancies($companies, $sources, $runs);
@@ -228,6 +230,24 @@ final class AcceptanceDemoSeeder extends Seeder
         }
 
         return $companies;
+    }
+
+    /** @param array<string, Company> $companies */
+    private function seedCompanyTaxonomies(array $companies): void
+    {
+        $sync = app(SyncCompanyTaxonomy::class);
+        $sync($companies['complete'], CategoryType::sector, $this->categories([
+            CategoryType::sector->value => 'financiele-dienstverlening',
+        ]));
+        $sync($companies['complete'], CategoryType::company_category, $this->categories([
+            CategoryType::company_category->value => 'saas',
+        ]));
+        $sync($companies['minimal'], CategoryType::sector, $this->categories([
+            CategoryType::sector->value => 'retail',
+        ]));
+        $sync($companies['minimal'], CategoryType::company_category, $this->categories([
+            CategoryType::company_category->value => 'marketing-agency',
+        ]));
     }
 
     /** @param array<string, Company> $companies */

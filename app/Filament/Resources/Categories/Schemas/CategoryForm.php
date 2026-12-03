@@ -6,8 +6,10 @@ use App\Enums\CategoryType;
 use App\Models\Category;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 
 class CategoryForm
 {
@@ -33,6 +35,9 @@ class CategoryForm
                     ->getOptionLabelFromRecordUsing(fn (Category $record): string => $record->name)
                     ->searchable()
                     ->preload()
+                    ->rules(fn (Get $get): array => filled($get('type')) ? [
+                        Rule::exists('categories', 'id')->where('type', $get('type') instanceof CategoryType ? $get('type')->value : $get('type')),
+                    ] : [])
                     ->helperText('Alleen categorieën van hetzelfde type zijn beschikbaar.'),
             ]);
     }

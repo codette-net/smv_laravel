@@ -667,6 +667,11 @@ manual editorial links remain first in their established publication-date/ID ord
 by exact explicitly selected function-area and sector matches. Automatic groups are featured
 first and then date/ID ordered. The section is hidden when no relevant public result exists.
 
+SMV-084 adds no public redesign. In Filament, Company editing now presents separate
+**Categorieën** and **Sectoren** multi-selects with parent-aware labels; Vacancy Sector and
+Function Area controls retain the same convention. Typed validation prevents forged cross-type
+IDs, while the compact Company table shows at most two sector badges before truncation.
+
 SMV-116 adds only the compact account placement-credit overview and credit selector to the
 existing employer flow. Staff inspect the same immutable grants and their event history through
 the read-only Filament **Plaatsingsrechten** resource and Order/Company infolists. There are no

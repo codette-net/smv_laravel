@@ -88,6 +88,45 @@ test('an administrator can create a manual vacancy with lifecycle fields and cat
         ->and(CommercialNotification::query()->where('type', CommercialNotificationType::VacancyPublicationConfirmation->value)->count())->toBe(1);
 });
 
+test('Vacancy taxonomy editing is type scoped and rejects forged wrong-type IDs', function () {
+    $administrator = vacancyAdminUser('admin');
+    $company = Company::factory()->create();
+    $vacancy = Vacancy::factory()->create(['company_id' => $company]);
+    $companyCategory = Category::factory()->create(['type' => CategoryType::company_category]);
+    $oldSector = Category::factory()->create(['type' => CategoryType::sector]);
+    $sectorParent = Category::factory()->create(['type' => CategoryType::sector]);
+    $sectorChild = Category::factory()->create(['type' => CategoryType::sector, 'parent_id' => $sectorParent->id]);
+    $functionArea = Category::factory()->create(['type' => CategoryType::function_area]);
+    $vacancy->categories()->attach([$companyCategory->id, $oldSector->id]);
+
+    $this->actingAs($administrator);
+
+    Livewire::test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm([
+            'sector_categories' => [$sectorChild->id],
+            'function_area_categories' => [$functionArea->id],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($vacancy->fresh()->categories->modelKeys())->toEqualCanonicalizing([
+        $companyCategory->id,
+        $sectorChild->id,
+        $functionArea->id,
+    ]);
+
+    Livewire::test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm(['sector_categories' => [$functionArea->id]])
+        ->call('save')
+        ->assertHasFormErrors(['sector_categories.0']);
+
+    expect($vacancy->fresh()->categories->modelKeys())->toEqualCanonicalizing([
+        $companyCategory->id,
+        $sectorChild->id,
+        $functionArea->id,
+    ]);
+});
+
 test('editing a vacancy does not overwrite its existing deadline', function () {
     $administrator = vacancyAdminUser('admin');
     $deadline = now()->addDays(10);
