@@ -192,6 +192,11 @@ test('category overview exposes typed discovery links, breadcrumbs and sector Co
     await expect(page.getByRole('navigation', { name: 'Broodkruimelnavigatie' }).getByText('Categorieën')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Bedrijven in deze sector' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
+
+    await page.goto('/bedrijven/acceptance-company-complete');
+    const companySector = page.getByRole('link', { name: /Bekijk vacatures in sector/ }).first();
+    await expect(companySector).toBeVisible();
+    await expect(companySector).toHaveAttribute('href', /\/vacatures\/sector\//);
 });
 
 test('configured direct-contact links are accessible in contact, footer and hero', async ({ page }) => {

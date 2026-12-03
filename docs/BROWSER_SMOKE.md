@@ -117,6 +117,10 @@ breadcrumbs, explicit sector Companies and 375 px overflow safety. Run it locall
 npm run test:browser -- tests/Browser/public.spec.mjs --grep "category overview"
 ```
 
+SMV-086 extends the same guarded public spec with Company detail/card Sector links, typed
+Vacancy labels, keyboard-safe targets and mobile overflow coverage. Playwright remains prepared
+but is not executed automatically.
+
 ### Vacancy listing polish regression (SMV-118A)
 
 `tests/Browser/public.spec.mjs` also checks the shared homepage/directory listing contract at

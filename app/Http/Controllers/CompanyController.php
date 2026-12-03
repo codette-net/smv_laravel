@@ -29,6 +29,7 @@ class CompanyController extends Controller
             ->with([
                 'media',
                 'categories' => fn ($query) => $query->where('type', CategoryType::company_category->value),
+                'sectors' => fn ($query) => $query->orderBy('name')->orderBy('id'),
                 'publicVacanciesPreview',
             ])
             ->withCount([
@@ -65,7 +66,7 @@ class CompanyController extends Controller
     {
         abort_unless($company->isPubliclyVisible(), 404);
 
-        $company->load(['categories', 'media'])
+        $company->load(['categories', 'sectors' => fn ($query) => $query->orderBy('name')->orderBy('id'), 'media'])
             ->loadCount([
                 'vacancies as public_vacancies_count' => fn ($query) => $query->publiclyVisible(),
             ]);

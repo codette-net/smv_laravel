@@ -5,6 +5,7 @@
     $introduction = $company->publicIntroduction();
     $vacancyCount = (int) ($company->public_vacancies_count ?? 0);
     $vacancyPreviews = $company->relationLoaded('publicVacanciesPreview') ? $company->publicVacanciesPreview : collect();
+    $sectors = $company->relationLoaded('sectors') ? $company->sectors->take(2) : collect();
     $remainingVacancyCount = max(0, $vacancyCount - $vacancyPreviews->count());
     $fallbackLetter = Str::upper(Str::substr(trim($company->name), 0, 1));
 @endphp
@@ -53,6 +54,16 @@
                 @foreach ($company->categories->take(2) as $category)
                     <x-ui.badge size="xs">{{ $category->name }}</x-ui.badge>
                 @endforeach
+                </div>
+            @endif
+
+            @if ($sectors->isNotEmpty())
+                <div class="mt-3 flex flex-wrap items-center gap-2" aria-label="Sectoren">
+                    @foreach ($sectors as $sector)
+                        <a class="relative z-20 max-w-full rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('vacancies.sectors.show', ['category' => $sector->slug]) }}" aria-label="Bekijk vacatures in sector {{ $sector->name }}">
+                            <x-ui.badge size="xs" variant="sector">{{ $sector->name }}</x-ui.badge>
+                        </a>
+                    @endforeach
                 </div>
             @endif
 
