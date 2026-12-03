@@ -32,7 +32,7 @@ class CompaniesTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
-                ->with('user')
+                ->with(['user', 'sectors'])
                 ->withCount('vacancies'))
             ->defaultSort(fn (Builder $query): Builder => $query
                 ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [CompanyStatus::Pending->value])
@@ -62,6 +62,11 @@ class CompaniesTable
                     ->label('Locatie')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('sectors.name')
+                    ->label('Sectoren')
+                    ->badge()
+                    ->limitList(2)
+                    ->toggleable(),
                 IconColumn::make('is_featured')
                     ->label('Uitgelicht')
                     ->boolean()

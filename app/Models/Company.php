@@ -250,4 +250,14 @@ class Company extends Model implements HasMedia
     {
         return $this->morphToMany(Category::class, 'categoryable');
     }
+
+    public function companyCategories(): MorphToMany
+    {
+        return $this->categories()->where('type', CategoryType::company_category->value);
+    }
+
+    public function sectors(): MorphToMany
+    {
+        return $this->categories()->where('type', CategoryType::sector->value);
+    }
 }

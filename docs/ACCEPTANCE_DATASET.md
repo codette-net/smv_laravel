@@ -57,9 +57,10 @@ tests use fake/array mail and never deliver these messages externally.
 ### Companies
 
 - `acceptance-company-complete`: complete public profile with logo fallback and several public
-  Vacancy relationships; owned by the acceptance employer; Company priority `+5`.
+  Vacancy relationships; owned by the acceptance employer; Company priority `+5`; explicit
+  Sector Financiële dienstverlening and Company Category SaaS.
 - `acceptance-company-minimal`: deliberately incomplete public profile for missing-field states;
-  Company priority `-5`.
+  Company priority `-5`; explicit Retail Sector and Marketing Agency Company Category.
 - `acceptance-company-dual`: active Company owned by the dual-context acceptance account.
 - `acceptance-company-unverified`: pending Company owned by the unverified employer fixture.
 - `acceptance-company-imported`: source-scoped imported-employer target Company; priority `0`.
@@ -81,6 +82,9 @@ For SMV-121 taxonomy acceptance, the dataset has multiple public sector/function
 an internal Vacancy assigned to both SaaS and IT, non-public categorized draft/archived/expired
 records, and categories such as Horeca with no eligible public result. Fixtures remain
 idempotent and never infer or rewrite production taxonomy assignments.
+The complete Company's Financial Services Sector intentionally differs from its internal
+Vacancy's SaaS/IT Sectors, proving there is no Company-to-Vacancy propagation. The `saas` slug
+exists independently as both a Sector and Company Category.
 
 For ranking acceptance, `acceptance-manual-internal` has Superior package intent,
 Company `+5` and Vacancy `+5`, for an effective score of `10`; the package component remains

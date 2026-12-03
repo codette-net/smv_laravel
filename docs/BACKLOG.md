@@ -128,7 +128,7 @@ The evidence and proposed policy for this phase are documented in
 | SMV-083A Structured province data/filter | **DEFERRED** | Add only after Vacancy has an explicit validated province value; free-text place names must not be guessed into provinces. SMV-114 may provide the normalization/reference layer without replacing `vacancies.location`. |
 | SMV-114 Benelux place reference library | **P1/P2 — PROPOSED** | Establish normalized Netherlands/Belgium/Luxembourg place names, aliases and country/region metadata as a reference layer; do not add geocoding, radius search or an immediate foreign-key replacement. |
 | SMV-115 Vacancy cover image | **P1/P2 — PROPOSED** | Add an optional Vacancy-specific media asset using existing conventions, with Vacancy image precedence and Company-image fallback where supported. |
-| SMV-084 Sector/function-area ownership and administration | **NOT STARTED** | Complete explicit Vacancy/Company assignment and import/admin boundaries using the existing Category architecture. |
+| SMV-084 Sector/function-area ownership and administration | **DONE** | Company Sector administration, hardened Vacancy selectors, hierarchy validation and typed import/sync boundaries use the existing Category architecture. |
 | SMV-085 Public sector/function-area archives | **NOT STARTED** | Add type-safe overview/detail routes, counts, filters, pagination and public Company context. |
 | SMV-086 Linked public taxonomy labels | **NOT STARTED** | Link deliberate Vacancy/Company taxonomy labels to canonical archives without nested links. |
 | SMV-087 Relevant Vacancies for Company and Vacancy detail | **NOT STARTED** | Apply visibility-safe, deduplicated relevance and featured ordering to existing blocks. |
@@ -845,7 +845,7 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-084 — Sector/function-area ownership and administration
 
-- **Classification/status:** MVP — NOT STARTED.
+- **Classification/status:** MVP — DONE (SMV-084, 3 December 2026).
 - **Goal/evidence:** complete explicit ownership through existing `Category`/`categoryables`.
   Vacancy admin/import already supports sector/function area; Company relation supports them
   technically but Company admin currently exposes only `company_category`.
@@ -860,8 +860,8 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 - **Tests/verification:** Filament sync/detach, inverse morph relations, same-slug types,
   parent-type validation, import aliases and no implicit propagation.
 - **Documentation:** `DATA_MODEL.md`, `ARCHITECTURE.md`, `IMPORTS.md`.
-- **Open decision:** whether Company needs function-area ownership; recommended MVP is sector
-  only, with Vacancy function areas remaining explicit.
+- **Decision:** Company owns explicit sectors only in this MVP; Vacancy function areas remain
+  explicit and independent. No taxonomy inheritance occurs in either direction.
 - **Effort:** medium — architecture is reusable, but every query/form must constrain type.
 
 #### SMV-085 — Public sector and function-area overview/archives

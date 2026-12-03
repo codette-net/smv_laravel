@@ -4,7 +4,10 @@ namespace App\Filament\Resources\Companies\Schemas;
 
 use App\Enums\CategoryType;
 use App\Enums\CompanyStatus;
+use App\Models\Category;
+use App\Models\Company;
 use App\Support\Commerce\CommercialPriority;
+use App\Support\Companies\SyncCompanyTaxonomy;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -13,6 +16,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 
 class CompanyForm
 {
@@ -125,17 +129,41 @@ class CompanyForm
                     ]),
                 Section::make('Taxonomie')
                     ->schema([
-                        Select::make('categories')
-                            ->label('Categorieën')
-                            ->multiple()
-                            ->relationship(
-                                'categories',
-                                'name',
-                                fn (Builder $query): Builder => $query->where('type', CategoryType::company_category->value),
-                            )
-                            ->searchable()
-                            ->preload(),
+                        self::taxonomySelect(
+                            'companyCategories',
+                            'Categorieën',
+                            CategoryType::company_category,
+                            'Bedrijfscategorieën blijven gescheiden van sectoren.',
+                        ),
+                        self::taxonomySelect(
+                            'sectors',
+                            'Sectoren',
+                            CategoryType::sector,
+                            'Selecteer de sectoren waarin dit bedrijf actief is. Dit staat los van de sectoren en functiegebieden van de vacatures.',
+                        ),
                     ]),
             ]);
+    }
+
+    private static function taxonomySelect(string $relationship, string $label, CategoryType $type, string $helperText): Select
+    {
+        return Select::make($relationship)
+            ->label($label)
+            ->multiple()
+            ->relationship(
+                $relationship,
+                'name',
+                fn (Builder $query): Builder => $query->with('parent')->orderBy('name')->orderBy('id'),
+            )
+            ->getOptionLabelFromRecordUsing(fn (Category $record): string => $record->parent === null
+                ? $record->name
+                : $record->parent->name.' — '.$record->name)
+            ->searchable()
+            ->preload()
+            ->nestedRecursiveRules([
+                Rule::exists('categories', 'id')->where('type', $type->value),
+            ])
+            ->saveRelationshipsUsing(fn (Company $record, ?array $state) => app(SyncCompanyTaxonomy::class)($record, $type, $state))
+            ->helperText($helperText);
     }
 }

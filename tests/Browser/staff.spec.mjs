@@ -86,6 +86,37 @@ test('admin can inspect Vacancy, Company and package review surfaces', async ({ 
 
 });
 
+test('admin can manage typed Company sectors without changing Company categories', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.goto('/dashboard/companies/acceptance-company-complete/edit');
+
+    const sectors = page.getByRole('button', { name: /Sectoren.*Financiële dienstverlening/ });
+    await expect(sectors).toBeVisible();
+    await sectors.click();
+    await page.getByRole('option', { name: 'Retail', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /Opslaan|Wijzigingen opslaan/ }).click();
+    await expect(page.getByText(/opgeslagen/i).first()).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Sectoren.*Financiële dienstverlening.*Retail/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Categorieën.*SaaS/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Retail verwijderen/i }).click();
+    await page.getByRole('button', { name: /Opslaan|Wijzigingen opslaan/ }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Sectoren.*Financiële dienstverlening/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Sectoren.*Retail/ })).toHaveCount(0);
+});
+
+test('Vacancy taxonomy editor keeps Sector and Function area controls separate', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.goto('/dashboard/vacancies/acceptance-vacancy-manual-internal/edit');
+
+    await expect(page.getByRole('button', { name: /Sector.*SaaS|Sector.*IT/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Functiegebied.*Sales/ })).toBeVisible();
+});
+
 test('admin can inspect commercial ranking and placement-credit controls', async ({ page }) => {
     await staffLogin(page, 'admin@smv-acceptance.test');
 

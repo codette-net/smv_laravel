@@ -114,6 +114,24 @@ test('cross type and fuzzy taxonomy mappings are rejected or unresolved', functi
     expect(fn () => ImportTaxonomyMapping::create(['import_source_id' => $source->id, 'category_type' => CategoryType::function_area, 'source_value' => 'Loondienst', 'source_key' => 'loondienst', 'category_id' => $fulltime->id]))->toThrow(InvalidArgumentException::class);
 });
 
+test('canonical same-slug taxonomy values resolve independently by requested type', function () {
+    $source = ImportSource::factory()->create();
+    $functionArea = Category::factory()->create(['name' => 'Sales', 'type' => CategoryType::function_area]);
+    $sector = Category::factory()->create(['name' => 'Sales', 'type' => CategoryType::sector]);
+    $outcome = validated([
+        'source_reference' => 'typed-sales',
+        'vacancy' => ['title' => 'Salesfunctie'],
+        'taxonomy' => [
+            'function_area' => ['sales'],
+            'sector' => ['sales'],
+        ],
+    ], $source);
+
+    expect($outcome->status())->toBe('ready')
+        ->and(collect($outcome->resolved)->where('type', CategoryType::function_area->value)->pluck('category_id')->all())->toBe([$functionArea->id])
+        ->and(collect($outcome->resolved)->where('type', CategoryType::sector->value)->pluck('category_id')->all())->toBe([$sector->id]);
+});
+
 function taxonomyPreviewSetup(): array
 {
     $source = ImportSource::factory()->create(['transport' => ImportTransport::Http, 'format' => ImportFormat::Json, 'endpoint_url' => 'https://93.184.216.34/taxonomy-values.json', 'record_path' => 'jobs.*', 'selection_rules' => null]);
