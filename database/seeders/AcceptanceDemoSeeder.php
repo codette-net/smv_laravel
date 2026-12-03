@@ -84,6 +84,7 @@ final class AcceptanceDemoSeeder extends Seeder
         DB::transaction(function () use ($users): void {
             $companies = $this->seedCompanies($users);
             $this->seedCompanyTaxonomies($companies);
+            $this->seedCategoryEditorialContent($companies);
             $sources = $this->seedImportSources($users['admin'], $companies);
             $runs = $this->seedImportHistory($sources, $users['admin']);
             $vacancies = $this->seedVacancies($companies, $sources, $runs);
@@ -248,6 +249,24 @@ final class AcceptanceDemoSeeder extends Seeder
         $sync($companies['minimal'], CategoryType::company_category, $this->categories([
             CategoryType::company_category->value => 'marketing-agency',
         ]));
+    }
+
+    /** @param array<string, Company> $companies */
+    private function seedCategoryEditorialContent(array $companies): void
+    {
+        $saas = Category::query()->where('type', CategoryType::sector->value)->where('slug', 'saas')->first();
+        $sales = Category::query()->where('type', CategoryType::function_area->value)->where('slug', 'sales')->first();
+
+        $saas?->update([
+            'description' => 'Vind commerciële vacatures bij organisaties die software en digitale oplossingen ontwikkelen.',
+            'seo_description' => 'Actuele sales- en marketingvacatures in de SaaS-sector.',
+        ]);
+        $sales?->update(['description' => null, 'seo_description' => null]);
+
+        if ($saas !== null && isset($companies['imported'])) {
+            $it = Category::query()->where('type', CategoryType::sector->value)->where('slug', 'it')->value('id');
+            app(SyncCompanyTaxonomy::class)($companies['imported'], CategoryType::sector, collect([$it, $saas->getKey()])->filter()->values()->all());
+        }
     }
 
     /** @param array<string, Company> $companies */

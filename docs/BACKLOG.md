@@ -129,7 +129,7 @@ The evidence and proposed policy for this phase are documented in
 | SMV-114 Benelux place reference library | **P1/P2 — PROPOSED** | Establish normalized Netherlands/Belgium/Luxembourg place names, aliases and country/region metadata as a reference layer; do not add geocoding, radius search or an immediate foreign-key replacement. |
 | SMV-115 Vacancy cover image | **P1/P2 — PROPOSED** | Add an optional Vacancy-specific media asset using existing conventions, with Vacancy image precedence and Company-image fallback where supported. |
 | SMV-084 Sector/function-area ownership and administration | **DONE** | Company Sector administration, hardened Vacancy selectors, hierarchy validation and typed import/sync boundaries use the existing Category architecture. |
-| SMV-085 Public sector/function-area archives | **NOT STARTED** | Add type-safe overview/detail routes, counts, filters, pagination and public Company context. |
+| SMV-085 Public sector/function-area archives | **DONE** | Combined category overview, editorial copy, accessible breadcrumbs, descendant-aware public counts, sector-linked Companies, archive SEO and sitemap eligibility are implemented and covered by focused tests. |
 | SMV-086 Linked public taxonomy labels | **NOT STARTED** | Link deliberate Vacancy/Company taxonomy labels to canonical archives without nested links. |
 | SMV-087 Relevant Vacancies for Company and Vacancy detail | **NOT STARTED** | Apply visibility-safe, deduplicated relevance and featured ordering to existing blocks. |
 | SMV-088 Blog editorial taxonomy fallback | **DONE** | Manual Blog relations rank first; explicitly selected typed function areas and sectors provide bounded public fallback without filler. |
@@ -866,13 +866,13 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-085 — Public sector and function-area overview/archives
 
-- **Classification/status:** MVP — PARTIALLY DONE. SMV-121 delivered typed detail archives,
+- **Classification/status:** MVP — DONE. SMV-121 delivered typed detail archives,
   descendant-aware public results, composable filters, pagination, cards, empty state, canonical/
   robots behavior, sitemap inclusion and badge links. A combined category overview, curated
   stored descriptions, breadcrumbs and Company-sector presentation remain in this ticket.
 - **Goal/evidence:** turn existing filter-only taxonomies into crawlable discovery pages.
   Blog archives provided the typed binding/canonical pattern; SMV-121 now supplies the scoped
-  Vacancy detail routes, while overview and curated context remain deferred here.
+  Vacancy detail routes; SMV-085 adds the overview and curated context.
 - **In scope:** `/vacatures/categorieen`, typed sector/function-area detail routes before the
   Vacancy catch-all, descriptions, public distinct counts/results, hierarchy semantics,
   existing filters, pagination, breadcrumbs and relevant explicitly-sector-linked Companies.

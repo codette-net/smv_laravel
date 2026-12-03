@@ -14,6 +14,7 @@ redirect implementation and launch verification remain release work.
 
 - homepage: `/`
 - vacancy listing: `/vacatures`
+- vacancy category overview: `/vacatures/categorieen`
 - vacancy detail: `/vacatures/{vacancy-slug}`
 - vacancy sector archive: `/vacatures/sector/{sector-slug}`
 - vacancy function-area archive: `/vacatures/functiegebied/{functiegebied-slug}`
@@ -59,8 +60,10 @@ they have at least one publicly visible Blog post. `/over-ons`, `/tarieven`, `/c
 and `/adverteren` are included because they are public, indexable content pages; the
 absence of an operational Contact submission flow does not make the Contact information
 page itself non-indexable. The entity queries are chunked.
-Sector/function-area archives are included only when the category has an eligible public
-Vacancy at sitemap generation time. Type-scoped routes prevent cross-type slug resolution.
+The category overview is included only when at least one sector or function-area has an
+eligible public Vacancy. Sector/function-area archives are included only when the category
+has an eligible public Vacancy at sitemap generation time. Type-scoped routes prevent
+cross-type slug resolution.
 `/robots.txt` advertises the sitemap and excludes the Filament `/dashboard` path in
 production, while non-production environments block crawling entirely.
 

@@ -142,6 +142,12 @@ directory when more results exist. Vacancy pages use same Company, typed functio
 sector relevance in that order, with no tag/text inference or unrelated filler. Current,
 non-public and lifecycle-ineligible Vacancies remain excluded through the existing public scopes.
 
+SMV-085 adds `/vacatures/categorieen` as the typed public discovery overview. Sector and
+function-area archives retain descendant-aware filters and now expose escaped optional editorial
+copy and accessible breadcrumbs. Sector pages may show up to six explicitly linked public
+Companies; function-area pages do not infer Company matches. Empty categories remain valid
+noindex archives and are omitted from the overview and sitemap.
+
 Compensation storage supports salary and freelance rate simultaneously. Comparable monthly
 salary is explicitly EUR, monthly and gross fulltime-equivalent; comparable freelance rate is
 explicitly EUR and hourly. Positive fixed, minimum-only, maximum-only and ranged values are

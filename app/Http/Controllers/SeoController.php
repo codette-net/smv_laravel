@@ -7,6 +7,7 @@ use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Vacancy;
+use App\Support\Categories\PublicCategoryOverview;
 use Illuminate\Http\Response;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\Tags\Url;
@@ -14,7 +15,7 @@ use Spatie\Tags\Tag;
 
 class SeoController extends Controller
 {
-    public function sitemap(): Sitemap
+    public function sitemap(PublicCategoryOverview $categoryOverview): Sitemap
     {
         $sitemap = Sitemap::create()
             ->add(Url::create(route('home')))
@@ -25,6 +26,11 @@ class SeoController extends Controller
             ->add(Url::create(route('pricing')))
             ->add(Url::create(route('contact')))
             ->add(Url::create(route('advertising')));
+
+        $overviewCategories = $categoryOverview->categories();
+        if ($overviewCategories['sectors']->isNotEmpty() || $overviewCategories['functionAreas']->isNotEmpty()) {
+            $sitemap->add(Url::create(route('vacancies.categories.index')));
+        }
 
         Vacancy::query()
             ->publiclyVisible()
