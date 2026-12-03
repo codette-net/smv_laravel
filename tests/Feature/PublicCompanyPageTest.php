@@ -93,6 +93,26 @@ test('only current published vacancies are shown for a company', function () {
         ->assertDontSee('Geplande vacature');
 });
 
+test('the company vacancy block uses its fixed heading and links to the full filtered listing when truncated', function () {
+    $company = publicCompany(['name' => 'Veel Vacatures BV']);
+    collect(range(1, 7))->each(fn (int $number) => companyVacancy($company, [
+        'title' => 'Vacature '.$number,
+        'is_featured' => false,
+        'published_at' => now()->subMinutes($number),
+    ]));
+
+    $response = $this->get(route('bedrijven.show', $company));
+
+    $response->assertOk()
+        ->assertSee('Vacatures bij dit bedrijf')
+        ->assertViewHas('company', fn (Company $viewCompany): bool => $viewCompany->public_vacancies_count === 7)
+        ->assertSee(route('vacancies.index', ['bedrijf' => $company->slug]), false)
+        ->assertSee('Bekijk alle vacatures bij Veel Vacatures BV')
+        ->assertSee('Vacature 1')
+        ->assertSee('Vacature 6')
+        ->assertDontSee('Vacature 7');
+});
+
 test('a company without public vacancies renders an empty state', function () {
     $company = publicCompany();
 

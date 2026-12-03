@@ -183,13 +183,13 @@
                         <div class="mb-6 flex items-baseline justify-between gap-4">
 
                             <h2 class="text-xl font-bold leading-snug text-gray-800">
-                                Openstaande vacatures bij {{ $company->name }}
+                                Vacatures bij dit bedrijf
                             </h2>
 
                             @if ($vacancies->isNotEmpty())
                                 <span class="shrink-0 text-sm text-gray-500">
-                                    {{ $vacancies->count() }}
-                                    {{ Str::plural('vacature', $vacancies->count()) }}
+                                    {{ $company->public_vacancies_count }}
+                                    {{ Str::plural('vacature', $company->public_vacancies_count) }}
                                 </span>
                             @endif
 
@@ -211,6 +211,14 @@
                                 @endforeach
 
                             </div>
+
+                            @if ($company->public_vacancies_count > $vacancies->count())
+                                <div class="mt-6">
+                                    <a class="font-semibold text-blue-700 transition hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('vacancies.index', ['bedrijf' => $company->slug]) }}">
+                                        Bekijk alle vacatures bij {{ $company->name }}
+                                    </a>
+                                </div>
+                            @endif
 
                         @else
 

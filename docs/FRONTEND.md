@@ -655,9 +655,12 @@ accounts cannot use these controls.
 The public homepage and `/vacatures` keep the existing cards and filters. Their general default
 Vacancy result ordering applies effective commercial priority only after eligibility, followed
 by stable date/ID tie-breakers. Explicit user sorting remains unchanged. Current free-text
-matching is boolean, so ranking cannot introduce a non-matching result. Company-detail previews
-and related-Vacancy blocks retain their existing chronological purpose. Featured presentation,
-publication dates and ranking remain independent; temporary boost expiry is not implemented.
+matching is boolean, so ranking cannot introduce a non-matching result. SMV-087 keeps detail-page
+discovery deliberately separate from this commercial directory ranking: Company detail shows a
+six-item featured-first preview, while Vacancy detail ranks same Company, exact shared typed
+function area and exact shared typed sector before featured/date/ID ordering. Both use the shared
+compact card, existing public scopes and saved state; no unrelated Vacancy fills an empty slot.
+Temporary boost expiry is not implemented.
 
 SMV-116 adds only the compact account placement-credit overview and credit selector to the
 existing employer flow. Staff inspect the same immutable grants and their event history through

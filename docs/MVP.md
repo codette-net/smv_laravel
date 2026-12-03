@@ -136,6 +136,12 @@ Required public flow:
 
 Public Vacancy routes now form part of the implemented recruitment core. SEO/canonical policy for filtered/expired URLs remains part of the later SEO phase.
 
+SMV-087 completes bounded internal Vacancy discovery on Company and Vacancy detail. Company
+pages show a featured-first six-item public preview and link to the existing Company-filtered
+directory when more results exist. Vacancy pages use same Company, typed function-area and typed
+sector relevance in that order, with no tag/text inference or unrelated filler. Current,
+non-public and lifecycle-ineligible Vacancies remain excluded through the existing public scopes.
+
 Compensation storage supports salary and freelance rate simultaneously. Comparable monthly
 salary is explicitly EUR, monthly and gross fulltime-equivalent; comparable freelance rate is
 explicitly EUR and hourly. Positive fixed, minimum-only, maximum-only and ranged values are

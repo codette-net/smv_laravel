@@ -170,6 +170,23 @@ test('related vacancies include only other publicly visible vacancies at the sam
         ->assertDontSee('Verborgen gerelateerde vacature');
 });
 
+test('the related vacancy section is absent when there are no relevant vacancies', function () {
+    $vacancy = publicDetailVacancy();
+    Vacancy::factory()->create([
+        'company_id' => Company::factory()->state(['status' => CompanyStatus::Active]),
+        'status' => VacancyStatus::Active,
+        'is_filled' => false,
+        'published_at' => now(),
+        'deadline_at' => now()->addWeek(),
+        'expires_at' => now()->addMonth(),
+    ]);
+
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertDontSee('Gerelateerde vacatures')
+        ->assertDontSee('data-related-vacancy-card', false);
+});
+
 test('the company sidebar counts only other currently public vacancies', function () {
     $vacancy = publicDetailVacancy();
     Vacancy::factory()->create([

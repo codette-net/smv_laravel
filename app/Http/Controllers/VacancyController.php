@@ -6,6 +6,7 @@ use App\Enums\CategoryType;
 use App\Models\Category;
 use App\Models\Vacancy;
 use App\Support\Seo\StructuredData;
+use App\Support\Vacancies\RelevantVacancies;
 use App\Support\Vacancies\VacancyDescription;
 use App\Support\Vacancies\VacancyFilterOptions;
 use App\Support\Vacancies\VacancySearch;
@@ -96,7 +97,7 @@ class VacancyController extends Controller
         ]);
     }
 
-    public function show(Request $request, Vacancy $vacancy): Response
+    public function show(Request $request, Vacancy $vacancy, RelevantVacancies $relevantVacancies): Response
     {
         abort_unless(Vacancy::query()->publiclyVisible()->whereKey($vacancy->getKey())->exists(), 404);
         abort_unless($vacancy->company()->publiclyVisible()->exists(), 404);
@@ -114,15 +115,7 @@ class VacancyController extends Controller
             auth()->user()?->savedVacancies()->whereKey($vacancy)->exists() ?? false,
         );
 
-        $relatedVacancies = Vacancy::query()
-            ->publiclyVisible()
-            ->where('company_id', $vacancy->company_id)
-            ->whereKeyNot($vacancy->getKey())
-            ->withSavedStateFor(auth()->user())
-            ->with(['company.media', 'categories'])
-            ->latest('published_at')
-            ->limit(3)
-            ->get();
+        $relatedVacancies = $relevantVacancies->forVacancy($vacancy, $request->user());
 
         $response = response()->view('vacancies.show', [
             'vacancy' => $vacancy,
