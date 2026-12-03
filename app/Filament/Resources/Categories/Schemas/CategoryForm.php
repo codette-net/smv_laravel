@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Categories\Schemas;
 use App\Enums\CategoryType;
 use App\Models\Category;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -39,6 +40,17 @@ class CategoryForm
                         Rule::exists('categories', 'id')->where('type', $get('type') instanceof CategoryType ? $get('type')->value : $get('type')),
                     ] : [])
                     ->helperText('Alleen categorieën van hetzelfde type zijn beschikbaar.'),
+                Textarea::make('description')
+                    ->label('Introductietekst')
+                    ->helperText('Beschrijf kort welke vacatures bezoekers binnen deze categorie kunnen vinden. Gebruik unieke, nuttige tekst en vermijd het herhalen van zoekwoorden.')
+                    ->rows(4)
+                    ->nullable(),
+                Textarea::make('seo_description')
+                    ->label('SEO-omschrijving')
+                    ->helperText('Optioneel. Maximaal 320 tekens; gebruik een concrete omschrijving voor zoekmachines.')
+                    ->maxLength(320)
+                    ->rows(3)
+                    ->nullable(),
             ]);
     }
 }

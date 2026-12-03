@@ -24,6 +24,8 @@ class Category extends Model
         'slug',
         'type',
         'parent_id',
+        'description',
+        'seo_description',
     ];
 
     protected function casts(): array

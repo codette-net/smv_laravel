@@ -482,3 +482,10 @@ matching filters as raw click count divided by raw detail-view count. A zero vie
 an unavailable CTR, not a synthetic zero. No aggregate table or history beyond retained raw
 events is promised. Aggregate reporting pre-aggregates each event table before joining, so
 views-only and clicks-only Vacancies remain visible without multiplying counts.
+
+### Public Category editorial content
+
+Sector and function-area Categories may contain nullable `description` and `seo_description`
+values. They are optional escaped editorial copy and do not affect slug or parent
+relationships. Public category counts use the existing Vacancy lifecycle and public Company
+scopes; parent counts include same-type descendants and deduplicate each Vacancy.

@@ -180,6 +180,20 @@ test('typed Vacancy category archives show public results and useful empty state
     await expect(page.getByRole('heading', { name: 'Geen vacatures gevonden' })).toBeVisible();
 });
 
+test('category overview exposes typed discovery links, breadcrumbs and sector Companies', async ({ page }) => {
+    await page.goto('/vacatures/categorieen');
+    await expect(page.getByRole('heading', { level: 1, name: 'Vacatures per categorie' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sectoren' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Functiegebieden' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /SaaS/ }).first()).toHaveAttribute('href', /\/vacatures\/sector\/saas$/);
+
+    await page.goto('/vacatures/sector/saas');
+    await expect(page.getByRole('navigation', { name: 'Broodkruimelnavigatie' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Broodkruimelnavigatie' }).getByText('Categorieën')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bedrijven in deze sector' })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+});
+
 test('configured direct-contact links are accessible in contact, footer and hero', async ({ page }) => {
     await page.goto('/contact');
     const whatsapp = page.getByRole('link', { name: /WhatsApp/ });

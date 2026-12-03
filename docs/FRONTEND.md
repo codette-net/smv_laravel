@@ -692,6 +692,14 @@ The report explicitly avoids unique-visitor, completed-application, hire, partne
 billable-click claims. There is no public/employer analytics UI and no cookie, fingerprint,
 IP, user-agent, referrer or identity tracking.
 
+### Category discovery
+
+`/vacatures/categorieen` provides separate Sectoren and Functiegebieden sections with public
+Vacancy counts and canonical archive links. Empty categories are omitted and an empty overview
+is noindex with a useful fallback. Typed archives expose accessible Dutch breadcrumbs, optional
+escaped introductions and, for sector archives, bounded explicitly linked public Companies.
+Function-area archives never infer Companies.
+
 SMV-118 is the coordinating UI/UX parent. SMV-118A completes the shared listing/card/filter
 polish described above, and SMV-118B completes Vacancy detail, publishing and Blog discovery
 polish. SMV-118C (Filament backoffice) and SMV-118D remain planned. SMV-118D preserves the original optional banner

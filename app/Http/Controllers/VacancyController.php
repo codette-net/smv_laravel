@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CategoryType;
 use App\Models\Category;
 use App\Models\Vacancy;
+use App\Support\Categories\PublicCategoryOverview;
 use App\Support\Seo\StructuredData;
 use App\Support\Vacancies\RelevantVacancies;
 use App\Support\Vacancies\VacancyDescription;
@@ -24,6 +25,7 @@ class VacancyController extends Controller
         string $category,
         VacancyFilterOptions $filterOptions,
         VacancySearch $vacancySearch,
+        PublicCategoryOverview $categoryOverview,
     ): View {
         $filter = (string) $request->route('taxonomy');
         $type = match ($filter) {
@@ -36,15 +38,24 @@ class VacancyController extends Controller
             ->where('slug', $category)
             ->firstOrFail();
 
-        $request->attributes->set('archiveCategory', $archiveCategory);
+        $ancestors = collect();
+        $ancestor = $archiveCategory->parent;
+        while ($ancestor !== null) {
+            $ancestors->prepend($ancestor);
+            $ancestor = $ancestor->parent;
+        }
 
-        return $this->index($request, $filterOptions, $vacancySearch);
+        $request->attributes->set('archiveCategory', $archiveCategory);
+        $request->attributes->set('archiveAncestors', $ancestors);
+
+        return $this->index($request, $filterOptions, $vacancySearch, $categoryOverview);
     }
 
-    public function index(Request $request, VacancyFilterOptions $filterOptions, VacancySearch $vacancySearch): View
+    public function index(Request $request, VacancyFilterOptions $filterOptions, VacancySearch $vacancySearch, PublicCategoryOverview $categoryOverview): View
     {
         /** @var Category|null $archiveCategory */
         $archiveCategory = $request->attributes->get('archiveCategory');
+        $archiveAncestors = $request->attributes->get('archiveAncestors', collect());
         $archiveFilter = $archiveCategory?->type === CategoryType::sector ? 'sector' : 'functiegebied';
         $filters = $vacancySearch->filters($request, $filterOptions);
         if ($archiveCategory !== null) {
@@ -88,12 +99,20 @@ class VacancyController extends Controller
             'archiveCategory' => $archiveCategory,
             'filterAction' => $archiveCategory?->publicVacancyUrl() ?? route('vacancies.index'),
             'filterBaseline' => $archiveCategory === null ? [] : [$archiveFilter => $archiveCategory->slug],
+            'metaDescription' => $archiveCategory?->seo_description ?: ($archiveCategory
+                ? 'Bekijk actuele vacatures binnen '.$archiveCategory->name.' en verfijn op locatie, dienstverband en ervaring.'
+                : 'Vind actuele sales- en marketingvacatures bij toonaangevende werkgevers.'),
             'seoCanonical' => $archiveCategory !== null
                 ? ($hasFilters || $page === 1 ? $archiveCategory->publicVacancyUrl() : $archiveCategory->publicVacancyUrl().'?page='.$page)
                 : ($hasFilters || $page === 1 ? route('vacancies.index') : route('vacancies.index', ['page' => $page])),
             'seoRobots' => $hasFilters || ($archiveCategory !== null && $vacancies->total() === 0)
                 ? 'noindex, follow'
                 : 'index, follow',
+            'categoryCompanies' => $archiveCategory?->type === CategoryType::sector
+                ? $categoryOverview->sectorCompanies($archiveCategory)
+                : collect(),
+            'categoryDescription' => $archiveCategory?->description,
+            'archiveAncestors' => $archiveAncestors,
         ]);
     }
 
