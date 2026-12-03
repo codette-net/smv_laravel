@@ -151,7 +151,7 @@
     </header>
 
 
-    {{-- Page content --}}
+                {{-- Page content --}}
     <div class="w-full px-4 py-8 sm:px-6 lg:px-8">
 
         <div class="mx-auto max-w-5xl">
@@ -160,6 +160,19 @@
 
                 {{-- Main content --}}
                 <main class="min-w-0 grow">
+
+                    @if ($company->sectors->isNotEmpty())
+                        <section class="mb-10" aria-labelledby="company-sectoren">
+                            <h2 id="company-sectoren" class="mb-4 text-xl font-bold leading-snug text-gray-800">Sectoren</h2>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach ($company->sectors as $sector)
+                                    <a class="max-w-full rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('vacancies.sectors.show', ['category' => $sector->slug]) }}" aria-label="Bekijk vacatures in sector {{ $sector->name }}">
+                                        <x-ui.badge variant="sector">{{ $sector->name }}</x-ui.badge>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
 
                     {{-- About --}}
                     @if ($descriptionHtml)

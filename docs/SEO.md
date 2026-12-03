@@ -111,6 +111,8 @@ canonical detail pattern.
 
 Company pages should provide useful unique content and crawlable links to active vacancies.
 Avoid thin pages when there is insufficient company information.
+Explicit Company Sector relationships are rendered as crawlable links to the typed Sector
+archive. Company-category values remain separate and never create Sector archive URLs.
 
 ## Blog SEO
 

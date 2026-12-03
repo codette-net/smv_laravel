@@ -29,7 +29,7 @@ enum CategoryType: string implements HasLabel
             self::function_area => 'Functiegebied',
             self::experience => 'Ervaring',
             self::vacancy_category => 'Vacaturecategorie',
-            self::job_type => 'Dienstverband',
+            self::job_type => 'Legacy dienstverband',
             self::career_level => 'Carrièreniveau',
             self::qualification => 'Opleidingsniveau',
             self::company_category => 'Bedrijfscategorie',

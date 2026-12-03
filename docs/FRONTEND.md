@@ -700,6 +700,11 @@ is noindex with a useful fallback. Typed archives expose accessible Dutch breadc
 escaped introductions and, for sector archives, bounded explicitly linked public Companies.
 Function-area archives never infer Companies.
 
+Public Company detail pages show every explicitly assigned Sector as a canonical linked badge;
+Company cards show at most two deterministically ordered Sector links when the relation is
+eager-loaded. Company categories remain separate and are never linked to Vacancy Sector
+archives. Vacancy Sector and Function Area badges retain their existing typed archive links.
+
 SMV-118 is the coordinating UI/UX parent. SMV-118A completes the shared listing/card/filter
 polish described above, and SMV-118B completes Vacancy detail, publishing and Blog discovery
 polish. SMV-118C (Filament backoffice) and SMV-118D remain planned. SMV-118D preserves the original optional banner
