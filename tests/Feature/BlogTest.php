@@ -224,7 +224,7 @@ test('blog posts keep manual vacancy and company relations while exposing only p
 
     $this->get(route('blog.show', $post))
         ->assertOk()
-        ->assertSee('Relevante vacatures')
+        ->assertSee('Gerelateerde vacatures')
         ->assertSee('Zichtbare gekoppelde vacature')
         ->assertDontSee('Concept gekoppelde vacature')
         ->assertDontSee('Verlopen gekoppelde vacature')
@@ -238,7 +238,7 @@ test('blog detail omits empty related content sections', function () {
 
     $this->get(route('blog.show', $post))
         ->assertOk()
-        ->assertDontSee('Relevante vacatures')
+        ->assertDontSee('Gerelateerde vacatures')
         ->assertDontSee('Gerelateerde bedrijven');
 });
 
@@ -446,6 +446,8 @@ test('an editor can manage blog taxonomy and manual content relations in Filamen
     $editor = User::factory()->create();
     $editor->assignRole('editor');
     $category = Category::factory()->create(['type' => CategoryType::blog_category]);
+    $functionArea = Category::factory()->create(['type' => CategoryType::function_area]);
+    $sector = Category::factory()->create(['type' => CategoryType::sector]);
     $vacancy = blogPublicVacancy(['title' => 'Selecteerbare vacature']);
     $company = blogPublicCompany(['name' => 'Selecteerbaar bedrijf']);
 
@@ -456,6 +458,8 @@ test('an editor can manage blog taxonomy and manual content relations in Filamen
             'status' => 'published',
             'published_at' => now()->toDateTimeString(),
             'categories' => [$category->id],
+            'functionAreas' => [$functionArea->id],
+            'sectors' => [$sector->id],
             'tags' => ['Strategie'],
             'vacancies' => [$vacancy->id],
             'companies' => [$company->id],
@@ -465,7 +469,7 @@ test('an editor can manage blog taxonomy and manual content relations in Filamen
 
     $post = BlogPost::query()->where('title', 'Redactioneel gekoppeld artikel')->sole();
 
-    expect($post->categories->pluck('id')->all())->toBe([$category->id])
+    expect($post->categories->pluck('id')->sort()->values()->all())->toBe(collect([$category->id, $functionArea->id, $sector->id])->sort()->values()->all())
         ->and($post->tagsWithType('blog')->pluck('name')->all())->toBe(['Strategie'])
         ->and($post->vacancies->pluck('id')->all())->toBe([$vacancy->id])
         ->and($post->companies->pluck('id')->all())->toBe([$company->id]);
@@ -479,6 +483,10 @@ test('editing a blog post synchronizes only its selected taxonomy and content re
     $categoryKept = Category::factory()->create(['type' => CategoryType::blog_category]);
     $categoryRemoved = Category::factory()->create(['type' => CategoryType::blog_category]);
     $categoryAdded = Category::factory()->create(['type' => CategoryType::blog_category]);
+    $functionAreaRemoved = Category::factory()->create(['type' => CategoryType::function_area]);
+    $functionArea = Category::factory()->create(['type' => CategoryType::function_area]);
+    $sectorRemoved = Category::factory()->create(['type' => CategoryType::sector]);
+    $sector = Category::factory()->create(['type' => CategoryType::sector]);
     $vacancyKept = blogPublicVacancy(['title' => 'Te behouden vacature']);
     $vacancyRemoved = blogPublicVacancy(['title' => 'Te verwijderen vacature']);
     $vacancyAdded = blogPublicVacancy(['title' => 'Nieuwe vacature']);
@@ -486,7 +494,7 @@ test('editing a blog post synchronizes only its selected taxonomy and content re
     $companyRemoved = blogPublicCompany(['name' => 'Te verwijderen bedrijf']);
     $companyAdded = blogPublicCompany(['name' => 'Nieuw bedrijf']);
     $post = BlogPost::factory()->published()->create();
-    $post->categories()->sync([$categoryKept->id, $categoryRemoved->id]);
+    $post->categories()->sync([$categoryKept->id, $categoryRemoved->id, $functionAreaRemoved->id, $sectorRemoved->id]);
     $post->vacancies()->sync([$vacancyKept->id, $vacancyRemoved->id]);
     $post->companies()->sync([$companyKept->id, $companyRemoved->id]);
     $post->syncTagsWithType(['Blijvende tag', 'Verwijderde tag'], 'blog');
@@ -495,6 +503,8 @@ test('editing a blog post synchronizes only its selected taxonomy and content re
     Livewire::actingAs($editor)->test(EditBlogPost::class, ['record' => $post->getRouteKey()])
         ->fillForm([
             'categories' => [$categoryKept->id, $categoryAdded->id],
+            'functionAreas' => [$functionArea->id],
+            'sectors' => [$sector->id],
             'tags' => ['Blijvende tag', 'Nieuwe tag'],
             'vacancies' => [$vacancyKept->id, $vacancyAdded->id],
             'companies' => [$companyKept->id, $companyAdded->id],
@@ -504,7 +514,7 @@ test('editing a blog post synchronizes only its selected taxonomy and content re
 
     $post->refresh();
 
-    expect($post->categories->pluck('id')->sort()->values()->all())->toBe(collect([$categoryKept->id, $categoryAdded->id])->sort()->values()->all())
+    expect($post->categories->pluck('id')->sort()->values()->all())->toBe(collect([$categoryKept->id, $categoryAdded->id, $functionArea->id, $sector->id])->sort()->values()->all())
         ->and($post->vacancies->pluck('id')->sort()->values()->all())->toBe(collect([$vacancyKept->id, $vacancyAdded->id])->sort()->values()->all())
         ->and($post->companies->pluck('id')->sort()->values()->all())->toBe(collect([$companyKept->id, $companyAdded->id])->sort()->values()->all())
         ->and($post->tagsWithType('blog')->pluck('name')->sort()->values()->all())->toBe(['Blijvende tag', 'Nieuwe tag']);
@@ -517,6 +527,8 @@ test('editing a blog post synchronizes only its selected taxonomy and content re
         ->and($companyRemoved->fresh()->relatedBlogPosts->pluck('id')->all())->not->toContain($post->id);
 
     $this->assertDatabaseMissing('categoryables', ['category_id' => $categoryRemoved->id, 'categoryable_id' => $post->id, 'categoryable_type' => BlogPost::class]);
+    $this->assertDatabaseMissing('categoryables', ['category_id' => $functionAreaRemoved->id, 'categoryable_id' => $post->id, 'categoryable_type' => BlogPost::class]);
+    $this->assertDatabaseMissing('categoryables', ['category_id' => $sectorRemoved->id, 'categoryable_id' => $post->id, 'categoryable_type' => BlogPost::class]);
     $this->assertDatabaseMissing('blog_post_vacancy', ['blog_post_id' => $post->id, 'vacancy_id' => $vacancyRemoved->id]);
     $this->assertDatabaseMissing('blog_post_company', ['blog_post_id' => $post->id, 'company_id' => $companyRemoved->id]);
     expect(DB::table('taggables')->where([

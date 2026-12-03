@@ -3,6 +3,7 @@
 use App\Enums\BlogPostStatus;
 use App\Enums\CategoryType;
 use App\Models\BlogPost;
+use App\Models\Category;
 use App\Models\User;
 use Database\Seeders\BlogContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +17,8 @@ test('real blog content can be seeded twice without duplicate posts taxonomy or 
     User::factory()->create();
 
     $this->seed(BlogContentSeeder::class);
+    $functionArea = Category::factory()->create(['type' => CategoryType::function_area]);
+    BlogPost::query()->firstOrFail()->categories()->attach($functionArea);
     $this->seed(BlogContentSeeder::class);
 
     $sourceSlugs = [
@@ -33,6 +36,8 @@ test('real blog content can be seeded twice without duplicate posts taxonomy or 
         ->and(BlogPost::query()->whereHas('tags', fn ($query) => $query
             ->where('type', 'blog'))->count())->toBe(8)
         ->and(DB::table('media')->where('collection_name', 'featured')->count())->toBe(7);
+
+    expect(BlogPost::query()->firstOrFail()->functionAreas->modelKeys())->toBe([$functionArea->id]);
 
     $withoutCover = BlogPost::query()->where('slug', 'remarketing-en-retargeting-uitgelegd')->firstOrFail();
     expect($withoutCover->getFirstMedia('featured'))->toBeNull();

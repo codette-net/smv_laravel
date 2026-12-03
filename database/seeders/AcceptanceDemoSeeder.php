@@ -49,6 +49,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Models\VacancyDetailView;
 use App\Payments\PaymentOperationResult;
+use App\Support\Blog\SyncBlogPostTaxonomy;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -84,6 +85,7 @@ final class AcceptanceDemoSeeder extends Seeder
             $sources = $this->seedImportSources($users['admin'], $companies);
             $runs = $this->seedImportHistory($sources, $users['admin']);
             $vacancies = $this->seedVacancies($companies, $sources, $runs);
+            $this->seedBlogRelevance($vacancies);
 
             $this->seedAccountHistory($users['candidate'], $companies, $vacancies);
             $this->seedAccountHistory($users['dual'], $companies, $vacancies);
@@ -747,6 +749,30 @@ final class AcceptanceDemoSeeder extends Seeder
         ], $categories['internal'], ['acceptance', 'placement', 'refund-review']);
 
         return $vacancies;
+    }
+
+    /** @param array<string, Vacancy> $vacancies */
+    private function seedBlogRelevance(array $vacancies): void
+    {
+        $post = BlogPost::query()
+            ->where('slug', 'zo-bouw-je-een-moderne-contentstrategie')
+            ->first();
+
+        if ($post === null) {
+            return;
+        }
+
+        $post->vacancies()->sync([$vacancies['internal']->id]);
+        app(SyncBlogPostTaxonomy::class)(
+            $post,
+            CategoryType::function_area,
+            $this->categories([CategoryType::function_area->value => 'business-development']),
+        );
+        app(SyncBlogPostTaxonomy::class)(
+            $post,
+            CategoryType::sector,
+            $this->categories([CategoryType::sector->value => 'fintech']),
+        );
     }
 
     /** @return array<string, list<int>> */

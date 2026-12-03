@@ -28,6 +28,11 @@ php artisan migrate:fresh --seeder=Database\Seeders\AcceptanceDemoSeeder
 
 The normal `DatabaseSeeder` and the existing factory/test setup remain unchanged. Existing
 Blog content is reused only when the database has no Blog posts; it is not duplicated on reruns.
+When the stable `zo-bouw-je-een-moderne-contentstrategie` fixture exists, it receives the
+manual `Accountmanager interne sollicitaties` link plus explicit `business-development`
+function-area and `fintech` sector associations. This demonstrates manual-first ordering,
+typed fallback and deduplication with `Business developer externe sollicitatielink`, without
+adding unrelated filler.
 
 ## Fixture accounts
 

@@ -40,13 +40,13 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="text-sm font-semibold uppercase tracking-wide text-blue-700">Gerelateerd</p>
-                        <h2 class="mt-1 text-2xl font-bold text-slate-900" id="gerelateerde-vacatures">Relevante vacatures</h2>
+                        <h2 class="mt-1 text-2xl font-bold text-slate-900" id="gerelateerde-vacatures">Gerelateerde vacatures</h2>
                     </div>
                     <a class="font-semibold text-blue-700 transition hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('vacancies.index') }}">Bekijk alle vacatures</a>
                 </div>
                 <div class="mt-6 space-y-4">
                     @foreach ($relatedVacancies as $vacancy)
-                        <x-vacancy.card :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
+                        <x-company.vacancy-card :vacancy="$vacancy" />
                     @endforeach
                 </div>
             </section>

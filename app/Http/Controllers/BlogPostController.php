@@ -6,6 +6,7 @@ use App\Enums\CategoryType;
 use App\Models\BlogPost;
 use App\Models\Category;
 use App\Support\Seo\StructuredData;
+use App\Support\Vacancies\RelevantVacancies;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -91,13 +92,15 @@ class BlogPostController extends Controller
         ]);
     }
 
-    public function show(BlogPost $blogPost): View
+    public function show(BlogPost $blogPost, Request $request, RelevantVacancies $relevantVacancies): View
     {
         abort_unless(BlogPost::query()->publiclyVisible()->whereKey($blogPost->getKey())->exists(), 404);
 
         $blogPost->load([
             'media',
             'categories' => fn ($query) => $query->where('type', CategoryType::blog_category->value),
+            'functionAreas',
+            'sectors',
             'tags' => fn ($query) => $query->where('type', 'blog'),
         ]);
         $description = Str::limit(StructuredData::plainText($blogPost->excerpt ?: $blogPost->content), 155);
@@ -107,14 +110,7 @@ class BlogPostController extends Controller
             'featuredImageUrl' => $blogPost->publicFeaturedImageUrl(),
             'metaDescription' => $description,
             'structuredData' => StructuredData::blogPosting($blogPost),
-            'relatedVacancies' => $blogPost->vacancies()
-                ->publiclyVisible()
-                ->withSavedStateFor(auth()->user())
-                ->with(['company.media', 'categories'])
-                ->orderByDesc('published_at')
-                ->orderByDesc('id')
-                ->limit(3)
-                ->get(),
+            'relatedVacancies' => $relevantVacancies->forBlogPost($blogPost, $request->user()),
             'relatedCompanies' => $blogPost->companies()
                 ->publiclyVisible()
                 ->withSavedStateFor(auth()->user())

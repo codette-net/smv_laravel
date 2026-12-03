@@ -49,6 +49,16 @@ test('public visitor can navigate the critical content routes', async ({ page })
     await expect(page.getByRole('heading', { level: 1 })).toContainText('moderne contentstrategie');
 });
 
+test('Blog detail exposes deterministic related Vacancies without unrelated filler', async ({ page }) => {
+    await page.goto('/blog/zo-bouw-je-een-moderne-contentstrategie');
+
+    const related = page.getByRole('region', { name: 'Gerelateerde vacatures' });
+    await expect(related).toBeVisible();
+    await expect(related.getByRole('link', { name: /Accountmanager interne sollicitaties/ })).toBeVisible();
+    await expect(related.getByRole('link', { name: /Business developer externe sollicitatielink/ })).toBeVisible();
+    await expect(related).not.toContainText('Marketingcoördinator per e-mail');
+});
+
 test('shared public navigation constrains the logo and keeps menu and scroll controls accessible', async ({ page }) => {
     for (const width of [320, 375, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 800 });

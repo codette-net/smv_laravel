@@ -132,7 +132,7 @@ The evidence and proposed policy for this phase are documented in
 | SMV-085 Public sector/function-area archives | **NOT STARTED** | Add type-safe overview/detail routes, counts, filters, pagination and public Company context. |
 | SMV-086 Linked public taxonomy labels | **NOT STARTED** | Link deliberate Vacancy/Company taxonomy labels to canonical archives without nested links. |
 | SMV-087 Relevant Vacancies for Company and Vacancy detail | **NOT STARTED** | Apply visibility-safe, deduplicated relevance and featured ordering to existing blocks. |
-| SMV-088 Blog editorial taxonomy fallback | **NOT STARTED** | Preserve manual Blog relations and add explicit function-area/sector fallback selection. |
+| SMV-088 Blog editorial taxonomy fallback | **DONE** | Manual Blog relations rank first; explicitly selected typed function areas and sectors provide bounded public fallback without filler. |
 | SMV-089 Discovery SEO and regression gate | **NOT STARTED** | Verify archive SEO/sitemap policy, visibility, performance and cross-feature regressions. |
 
 ## Next work queue
@@ -931,9 +931,9 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-088 — Blog editorial taxonomy fallback
 
-- **Classification/status:** MVP — NOT STARTED.
+- **Classification/status:** MVP — DONE (SMV-088, 3 December 2026).
 - **Goal/evidence:** retain implemented manual `BlogPost::vacancies()`/`companies()` and add
-  explicit sector/function-area fallback only when manual public Vacancies do not fill three.
+  explicit sector/function-area fallback after eligible manual Vacancies.
 - **In scope:** separate Filament selectors for explicit function areas/sectors; manual-first,
   then function-area, then sector ranking; public filtering, deduplication and existing cards.
 - **Out of scope:** matching Blog category/tag slugs, AI recommendations, related-post logic
@@ -941,12 +941,12 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 - **Dependencies:** SMV-084 taxonomy ownership; can follow SMV-087 query/ranking conventions.
 - **Acceptance:** manual relations remain intact and first; hidden manual records do not leak;
   explicit taxonomy fills only remaining slots; featured is secondary to relevance; maximum
-  three and no unrelated filler.
+  six and no unrelated filler.
 - **Tests/verification:** manual + fallback mix, typed slug collisions, expired records,
   deduplication, inverse existing relations and Filament sync/detach.
 - **Documentation:** `BLOG.md`, `DATA_MODEL.md`, `ARCHITECTURE.md`, `SEO.md`.
-- **Open decision:** whether editors need manual order; recommended defer pivot `sort_order`
-  until editorial evidence requires it.
+- **Decision:** preserve the established manual publication-date/ID order; defer pivot
+  `sort_order` until editorial evidence requires it.
 - **Effort:** medium — existing relations are strong; explicit taxonomy and ranking are new.
 
 #### SMV-089 — Discovery SEO, sitemap and regression gate
