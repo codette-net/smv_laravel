@@ -135,6 +135,15 @@ Vacancy sector and function-area archives route through `VacancyController` into
 query, and no second search or Category model exists. Only categories with eligible public
 Vacancies enter the sitemap; valid empty archives remain reachable but noindex.
 
+Detail-page Vacancy discovery uses `RelevantVacancies` as a separate bounded presentation
+query. Company detail selects at most six own public Vacancies. Vacancy detail selects at most
+six candidates in deterministic relevance order: same Company, an exact shared typed function
+area, then an exact shared typed sector. Relevance precedes featured state; each group then uses
+featured, publication date and ID ordering. SQL `EXISTS` predicates keep taxonomy matches typed
+and deduplicated, while the existing Vacancy and Company public scopes remain authoritative.
+The result query eager-loads the Company media and Vacancy categories used by the shared compact
+card and never loads the Vacancy catalogue into memory.
+
 ## Admin architecture
 
 Filament should manage the operational data needed by the business, including at minimum the domains that exist in the final MVP.

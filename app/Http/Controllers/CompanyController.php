@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Support\Companies\CompanyDescription;
 use App\Support\Seo\StructuredData;
+use App\Support\Vacancies\RelevantVacancies;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -60,7 +61,7 @@ class CompanyController extends Controller
         ]);
     }
 
-    public function show(Company $company): View
+    public function show(Company $company, RelevantVacancies $relevantVacancies): View
     {
         abort_unless($company->isPubliclyVisible(), 404);
 
@@ -73,12 +74,7 @@ class CompanyController extends Controller
             auth()->user()?->savedCompanies()->whereKey($company)->exists() ?? false,
         );
 
-        $vacancies = $company->vacancies()
-            ->with(['company', 'categories'])
-            ->publiclyVisible()
-            ->withSavedStateFor(auth()->user())
-            ->latest()
-            ->get();
+        $vacancies = $relevantVacancies->forCompany($company, auth()->user());
 
         $companyDescription = app(CompanyDescription::class);
         $description = $companyDescription->plainText($company->description ?? $company->tagline);

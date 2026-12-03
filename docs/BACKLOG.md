@@ -909,10 +909,11 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-087 — Relevant Vacancies on Company and Vacancy detail
 
-- **Classification/status:** MVP — NOT STARTED.
-- **Goal/evidence:** improve existing Company and Vacancy blocks without duplicating them.
-  Company detail already loads own public Vacancies; Vacancy detail currently returns at most
-  three same-Company public Vacancies.
+- **Classification/status:** MVP — DONE (SMV-087, 2 December 2026).
+- **Goal/evidence:** the existing Company and Vacancy blocks now share one bounded relevance
+  query service and the established compact Vacancy card. Company detail shows at most six own
+  public Vacancies; Vacancy detail ranks at most six candidates by Company, function area and
+  sector without unrelated filler.
 - **In scope:** Company label “Vacatures bij dit bedrijf”, maximum six and featured-first;
   Vacancy ranking same Company → shared function area → shared sector, featured within group,
   deterministic ordering, deduplication and eager loading.
@@ -924,7 +925,8 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 - **Tests/verification:** ranking precedence, featured ties, duplicate category matches,
   expired/filled/future/deleted records, hidden Company, deterministic limit and query count.
 - **Documentation:** `ARCHITECTURE.md`, `MVP.md`, `FRONTEND.md`.
-- **Open decision:** Company limit/CTA; recommended six and Company-filtered `/vacatures`.
+- **Decision:** the Company limit is six; a Company-filtered `/vacatures` CTA appears only when
+  more public Vacancies exist than the preview can show.
 - **Effort:** medium — bounded ranking query and existing component consolidation.
 
 #### SMV-088 — Blog editorial taxonomy fallback
