@@ -74,6 +74,24 @@ test('password recovery forms are public Dutch pages', function () {
         ->assertSee('value="test@example.com"', false);
 });
 
+test('public password fields provide an accessible reveal control without changing submission semantics', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('x-bind:type="visible ? \'text\' : \'password\'"', false)
+        ->assertSee('x-bind:aria-label="visible ? \'Verberg wachtwoord\' : \'Toon wachtwoord\'"', false)
+        ->assertSee('type="button"', false);
+
+    $this->get(route('register.job-seeker'))
+        ->assertOk()
+        ->assertSee('Wachtwoord bevestigen')
+        ->assertSee('Verberg wachtwoord', false);
+
+    $this->get(route('password.reset', ['token' => 'test-token', 'email' => 'test@example.com']))
+        ->assertOk()
+        ->assertSee('Nieuw wachtwoord bevestigen')
+        ->assertSee('Toon wachtwoord', false);
+});
+
 test('registration sends Dutch verification guidance without blocking account access', function () {
     Notification::fake();
 

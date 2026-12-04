@@ -16,6 +16,7 @@
     $selectedLabel = $options->get($currentValue, $placeholder);
     $errorMessage = $error ?: $errors->first($name);
     $menuId = $id.'-options';
+    $xAttributes = $attributes->whereStartsWith('x-');
 @endphp
 
 <div>
@@ -39,6 +40,8 @@
             syncFromInput() { this.value = this.$refs.input.value; this.syncLabel(); },
             openMenu() { this.open = true; this.$nextTick(() => { const selected = this.$refs.options.querySelector('[aria-selected=true]'); (selected ?? this.$refs.options.querySelector('button'))?.focus(); }); }
         }"
+        x-modelable="value"
+        {{ $xAttributes }}
         x-on:select-dropdown-sync.window="syncFromInput()"
     >
         <select
@@ -48,7 +51,6 @@
             x-show="! enhanced"
             :disabled="enhanced"
             @if ($required) required @endif
-            {{ $attributes->whereStartsWith('x-') }}
         >
             <option value="">{{ $placeholder }}</option>
             @foreach ($options as $optionValue => $optionLabel)
@@ -64,7 +66,6 @@
             disabled
             :disabled="! enhanced"
             @if ($required) required @endif
-            {{ $attributes->whereStartsWith('x-') }}
         >
         <button
             class="btn min-w-44 w-full justify-between rounded-lg border border-slate-300 bg-white text-gray-700 shadow-sm transition hover:border-slate-400 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"

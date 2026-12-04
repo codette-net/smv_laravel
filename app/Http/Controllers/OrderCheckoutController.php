@@ -41,7 +41,7 @@ class OrderCheckoutController extends Controller
         }
 
         return to_route('account.orders.show', $order)
-            ->with('payment_status', 'De betalingspoging is gestart. Vernieuw de pagina om de actuele status te bekijken.');
+            ->with('payment_status', 'We controleren uw betaling. Vernieuw de pagina om de actuele status te bekijken.');
     }
 
     public function success(Order $order): View

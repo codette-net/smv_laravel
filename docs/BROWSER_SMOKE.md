@@ -242,6 +242,20 @@ The focused Pest matrix remains authoritative for canonical/robots metadata, sit
 visibility, typed slug collisions, deterministic related ranking, compensation boundaries and
 structured data. No Playwright process or shared database is started by SMV-089.
 
+### Final public UX polish (SMV-122)
+
+Prepared local browser review should cover reactive compensation preview states on the employer
+form, password reveal controls on login/registration/reset, customer-friendly payment result copy
+and the Company cover/profile transition at desktop and mobile widths. Run focused scenarios only
+in the guarded disposable environment:
+
+```text
+npm run test:browser -- tests/Browser/public.spec.mjs --grep "company|payment|password"
+npm run test:browser -- tests/Browser/accounts.spec.mjs --grep "compensation|password|payment"
+```
+
+The Playwright checks are prepared for review and are not executed automatically by SMV-122.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

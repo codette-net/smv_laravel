@@ -180,10 +180,13 @@ test('browser success and cancellation returns never confirm or cancel payment s
     $this->actingAs($owner)
         ->get(route('account.orders.success', $order))
         ->assertOk()
-        ->assertSee('wachten op de betaalbevestiging');
+        ->assertSee('wachten op de betaalbevestiging')
+        ->assertSee('wordt nog verwerkt')
+        ->assertDontSee('webhook');
     $this->get(route('account.orders.cancelled', $order))
         ->assertOk()
-        ->assertSee('niet automatisch geannuleerd');
+        ->assertSee('probeer de betaling opnieuw')
+        ->assertDontSee('webhook');
 
     expect($payment->fresh()->status)->toBe(PaymentStatus::Pending)
         ->and($order->fresh()->status)->toBe(OrderStatus::PendingPayment);

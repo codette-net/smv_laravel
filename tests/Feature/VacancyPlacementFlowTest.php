@@ -138,7 +138,10 @@ test('an existing user logs in and returns to the selected package flow', functi
     $this->assertAuthenticatedAs($user);
     $this->get(route('vacancy-placement.create'))
         ->assertOk()
-        ->assertSee('Standaard');
+        ->assertSee('Standaard')
+        ->assertSee('x-modelable="value"', false)
+        ->assertSee('Geen vergoeding opgegeven')
+        ->assertSee('Het maximum moet gelijk zijn aan of hoger zijn dan het minimum');
 });
 
 test('an employer creates only a private protected draft for an owned company', function () {

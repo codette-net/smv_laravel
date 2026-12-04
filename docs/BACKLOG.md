@@ -131,9 +131,10 @@ The evidence and proposed policy for this phase are documented in
 | SMV-084 Sector/function-area ownership and administration | **DONE** | Company Sector administration, hardened Vacancy selectors, hierarchy validation and typed import/sync boundaries use the existing Category architecture. |
 | SMV-085 Public sector/function-area archives | **DONE** | Combined category overview, editorial copy, accessible breadcrumbs, descendant-aware public counts, sector-linked Companies, archive SEO and sitemap eligibility are implemented and covered by focused tests. |
 | SMV-086 Linked public taxonomy labels | **DONE** | Public Company Sector labels now link to typed archives; existing Vacancy labels were verified, and Filament legacy type labels are unambiguous. |
-| SMV-087 Relevant Vacancies for Company and Vacancy detail | **NOT STARTED** | Apply visibility-safe, deduplicated relevance and featured ordering to existing blocks. |
+| SMV-087 Relevant Vacancies for Company and Vacancy detail | **DONE** | Visibility-safe, deduplicated relevance and featured ordering are implemented in the shared bounded query service. |
 | SMV-088 Blog editorial taxonomy fallback | **DONE** | Manual Blog relations rank first; explicitly selected typed function areas and sectors provide bounded public fallback without filler. |
-| SMV-089 Discovery SEO and regression gate | **NOT STARTED** | Verify archive SEO/sitemap policy, visibility, performance and cross-feature regressions. |
+| SMV-089 Discovery SEO and regression gate | **IN REVIEW** | Archive SEO/sitemap policy and cross-feature regression coverage are implemented; local runtime verification remains required. |
+| SMV-122 Final public UX and release polish | **IN REVIEW** | Reactive employer compensation preview, shared password visibility controls, Dutch payment-state copy and scroll-aware Company profile presentation. |
 
 ## Next work queue
 

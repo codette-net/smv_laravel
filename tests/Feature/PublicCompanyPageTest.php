@@ -72,6 +72,18 @@ test('the public company page uses Media Library media and handles missing media
         ->assertSee('Bedrijf zonder media');
 });
 
+test('company profile header has a static fallback and scroll-aware enhancement hook', function () {
+    $company = publicCompany(['name' => 'Scrollbaar bedrijf']);
+
+    $this->get(route('bedrijven.show', $company))
+        ->assertOk()
+        ->assertSee('x-ref="profileSentinel"', false)
+        ->assertSee('IntersectionObserver', false)
+        ->assertSee("rootMargin: '-64px 0px 0px 0px'", false)
+        ->assertSee('motion-reduce:transition-none', false)
+        ->assertSee('Scrollbaar bedrijf');
+});
+
 test('only current published vacancies are shown for a company', function () {
     $company = publicCompany();
     companyVacancy($company, ['title' => 'Zichtbare vacature']);

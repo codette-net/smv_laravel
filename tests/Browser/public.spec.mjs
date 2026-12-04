@@ -199,6 +199,49 @@ test('category overview exposes typed discovery links, breadcrumbs and sector Co
     await expect(companySector).toHaveAttribute('href', /\/vacatures\/sector\//);
 });
 
+test('Company profile transitions from the cover presentation to a readable scrolled header', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/bedrijven/acceptance-company-complete');
+    const profile = page.locator('[x-ref="profileSentinel"]').locator('xpath=..');
+    const profileHeader = profile.locator('header').first();
+    const cover = profile.locator('img[alt=""]').first();
+    const logo = profile.getByRole('img', { name: /Logo van Noorderlicht Sales Studio/ });
+    const navigation = page.getByRole('navigation', { name: 'Hoofdnavigatie' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Noorderlicht Sales Studio' })).toBeVisible();
+    await expect(cover).toBeVisible();
+    await expect(cover).toHaveClass(/object-cover/);
+    await expect(logo).toHaveClass(/object-cover/);
+    await expect(profileHeader).toHaveClass(/-mt-28/);
+    const [coverBox, logoBox, navigationBox] = await Promise.all([cover.boundingBox(), logo.boundingBox(), navigation.boundingBox()]);
+    expect(coverBox).not.toBeNull();
+    expect(logoBox).not.toBeNull();
+    expect(navigationBox).not.toBeNull();
+    expect(coverBox.y).toBeGreaterThanOrEqual(navigationBox.y + navigationBox.height - 1);
+    expect(logoBox.y).toBeLessThan(coverBox.y + coverBox.height);
+    expect(logoBox.y + logoBox.height).toBeGreaterThan(coverBox.y + coverBox.height - (logoBox.height * 0.75));
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(profileHeader).toHaveClass(/-translate-y-4/);
+    await expect(profileHeader).toHaveClass(/backdrop-blur-xl/);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(profileHeader).toHaveClass(/bg-white\/80/);
+    await expectNoHorizontalOverflow(page);
+});
+
+test('Company profile remains readable on mobile with reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/bedrijven/acceptance-company-complete');
+
+    const profile = page.locator('[x-ref="profileSentinel"]').locator('xpath=..');
+    const profileHeader = profile.locator('header').first();
+    const logo = profile.getByRole('img', { name: /Logo van Noorderlicht Sales Studio/ });
+
+    await expect(profile.getByRole('heading', { level: 1, name: 'Noorderlicht Sales Studio' })).toBeVisible();
+    await expect(logo).toBeVisible();
+    await expect(profileHeader).toHaveCSS('transition-property', 'none');
+    await expectNoHorizontalOverflow(page);
+});
+
 test('configured direct-contact links are accessible in contact, footer and hero', async ({ page }) => {
     await page.goto('/contact');
     const whatsapp = page.getByRole('link', { name: /WhatsApp/ });
