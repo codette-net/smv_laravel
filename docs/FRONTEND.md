@@ -667,6 +667,15 @@ manual editorial links remain first in their established publication-date/ID ord
 by exact explicitly selected function-area and sector matches. Automatic groups are featured
 first and then date/ID ordered. The section is hidden when no relevant public result exists.
 
+SMV-122 completes focused public release polish without changing domain behavior. Employer
+compensation previews update locally while amounts are typed, including explicit invalid-range
+feedback; the shared `x-ui.input` renders keyboard-operable Dutch show/hide controls for public
+password fields. Checkout result pages describe pending, confirmed and interrupted payments in
+customer language without exposing webhook or reconciliation terminology. Company detail keeps
+one semantic identity block and uses an IntersectionObserver enhancement to transition from a
+larger initial cover presentation to a restrained translucent profile header; static fallback,
+image fallbacks and reduced-motion behavior remain usable without JavaScript.
+
 SMV-084 adds no public redesign. In Filament, Company editing now presents separate
 **Categorieën** and **Sectoren** multi-selects with parent-aware labels; Vacancy Sector and
 Function Area controls retain the same convention. Typed validation prevents forged cross-type

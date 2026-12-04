@@ -20,39 +20,58 @@
 
 @section('content')
 
-    {{-- Profile background --}}
-    <div class="h-56 bg-gray-200">
-        @if ($coverUrl)
-            <img
-                class="h-full w-full object-cover"
-                src="{{ $coverUrl }}"
-                alt=""
-                width="2560"
-                height="440"
-            >
-        @else
-            <div class="smv-hero-light h-full w-full"></div>
-        @endif
-    </div>
+    <section
+        class="relative isolate pt-16 sm:pt-20"
+        x-data="{
+            profileScrolled: false,
+            observer: null,
+            init() {
+                if (!('IntersectionObserver' in window)) return;
+                this.observer = new IntersectionObserver(([entry]) => {
+                    this.profileScrolled = !entry.isIntersecting;
+                }, { threshold: 0, rootMargin: '-64px 0px 0px 0px' });
+                this.observer.observe(this.$refs.profileSentinel);
+            },
+            destroy() { this.observer?.disconnect(); }
+        }"
+    >
+        {{-- Profile background remains visually stationary while the identity panel scrolls over it. --}}
+        <div class="sticky top-16 z-0 h-[clamp(20rem,48vw,32rem)] min-h-[20rem] overflow-hidden bg-gray-200 sm:top-20">
+            @if ($coverUrl)
+                <img
+                    class="h-full w-full object-cover"
+                    src="{{ $coverUrl }}"
+                    alt=""
+                    width="2560"
+                    height="440"
+                >
+            @else
+                <div class="smv-hero-light h-full w-full"></div>
+            @endif
+        </div>
+        <div x-ref="profileSentinel" class="relative z-10 h-px" aria-hidden="true"></div>
 
 
     {{-- Header --}}
-    <header class="border-b border-gray-200 bg-white/70 pb-6 text-center backdrop-blur-sm">
+    <header
+        class="relative z-10 -mt-28 border border-white/60 pb-6 text-center transition-[margin,background-color,box-shadow,transform] duration-500 motion-reduce:transition-none sm:-mt-32"
+        :class="profileScrolled ? 'sticky top-20 -translate-y-4 bg-white/70 shadow-xl shadow-slate-900/15 backdrop-blur-xl motion-reduce:translate-y-0' : 'bg-white/80 backdrop-blur-md'"
+    >
 
         <div class="w-full px-4 sm:px-6 lg:px-8">
 
             <div class="mx-auto max-w-3xl">
 
                 {{-- Logo --}}
-                <div class="-mt-12 mb-2">
+                <div class="-mt-14 mb-2">
 
                     <div class="inline-flex">
 
-                        <div class="flex size-[104px] -mt-12 items-center justify-center overflow-hidden rounded-full border-4 border-blue-400/50 bg-white shadow-sm">
+                        <div class="flex size-[104px] items-center justify-center overflow-hidden rounded-full border-4 border-blue-400/50 bg-white shadow-sm">
 
                             @if ($logoUrl)
                                 <img
-                                    class="h-full w-full object-contain p-2"
+                                    class="h-full w-full object-cover"
                                     src="{{ $logoUrl }}"
                                     width="104"
                                     height="104"
@@ -149,6 +168,8 @@
         </div>
 
     </header>
+
+    </section>
 
 
                 {{-- Page content --}}

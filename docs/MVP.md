@@ -27,6 +27,11 @@ reversal boundary on top of the completed payment and entitlement foundation. It
 - inventory and map valuable legacy URLs once exports are available;
 - complete accessibility, end-to-end, migration and launch validation.
 
+SMV-122 adds only final public presentation polish on top of these boundaries: reactive employer
+compensation feedback, accessible password visibility controls, customer-facing Dutch payment
+status wording and a scroll-aware Company profile header. It does not alter payment, webhook,
+publication, entitlement or authentication rules.
+
 General Contact submissions use Laravel Mail with a configurable recipient, retain no
 database record and require no account. Direct employer Vacancy advertising is a
 separate staged flow (SMV-078), rather than an expansion of the Contact form. Guests may

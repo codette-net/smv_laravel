@@ -30,7 +30,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="public-site-surface font-inter text-slate-700 antialiased">
-<div class="flex min-h-screen flex-col overflow-hidden">
+<div class="flex min-h-screen flex-col overflow-x-clip">
     <div class="h-px" id="public-nav-sentinel" aria-hidden="true"></div>
     <x-app.header :dark-at-top="$darkHeaderAtTop" />
 

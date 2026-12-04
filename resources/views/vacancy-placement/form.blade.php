@@ -98,24 +98,37 @@
                         $compensationMaximum = $fieldValue('compensation_max', $compensationInput['maximum']);
                         $compensationSalaryBasis = (string) $fieldValue('compensation_salary_basis', $compensationInput['salary_basis']);
                     @endphp
-                    <fieldset
-                        x-data="{
-                            type: @js($compensationType),
-                            minimum: @js((string) ($compensationMinimum ?? '')),
-                            maximum: @js((string) ($compensationMaximum ?? '')),
-                            format(value) { return value === '' ? null : new Intl.NumberFormat('nl-NL').format(Number(value)); },
-                            preview() {
-                                const min = this.format(this.minimum);
-                                const max = this.format(this.maximum);
-                                if (!this.type || (!min && !max)) return 'Geen vergoeding opgegeven';
-                                const amount = min && max ? `€ ${min} – € ${max}` : (min ? `Vanaf € ${min}` : `Tot € ${max}`);
-                                return amount + ({
-                                    gross_monthly_salary: ' bruto per maand',
-                                    gross_hourly_wage: ' bruto per uur',
-                                    freelance_hourly_rate: ' per uur (ZZP)'
-                                }[this.type] ?? '');
-                            }
-                        }"
+                        <fieldset
+                            x-data="{
+                                type: @js($compensationType),
+                                minimum: @js((string) ($compensationMinimum ?? '')),
+                                maximum: @js((string) ($compensationMaximum ?? '')),
+                                number(value) {
+                                    return /^\d+(?:[.,]\d+)?$/.test(value) ? Number(String(value).replace(',', '.')) : null;
+                                },
+                                format(value) {
+                                    const number = this.number(value);
+                                    return number === null ? null : new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2 }).format(number);
+                                },
+                                invalidRange() {
+                                    const min = this.number(this.minimum);
+                                    const max = this.number(this.maximum);
+                                    return min !== null && max !== null && max < min;
+                                },
+                                preview() {
+                                    if ((this.minimum !== '' && !this.number(this.minimum)) || (this.maximum !== '' && !this.number(this.maximum))) return 'Vul een geldig bedrag in';
+                                    if (this.invalidRange()) return 'Het maximum moet gelijk zijn aan of hoger zijn dan het minimum';
+                                    const min = this.format(this.minimum);
+                                    const max = this.format(this.maximum);
+                                    if (!this.type || (!min && !max)) return 'Geen vergoeding opgegeven';
+                                    const amount = min && max ? `€ ${min} – € ${max}` : (min ? `Vanaf € ${min}` : `Tot € ${max}`);
+                                    return amount + ({
+                                        gross_monthly_salary: ' bruto per maand',
+                                        gross_hourly_wage: ' bruto per uur',
+                                        freelance_hourly_rate: ' per uur (ZZP)'
+                                    }[this.type] ?? '');
+                                }
+                            }"
                     >
                         <legend class="text-lg font-semibold text-slate-900">Vergoeding</legend>
                         <p class="mt-2 text-sm leading-6 text-slate-600">Kies eerst het type vergoeding. Bedragen zijn optioneel en worden niet naar een andere periode omgerekend.</p>

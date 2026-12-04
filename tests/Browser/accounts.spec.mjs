@@ -84,7 +84,14 @@ test('unverified candidate can verify and complete password recovery through iso
     await expect(page.getByRole('status')).toContainText('Als dit e-mailadres bij ons bekend is');
 
     await page.goto(authLink('password-reset', email));
-    await page.getByLabel('Nieuw wachtwoord', { exact: true }).fill('BrowserNieuw123');
+    const resetPassword = page.getByLabel('Nieuw wachtwoord', { exact: true });
+    const resetToggle = resetPassword.locator('xpath=..').getByRole('button');
+    await expect(resetPassword).toHaveAttribute('type', 'password');
+    await resetToggle.click();
+    await expect(resetPassword).toHaveAttribute('type', 'text');
+    await resetToggle.click();
+    await expect(resetPassword).toHaveAttribute('type', 'password');
+    await resetPassword.fill('BrowserNieuw123');
     await page.getByLabel('Nieuw wachtwoord bevestigen').fill('BrowserNieuw123');
     await page.getByRole('button', { name: 'Wachtwoord wijzigen' }).click();
     await expect(page).toHaveURL(/\/inloggen$/);
@@ -93,6 +100,16 @@ test('unverified candidate can verify and complete password recovery through iso
     await page.getByLabel('Wachtwoord').fill('BrowserNieuw123');
     await page.getByRole('button', { name: 'Inloggen' }).click();
     await expect(page).toHaveURL(/\/account$/);
+});
+
+test('employer compensation preview rejects invalid ranges without a server round-trip', async ({ page }) => {
+    await openVacancyPlacementEditor(page);
+    await chooseSharedSelect(page, 'Type vergoeding', 'Bruto maandsalaris');
+    await page.getByLabel('Minimum (€)').fill('5000');
+    await page.getByLabel('Maximum (€)').fill('4000');
+    await expect(page.getByText('Het maximum moet gelijk zijn aan of hoger zijn dan het minimum')).toBeVisible();
+    await page.getByLabel('Maximum (€)').fill('');
+    await expect(page.getByText('Vanaf € 5.000 bruto per maand')).toBeVisible();
 });
 
 test('expired authentication links fail closed without changing account access', async ({ page }) => {
