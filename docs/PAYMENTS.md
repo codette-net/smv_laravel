@@ -298,3 +298,37 @@ review state; otherwise the credit remains available to its Company. The paid pl
 starts only when the Vacancy and Company first become publicly eligible. Refund/cancellation
 outcomes follow the SMV-117 operation ledger and are never inferred from browser redirects or
 arbitrary local Payment edits.
+
+### Sales-assisted manual invoice agreements
+
+SMV-123 exposes a separate staff-only **Handmatige plaatsingen** resource. Staff select an
+existing employer Company, approved placement Package and quantity; current Package price, VAT,
+currency, duration and benefits are snapshotted into normal Order/OrderItem records. The manual
+channel has its own draft/invoice-issued/payment-recorded/cancelled status and an external invoice
+reference. Invoice creation and legal accounting remain outside SMV.
+
+An authorized staff member must register the invoice reference and confirm it was created/sent
+before `ReleaseManualPlacementCredits` can grant rights. The operation is locked, idempotent and
+audited on the existing placement-credit event (`manual_invoice` source), so one agreement cannot
+grant twice. `Factuur openstaand` and `Plaatsingsrechten vrijgegeven` are independent. A second
+authorized action may record one exact external payment in `manual_payments`; it never creates a
+Stripe Payment, calls Stripe, changes Stripe OrderStatus or grants another credit. Draft/unreleased
+agreements can be cancelled; released or paid records are retained and unsafe silent revocation is
+blocked.
+
+The role/permission synchronizer is idempotent and also repairs an existing database after deployment:
+
+```text
+php artisan db:seed --class=Database\Seeders\ManualPlacementPermissionSeeder
+php artisan permission:cache-reset
+```
+
+Run these commands only after reviewing the target environment. They create or update the six
+`manual_placements.*` permissions for the existing `super-admin`, `admin` and preparation-only
+`editor` roles; they do not grant any permission to employer or candidate roles.
+
+The same existing Vacancy allocation action can assign an available manual credit to a matching
+manual draft. Moderation, Company approval, publication, activation, expiry and ranking remain
+unchanged. Manual Orders are visible to the owning employer in existing account pages but do not
+expose Checkout or payment-retry actions. Public invoice checkout, PDF generation, accounting
+integration, partial payments and overdue collection are deferred.

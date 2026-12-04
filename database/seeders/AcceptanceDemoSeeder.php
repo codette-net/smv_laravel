@@ -1266,6 +1266,8 @@ final class AcceptanceDemoSeeder extends Seeder
                 ->get()
                 ->each(fn (Role $role) => $role->givePermissionTo($permission));
         }
+
+        $this->call(ManualPlacementPermissionSeeder::class);
     }
 
     private function guardEnvironment(): void

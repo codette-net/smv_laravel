@@ -153,6 +153,17 @@ test('admin can inspect cancellable and paid Order actions', async ({ page }) =>
     await expect(page.getByText(/Betalingsbevestiging · Verzonden/)).toBeVisible();
 });
 
+test('manual placement resource exposes the controlled sales workflow', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.goto('/dashboard/manual-placements');
+
+    await expect(page.getByText('Handmatige plaatsingen').first()).toBeVisible();
+    await page.getByRole('link', { name: 'Nieuwe handmatige plaatsing' }).click();
+    await expect(page.getByText('Werkgever en pakket').first()).toBeVisible();
+    await expect(page.getByText('Bevoegde werkgever').first()).toBeVisible();
+    await expect(page.getByText('Interne commerciële notitie').first()).toBeVisible();
+});
+
 test('staff dashboard presents operational attention', async ({ page }) => {
     await staffLogin(page, 'admin@smv-acceptance.test');
     await expect(page.getByText('Vacatures wachten op beoordeling')).toBeVisible();

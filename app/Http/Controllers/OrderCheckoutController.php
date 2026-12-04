@@ -15,7 +15,7 @@ class OrderCheckoutController extends Controller
 {
     public function show(Order $order): View
     {
-        Gate::authorize('pay', $order);
+        Gate::authorize($order->isManualPlacement() ? 'view' : 'pay', $order);
 
         return view('account.orders.show', [
             'order' => $this->loadOrder($order),
@@ -68,6 +68,7 @@ class OrderCheckoutController extends Controller
             'company',
             'orderItems.vacancy',
             'payments' => fn ($query) => $query->latest('id'),
+            'manualPayments.recordedBy',
             'operations' => fn ($query) => $query->latest('id'),
             'placementCredits',
         ]);

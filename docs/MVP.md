@@ -420,3 +420,13 @@ The MVP is ready for controlled launch when:
   tests, or an explicitly approved launch waiver
 - there are no known critical authorization or data-loss issues
 - core behavior has automated test coverage appropriate to risk
+
+### Sales-assisted manual placements (SMV-123)
+
+Staff can create a `manual_invoice` agreement for an owned Company, register external invoice
+metadata, explicitly release immutable placement credits, assign a released right to a manual
+Vacancy and record one exact external payment. Manual invoice, external payment and placement
+credit states remain separate; no Stripe Payment, Checkout confirmation, automatic invoice mail
+or paid Stripe transition is created. Employer accounts reuse existing Order and placement-right
+views. PDF/legal invoice generation, accounting integration, partial payments, reminders, credit
+limits, promotional/free placements and automated clawback remain outside MVP.

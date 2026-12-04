@@ -35,7 +35,8 @@ class ViewOrder extends ViewRecord
                         ->rows(4),
                 ])
                 ->authorize(fn (): bool => auth()->user()?->can('cancel', $this->record) ?? false)
-                ->visible(fn (): bool => in_array($this->record->status, [OrderStatus::Draft, OrderStatus::Pending, OrderStatus::PendingPayment], true))
+                ->visible(fn (): bool => ! $this->record->isManualPlacement()
+                    && in_array($this->record->status, [OrderStatus::Draft, OrderStatus::Pending, OrderStatus::PendingPayment], true))
                 ->action(function (array $data): void {
                     $operation = app(CancelUnpaidOrder::class)->execute(auth()->user(), $this->record, $data['reason']);
                     $this->record->refresh();
@@ -67,7 +68,8 @@ class ViewOrder extends ViewRecord
                         ->rows(4),
                 ])
                 ->authorize(fn (): bool => auth()->user()?->can('refund', $this->record) ?? false)
-                ->visible(fn (): bool => $this->record->status === OrderStatus::Paid)
+                ->visible(fn (): bool => ! $this->record->isManualPlacement()
+                    && $this->record->status === OrderStatus::Paid)
                 ->action(function (array $data): void {
                     $operation = app(RequestFullRefund::class)->execute(auth()->user(), $this->record, $data['reason']);
                     $this->record->refresh();

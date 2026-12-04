@@ -190,6 +190,8 @@ test('acceptance seeder separates legacy classification, staff authorization and
     expect($admin->role)->toBe('candidate')
         ->and($admin->getRoleNames()->all())->toBe(['admin'])
         ->and($admin->canAccessPanel(Panel::make()))->toBeTrue()
+        ->and($admin->can('manual_placements.create'))->toBeTrue()
+        ->and($admin->can('manual_placements.release_credits'))->toBeTrue()
         ->and($dual->role)->toBe('candidate')
         ->and($dual->getRoleNames()->sort()->values()->all())->toBe(['candidate', 'employer'])
         ->and($dual->companies()->where('slug', 'acceptance-company-dual')->exists())->toBeTrue()

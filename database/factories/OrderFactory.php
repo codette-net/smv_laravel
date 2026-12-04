@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Models\Company;
 use App\Models\Order;
@@ -25,6 +26,7 @@ class OrderFactory extends Factory
             'company_id' => Company::factory(),
             'order_number' => 'SMV-'.fake()->unique()->bothify('##########??'),
             'status' => OrderStatus::Draft,
+            'channel' => OrderChannel::Stripe,
             'subtotal_cents' => 0,
             'vat_cents' => 0,
             'total_cents' => 0,

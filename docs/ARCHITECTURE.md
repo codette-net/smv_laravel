@@ -664,3 +664,26 @@ states, application modes, saves, Applications, ImportSources, missing/reappeari
 history, outbound-click reporting and later Orders. It must never contain production
 credentials, partner secrets or copied personal data. The same dataset is a dependency for
 SMV-072 browser smoke and SMV-073 migration/deployment rehearsal.
+
+## Sales-assisted manual placements
+
+SMV-123 keeps sales-assisted agreements on the existing `Order`/`OrderItem` snapshot boundary
+but marks them with `OrderChannel::ManualInvoice`. Their `ManualPlacementStatus` (draft, invoice
+issued, payment recorded or cancelled) is deliberately separate from provider-neutral Order and
+Stripe Payment state. External payments are stored in the one-to-one `manual_payments` ledger;
+no Stripe Payment attempt or webhook is fabricated. Package price, VAT, currency, duration,
+quantity and benefits remain immutable snapshots.
+
+Staff create agreements through **Handmatige plaatsingen** and must explicitly register invoice
+data before the controlled manual grant action can release credits. Release is row-locked and
+idempotent, records the releasing staff user and source `manual_invoice` on the existing credit
+grant event, and never changes an Order to Stripe-paid. The existing paid guard in
+`GrantPaidOrderPlacementCredits` remains the Stripe fulfilment boundary. Staff can allocate an
+available released right to a manual draft Vacancy through the existing `AllocatePlacementCredit`
+action; publication and activation continue to use the established Vacancy/Company lifecycle.
+
+Permissions are separate for preparing, allocating, issuing invoice data, releasing credits,
+recording payment and cancelling an unreleased agreement. Employers see their own manual Order
+and rights through existing account pages, without Stripe checkout/retry controls. Public invoice
+checkout, PDF/accounting integration, partial payments, reminders, credit campaigns and automated
+clawbacks remain deferred.

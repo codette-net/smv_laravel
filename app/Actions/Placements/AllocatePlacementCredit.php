@@ -24,6 +24,15 @@ class AllocatePlacementCredit
         return $this->allocate($credit, $vacancy, $actor, allowPending: false, requireOrderLink: false);
     }
 
+    public function executeForStaff(User $actor, PlacementCredit $credit, Vacancy $vacancy): PlacementCredit
+    {
+        if (! $actor->can('manual_placements.allocate')) {
+            throw new InvalidArgumentException('U mag geen handmatige plaatsingsrechten toewijzen.');
+        }
+
+        return $this->allocate($credit, $vacancy, null, allowPending: false, requireOrderLink: false);
+    }
+
     public function allocateLinked(PlacementCredit $credit, Vacancy $vacancy): PlacementCredit
     {
         return $this->allocate($credit, $vacancy, null, allowPending: true, requireOrderLink: true);

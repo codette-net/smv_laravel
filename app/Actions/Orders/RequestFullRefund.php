@@ -27,6 +27,10 @@ class RequestFullRefund
 
     public function execute(User $operator, Order $order, string $reason): OrderOperation
     {
+        if ($order->isManualPlacement()) {
+            throw new InvalidArgumentException('Handmatige plaatsingen hebben geen Stripe-terugbetaling.');
+        }
+
         if (! $operator->can('refund', $order)) {
             throw new AuthorizationException;
         }

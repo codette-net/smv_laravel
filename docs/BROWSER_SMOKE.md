@@ -271,3 +271,25 @@ The Playwright checks are prepared for review and are not executed automatically
 
 Reproduce a failure with the reported file/grep command. Inspect `test-results` or run
 `npx playwright show-trace <trace.zip>` locally; do not commit generated evidence.
+
+### Sales-assisted manual placements (SMV-123)
+
+The guarded browser review may prepare this staff/employer scenario; it is deliberately not run
+by ticket automation because it mutates commercial fixture data:
+
+1. Sign in as `admin@smv-acceptance.test` and open `/dashboard/manual-placements`.
+2. Create a manual placement for the acceptance Company, choose **Standaard** or **Superior**,
+   and confirm the immutable total and **Concept** status.
+3. Register invoice metadata, explicitly confirm **Plaatsingsrechten vrijgeven**, and verify
+   separate **Factuur openstaand** and **Plaatsingsrechten vrijgegeven** labels.
+4. Open linked Vacancy administration, choose **Plaatsingsrecht toewijzen**, and confirm the
+   employer's `/account/plaatsingsrechten` view shows the right as assigned.
+5. Record an exact external payment reference and verify **Betaling geregistreerd**, with no
+   Stripe Checkout/retry control and no extra credit.
+6. Repeat with an editor account to verify invoice/release/payment actions are absent or forbidden.
+
+Run only against the guarded disposable browser database:
+
+```text
+npm run test:browser -- tests/Browser/staff.spec.mjs --grep "manual placement"
+```

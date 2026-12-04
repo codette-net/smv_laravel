@@ -236,14 +236,14 @@ class Company extends Model implements HasMedia
         ]);
     }
 
-    public function orders(): HasMany
-    {
-        return $this->hasMany(Order::class);
-    }
-
     public function placementCredits(): HasMany
     {
         return $this->hasMany(PlacementCredit::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 
     public function categories(): MorphToMany

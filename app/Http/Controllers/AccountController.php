@@ -57,6 +57,7 @@ class AccountController extends Controller
                 'company',
                 'orderItems.vacancy',
                 'payments' => fn ($query) => $query->latest('id'),
+                'manualPayments.recordedBy',
                 'operations' => fn ($query) => $query->latest('id'),
                 'placementCredits',
             ])
@@ -157,6 +158,7 @@ class AccountController extends Controller
                 'company',
                 'orderItems.vacancy',
                 'payments' => fn ($query) => $query->latest('id'),
+                'manualPayments.recordedBy',
                 'operations' => fn ($query) => $query->latest('id'),
                 'placementCredits',
             ])

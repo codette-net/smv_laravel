@@ -4,7 +4,10 @@ namespace App\Actions\Orders;
 
 use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Enums\AdvertisingPackage;
+use App\Enums\ManualPlacementStatus;
+use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
+use App\Enums\PackageType;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Package;
@@ -46,8 +49,66 @@ class CreateOrder
             throw new InvalidArgumentException('An order must contain at least one item.');
         }
 
-        return DB::transaction(function () use ($purchaser, $company, $items, $status): Order {
-            $snapshots = collect($items)->map(fn (array $item): array => $this->snapshotItem($item, $company))->values();
+        return $this->create(
+            $purchaser,
+            $company,
+            $items,
+            $status,
+            channel: OrderChannel::Stripe,
+            createdByStaffId: null,
+            internalCommercialNote: null,
+            allowManualPackage: false,
+            recordNotification: true,
+        );
+    }
+
+    public function executeManual(
+        User $actor,
+        User $purchaser,
+        Company $company,
+        Package $package,
+        int $quantity = 1,
+        ?string $internalCommercialNote = null,
+    ): Order {
+        if (! $actor->can('manual_placements.create')) {
+            throw new InvalidArgumentException('U mag geen handmatige plaatsingen aanmaken.');
+        }
+
+        if ($company->user_id !== $purchaser->id) {
+            throw new InvalidArgumentException('De geselecteerde werkgever moet eigenaar zijn van het bedrijf.');
+        }
+
+        if ($quantity < 1 || $quantity > 100) {
+            throw new InvalidArgumentException('Het aantal plaatsingen moet tussen 1 en 100 liggen.');
+        }
+
+        return $this->create(
+            $purchaser,
+            $company,
+            [['package' => $package, 'quantity' => $quantity]],
+            OrderStatus::Draft,
+            channel: OrderChannel::ManualInvoice,
+            createdByStaffId: $actor->id,
+            internalCommercialNote: $internalCommercialNote,
+            allowManualPackage: true,
+            recordNotification: false,
+        );
+    }
+
+    /** @param array<int, array{package: Package|AdvertisingPackage|string, vacancy?: Vacancy|null, quantity?: int, vat_rate_basis_points?: int|null}> $items */
+    private function create(
+        User $purchaser,
+        Company $company,
+        array $items,
+        ?OrderStatus $status,
+        OrderChannel $channel,
+        ?int $createdByStaffId,
+        ?string $internalCommercialNote,
+        bool $allowManualPackage,
+        bool $recordNotification,
+    ): Order {
+        return DB::transaction(function () use ($purchaser, $company, $items, $status, $channel, $createdByStaffId, $internalCommercialNote, $allowManualPackage, $recordNotification): Order {
+            $snapshots = collect($items)->map(fn (array $item): array => $this->snapshotItem($item, $company, $allowManualPackage))->values();
 
             $currency = $snapshots->pluck('currency')->unique()->sole();
             $subtotal = $snapshots->sum('subtotal_cents');
@@ -59,11 +120,15 @@ class CreateOrder
                 'company_id' => $company->id,
                 'order_number' => $this->uniqueOrderNumber(),
                 'status' => $status ?? OrderStatus::Draft,
+                'channel' => $channel,
+                'manual_placement_status' => $channel === OrderChannel::ManualInvoice ? ManualPlacementStatus::Draft : null,
                 'subtotal_cents' => $subtotal,
                 'vat_cents' => $vat,
                 'total_cents' => $subtotal + $vat,
                 'currency' => $currency,
                 'vat_rate_basis_points' => $vatRates->count() === 1 ? $vatRates->sole() : null,
+                'created_by_user_id' => $createdByStaffId,
+                'internal_commercial_note' => $internalCommercialNote,
             ]);
 
             foreach ($snapshots as $snapshot) {
@@ -88,16 +153,18 @@ class CreateOrder
             }
 
             $order->load(['orderItems.package', 'orderItems.vacancy', 'company', 'user', 'placementCredits']);
-            $this->recordNotification->orderCreated($order);
+            if ($recordNotification) {
+                $this->recordNotification->orderCreated($order);
+            }
 
             return $order;
         });
     }
 
     /** @param array{package: Package|AdvertisingPackage|string, vacancy?: Vacancy|null, quantity?: int, vat_rate_basis_points?: int|null} $item */
-    private function snapshotItem(array $item, Company $company): array
+    private function snapshotItem(array $item, Company $company, bool $allowManualPackage = false): array
     {
-        $product = $this->resolveProduct($item['package'] ?? null);
+        $product = $this->resolveProduct($item['package'] ?? null, $allowManualPackage);
         $quantity = (int) ($item['quantity'] ?? 1);
         $vatRate = array_key_exists('vat_rate_basis_points', $item)
             ? $item['vat_rate_basis_points']
@@ -139,10 +206,21 @@ class CreateOrder
     }
 
     /** @return array{package_id: int|null, product_code: string, title_snapshot: string, package_type_snapshot: string, placement_quantity_snapshot: int, vacancy_duration_days_snapshot: int, commercial_priority_snapshot: int, entitlement_snapshot: array<string, mixed>, price_cents: int, currency: string, vat_rate_basis_points: int|null} */
-    private function resolveProduct(Package|AdvertisingPackage|string|null $product): array
+    private function resolveProduct(Package|AdvertisingPackage|string|null $product, bool $allowManualPackage = false): array
     {
         if ($product instanceof Package) {
-            if (! $product->isAvailableForCheckout()) {
+            if ($allowManualPackage) {
+                if (! $product->hasApprovedPrice()
+                    || $product->price_cents < 1
+                    || $product->package_type !== PackageType::Placement
+                    || AdvertisingPackage::tryFrom($product->slug) === null
+                    || $product->placement_quantity < 1
+                    || $product->vacancy_duration_days === null
+                    || $product->vacancy_duration_days < 1
+                    || $product->vat_rate_basis_points === null) {
+                    throw new InvalidArgumentException('Het geselecteerde pakket heeft geen goedgekeurde handmatige plaatsingsvoorwaarden.');
+                }
+            } elseif (! $product->isAvailableForCheckout()) {
                 throw new InvalidArgumentException('The selected package is not available for purchase.');
             }
 
@@ -178,7 +256,7 @@ class CreateOrder
             throw new InvalidArgumentException('The selected package is not available for purchase.');
         }
 
-        return $this->resolveProduct($catalogPackage);
+        return $this->resolveProduct($catalogPackage, $allowManualPackage);
     }
 
     private function uniqueOrderNumber(): string

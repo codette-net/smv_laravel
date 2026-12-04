@@ -2,6 +2,7 @@
 
 namespace App\Support\Commerce;
 
+use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderOperationStatus;
 use App\Enums\OrderOperationType;
 use App\Enums\PaymentStatus;
@@ -13,6 +14,15 @@ final class OrderPresentation
     /** @return array{label: string, variant: string} */
     public static function paymentStatus(Order $order): array
     {
+        if ($order->isManualPlacement()) {
+            return match ($order->manual_placement_status) {
+                ManualPlacementStatus::PaymentRecorded => ['label' => 'Betaling geregistreerd', 'variant' => 'success'],
+                ManualPlacementStatus::InvoiceIssued => ['label' => 'Factuur openstaand', 'variant' => 'warning'],
+                ManualPlacementStatus::Cancelled => ['label' => 'Geannuleerd', 'variant' => 'danger'],
+                default => ['label' => 'Nog niet uitgegeven', 'variant' => 'neutral'],
+            };
+        }
+
         $payment = $order->payments->sortByDesc('id')->first();
         $operation = $order->operations->sortByDesc('id')->first();
 
@@ -40,6 +50,18 @@ final class OrderPresentation
             OrderOperationStatus::RequiresReview => ['label' => 'Terugbetaling wordt gecontroleerd', 'variant' => 'warning'],
             default => $status,
         };
+    }
+
+    /** @return array{label: string, variant: string}|null */
+    public static function manualPlacementReleaseStatus(Order $order): ?array
+    {
+        if (! $order->isManualPlacement()) {
+            return null;
+        }
+
+        return $order->placement_credits_released_at !== null
+            ? ['label' => 'Plaatsingsrechten vrijgegeven', 'variant' => 'success']
+            : ['label' => 'Plaatsingsrechten niet vrijgegeven', 'variant' => 'neutral'];
     }
 
     public static function requiresPlacementReview(Order $order): bool

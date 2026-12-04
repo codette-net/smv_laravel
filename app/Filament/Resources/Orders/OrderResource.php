@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders;
 
+use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
@@ -166,7 +167,7 @@ class OrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'company'])->withCount('payments'))
+            ->modifyQueryUsing(fn ($query) => $query->where('channel', OrderChannel::Stripe->value)->with(['user', 'company'])->withCount('payments'))
             ->columns([
                 TextColumn::make('order_number')->label('Referentie')->searchable()->sortable(),
                 TextColumn::make('user.name')->label('Klant')->searchable()->sortable(),
