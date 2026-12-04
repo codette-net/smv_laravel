@@ -228,6 +228,20 @@ npm run test:browser -- tests/Browser/public.spec.mjs --grep "internal applicati
 
 Pest owns recipient, outbox, retry, attachment, privacy, BCC, Dutch rendering and replay checks.
 
+### Discovery and SEO regression gate (SMV-089)
+
+`tests/Browser/public.spec.mjs` already prepares the public discovery paths used by this gate:
+homepage live search, typed Vacancy archives, category overview, Vacancy/Company detail and
+Blog fallback links. The browser pass is intentionally review-only here; run it locally with:
+
+```text
+npm run test:browser -- tests/Browser/public.spec.mjs --grep "category overview|typed archive|live search|Blog detail"
+```
+
+The focused Pest matrix remains authoritative for canonical/robots metadata, sitemap eligibility,
+visibility, typed slug collisions, deterministic related ranking, compensation boundaries and
+structured data. No Playwright process or shared database is started by SMV-089.
+
 ## Remaining manual acceptance
 
 - Screen-reader passes with NVDA/VoiceOver, including announcements, errors and Filament

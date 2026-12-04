@@ -67,6 +67,13 @@ cross-type slug resolution.
 `/robots.txt` advertises the sitemap and excludes the Filament `/dashboard` path in
 production, while non-production environments block crawling entirely.
 
+The SMV-089 regression gate verifies these policies together with typed archive
+boundaries: a sector slug cannot resolve a function-area record (or vice versa), a
+non-empty public archive receives a clean self-canonical and may enter the sitemap,
+and an empty archive remains a valid `200` response with `noindex, follow` and no
+sitemap entry. The same gate covers public visibility on detail, related-vacancy and
+Blog fallback links so hidden, expired and future records cannot leak into discovery.
+
 ## Structured data
 
 Public Vacancy detail pages output JobPosting JSON-LD from known domain data only.

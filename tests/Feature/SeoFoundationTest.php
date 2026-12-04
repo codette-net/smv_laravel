@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\CategoryType;
 use App\Enums\CompanyStatus;
 use App\Enums\CompensationPeriod;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Vacancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -236,4 +238,42 @@ test('non production responses and robots prevent indexing while production robo
         ->assertSee('Disallow: /dashboard')
         ->assertDontSee('Disallow: /admin')
         ->assertSee('Sitemap: '.route('sitemap'));
+});
+
+test('typed archives keep taxonomy boundaries and sitemap eligibility visibility safe', function () {
+    config(['app.env' => 'production']);
+
+    $company = seoCompany(['name' => 'Archive werkgever']);
+    $sector = Category::factory()->create([
+        'name' => 'Techniek',
+        'slug' => 'gedeelde-archive-slug',
+        'type' => CategoryType::sector,
+    ]);
+    $functionArea = Category::factory()->create([
+        'name' => 'Sales',
+        'slug' => 'gedeelde-archive-slug',
+        'type' => CategoryType::function_area,
+    ]);
+    $emptySector = Category::factory()->create([
+        'name' => 'Lege sector',
+        'slug' => 'lege-sector',
+        'type' => CategoryType::sector,
+    ]);
+    $vacancy = seoVacancy($company, ['title' => 'Archive vacature']);
+    $vacancy->categories()->attach([$sector->id, $functionArea->id]);
+
+    $this->get(route('vacancies.sectors.show', ['category' => $sector->slug]))
+        ->assertOk()
+        ->assertSee('Techniek')
+        ->assertSee('<meta name="robots" content="index, follow">', false)
+        ->assertSee('<link rel="canonical" href="'.route('vacancies.sectors.show', ['category' => $sector->slug]).'">', false);
+
+    $this->get(route('vacancies.function-areas.show', ['category' => $functionArea->slug]))
+        ->assertOk()
+        ->assertSee('Sales')
+        ->assertSee($vacancy->title);
+
+    $sitemap = $this->get(route('sitemap'))->assertOk();
+    $sitemap->assertSee($sector->publicVacancyUrl(), false)
+        ->assertDontSee($emptySector->publicVacancyUrl(), false);
 });

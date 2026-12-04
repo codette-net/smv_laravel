@@ -951,7 +951,7 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-089 — Discovery SEO, sitemap and regression gate
 
-- **Classification/status:** MVP release gate — NOT STARTED.
+- **Classification/status:** MVP release gate — IN REVIEW (SMV-089, 3 December 2026).
 - **Goal/evidence:** extend, not replace, the completed SMV-040–043/076 SEO foundation for
   new taxonomy discovery and verify all discovery slices together.
 - **In scope:** unique archive metadata, canonical/robots pagination policy, breadcrumbs,
@@ -970,6 +970,13 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 - **Open decision:** confirm valid-empty archive 200/noindex policy; recommended as audited.
 - **Effort:** medium — primarily integration tests and SEO wiring across several completed
   feature tickets.
+
+- **Verified implementation:** typed sector/function-area archives preserve type boundaries and clean
+  canonicals, valid non-empty archives are sitemap-eligible while empty archives are excluded,
+  and the focused discovery matrix covers taxonomy links, visibility, related-vacancy/blog
+  fallback ranking, compensation filters, structured data and robots behavior. The matrix could
+  not be executed in this session because the configured Herd PHP binary is unavailable; browser
+  checks remain prepared for local review and were not executed.
 
 SMV-045 and SMV-046 remain mandatory after the SMV-044 inventory and a staging host are
 available, but are not independently actionable before those dependencies exist.
