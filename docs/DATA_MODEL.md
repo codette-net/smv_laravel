@@ -489,3 +489,16 @@ Sector and function-area Categories may contain nullable `description` and `seo_
 values. They are optional escaped editorial copy and do not affect slug or parent
 relationships. Public category counts use the existing Vacancy lifecycle and public Company
 scopes; parent counts include same-type descendants and deduplicate each Vacancy.
+
+### Manual sales-assisted placements
+
+SMV-123 adds a nullable `orders.channel` discriminator (`stripe` or `manual_invoice`) and
+manual-placement fields for external invoice reference/date/due date, internal commercial note,
+creating and release auditors and timestamps, plus `manual_placement_status`. Manual agreements
+reuse immutable Order/OrderItem money and entitlement snapshots but never create a Stripe
+`payments` row. `manual_payments` stores the exact externally received amount/currency, payment
+date, external reference, recording user and optional note with unique Order and reference
+boundaries. Manual status is therefore not a substitute for `OrderStatus` or provider Payment
+state: an invoice may remain open while placement rights are already released. Manual credit
+grants use existing `placement_credits` and append-only events with `grant_source=manual_invoice`;
+the unique OrderItem/sequence key and row lock make repeated release safe.

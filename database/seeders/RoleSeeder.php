@@ -47,6 +47,8 @@ class RoleSeeder extends Seeder
                 ->each(fn (Role $role) => $role->givePermissionTo($permission));
         }
 
+        $this->call(ManualPlacementPermissionSeeder::class);
+
         $admin = User::firstOrCreate(
             ['email' => 'josoj@jos.com'],
             [

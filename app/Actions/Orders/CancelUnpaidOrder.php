@@ -23,6 +23,10 @@ class CancelUnpaidOrder
 
     public function execute(User $operator, Order $order, string $reason): OrderOperation
     {
+        if ($order->isManualPlacement()) {
+            throw new InvalidArgumentException('Gebruik de handmatige plaatsingsworkflow voor deze overeenkomst.');
+        }
+
         if (! $operator->can('cancel', $order)) {
             throw new AuthorizationException;
         }

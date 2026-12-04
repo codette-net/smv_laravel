@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ManualPlacementStatus;
+use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,27 +23,59 @@ class Order extends Model
         'company_id',
         'order_number',
         'status',
+        'channel',
+        'manual_placement_status',
         'subtotal_cents',
         'vat_cents',
         'total_cents',
         'currency',
         'vat_rate_basis_points',
+        'external_invoice_reference',
+        'invoice_date',
+        'payment_due_date',
+        'internal_commercial_note',
+        'created_by_user_id',
+        'invoice_issued_at',
+        'invoice_issued_by_user_id',
+        'placement_credits_released_at',
+        'placement_credits_released_by',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => OrderStatus::class,
+            'channel' => OrderChannel::class,
+            'manual_placement_status' => ManualPlacementStatus::class,
             'subtotal_cents' => 'integer',
             'vat_cents' => 'integer',
             'total_cents' => 'integer',
             'vat_rate_basis_points' => 'integer',
+            'invoice_date' => 'date',
+            'payment_due_date' => 'date',
+            'placement_credits_released_at' => 'datetime',
+            'invoice_issued_at' => 'datetime',
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function createdByStaff(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    public function placementCreditsReleasedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'placement_credits_released_by');
+    }
+
+    public function invoiceIssuedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invoice_issued_by_user_id');
     }
 
     public function company(): BelongsTo
@@ -59,6 +93,11 @@ class Order extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function manualPayments(): HasMany
+    {
+        return $this->hasMany(ManualPayment::class);
+    }
+
     public function placementCredits(): HasMany
     {
         return $this->hasMany(PlacementCredit::class);
@@ -72,6 +111,11 @@ class Order extends Model
     public function commercialNotifications(): HasMany
     {
         return $this->hasMany(CommercialNotification::class);
+    }
+
+    public function isManualPlacement(): bool
+    {
+        return $this->channel === OrderChannel::ManualInvoice;
     }
 
     public function vacancies(): BelongsToMany

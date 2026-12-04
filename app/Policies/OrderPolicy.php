@@ -7,8 +7,14 @@ use App\Models\User;
 
 class OrderPolicy
 {
-    public function before(User $user, string $ability): ?bool
+    public function before(User $user, string $ability, mixed $subject = null): ?bool
     {
+        if ($subject instanceof Order
+            && $subject->isManualPlacement()
+            && in_array($ability, ['cancel', 'refund'], true)) {
+            return false;
+        }
+
         if ($ability === 'pay') {
             return null;
         }
@@ -31,18 +37,24 @@ class OrderPolicy
 
     public function pay(User $user, Order $order): bool
     {
+        if ($order->isManualPlacement()) {
+            return false;
+        }
+
         return $order->user_id === $user->id
             && $order->company()->where('user_id', $user->id)->exists();
     }
 
     public function cancel(User $user, Order $order): bool
     {
-        return $user->hasRole('editor') || $user->getAllPermissions()->contains('name', 'orders.cancel');
+        return ! $order->isManualPlacement()
+            && ($user->hasRole('editor') || $user->getAllPermissions()->contains('name', 'orders.cancel'));
     }
 
     public function refund(User $user, Order $order): bool
     {
-        return $user->hasRole('editor') || $user->getAllPermissions()->contains('name', 'orders.refund');
+        return ! $order->isManualPlacement()
+            && ($user->hasRole('editor') || $user->getAllPermissions()->contains('name', 'orders.refund'));
     }
 
     public function create(User $user): bool

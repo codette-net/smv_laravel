@@ -736,3 +736,15 @@ placement intent. New accounts receive a signed, expiring verification link and 
 banner until confirmed; this is deliberately guidance rather than a global access gate so legacy
 candidate, employer and staff accounts are not locked out. The forgot-password response is the
 same for known and unknown addresses. Red is reserved for actual validation/delivery errors.
+
+### Sales-assisted manual placement UI
+
+SMV-123 adds a distinct Filament navigation item **Handmatige plaatsingen** rather than
+overloading Stripe Orders. Its compact workflow is **Nieuwe handmatige plaatsing**,
+**Factuurgegevens registreren**, **Plaatsingsrechten vrijgeven**, **Betaling registreren** and
+**Vacature aanmaken**. The detail keeps commercial status, invoice/payment audit and credit
+status separate. A confirmation explains that an unpaid external invoice can still have released
+rights; no Stripe payment or automatic customer invoice mail is implied. Staff can choose a
+matching available right on the existing Vacancy detail and allocate it to a manual draft,
+preserving normal publication controls. Employers see the same manual Order and
+available/assigned/active rights in the existing account dashboard, without new dashboard routes.

@@ -94,6 +94,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->hasMany(Order::class);
     }
 
+    public function createdManualPlacements(): HasMany
+    {
+        return $this->hasMany(Order::class, 'created_by_user_id');
+    }
+
+    public function recordedManualPayments(): HasMany
+    {
+        return $this->hasMany(ManualPayment::class, 'recorded_by_user_id');
+    }
+
     public function orderOperations(): HasMany
     {
         return $this->hasMany(OrderOperation::class, 'operator_user_id');
