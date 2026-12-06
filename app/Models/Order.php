@@ -6,6 +6,7 @@ use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -116,6 +117,26 @@ class Order extends Model
     public function isManualPlacement(): bool
     {
         return $this->channel === OrderChannel::ManualInvoice;
+    }
+
+    public function scopeNeedsManualPlacementAttention(Builder $query): Builder
+    {
+        return $query
+            ->where('channel', OrderChannel::ManualInvoice->value)
+            ->where('manual_placement_status', '<>', ManualPlacementStatus::Cancelled->value)
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNull('placement_credits_released_at')
+                    ->orWhere('manual_placement_status', ManualPlacementStatus::InvoiceIssued->value);
+            });
+    }
+
+    public function needsManualPlacementAttention(): bool
+    {
+        return $this->isManualPlacement()
+            && $this->manual_placement_status !== ManualPlacementStatus::Cancelled
+            && ($this->placement_credits_released_at === null
+                || $this->manual_placement_status === ManualPlacementStatus::InvoiceIssued);
     }
 
     public function vacancies(): BelongsToMany

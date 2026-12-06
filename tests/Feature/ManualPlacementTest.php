@@ -12,6 +12,9 @@ use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\ManualPlacements\ManualPlacementResource;
+use App\Filament\Resources\ManualPlacements\Pages\CreateManualPlacement;
+use App\Filament\Resources\ManualPlacements\Pages\ListManualPlacements;
+use App\Filament\Resources\ManualPlacements\Pages\ViewManualPlacement;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Package;
@@ -22,7 +25,9 @@ use App\Models\Vacancy;
 use App\Support\Commerce\OrderPresentation;
 use Carbon\Carbon;
 use Database\Seeders\ManualPlacementPermissionSeeder;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -38,13 +43,13 @@ function manualStaff(array $permissions = [], string $roleName = 'admin'): User
     return User::factory()->create()->assignRole($role);
 }
 
-function manualAgreementData(): array
+function manualAgreementData(?string $suffix = null): array
 {
     $purchaser = User::factory()->create();
     $company = Company::factory()->for($purchaser, 'user')->create();
     $package = Package::factory()->create([
         'name' => 'Handmatig Superior',
-        'slug' => 'superior',
+        'slug' => 'superior'.($suffix === null ? '' : '-'.$suffix),
         'price_cents' => 39800,
         'placement_quantity' => 2,
         'vacancy_duration_days' => 60,
@@ -290,4 +295,127 @@ test('manual placement permissions synchronize existing staff roles idempotently
         'manual_placements.record_payment',
         'manual_placements.cancel',
     ])->count())->toBe(6);
+});
+
+test('manual placement creation redirects to its detail page with a Dutch handoff notification', function () {
+    $staff = manualStaff(['manual_placements.create']);
+    ['purchaser' => $purchaser, 'company' => $company, 'package' => $package] = manualAgreementData();
+
+    $component = Livewire::actingAs($staff)
+        ->test(CreateManualPlacement::class)
+        ->fillForm([
+            'user_id' => $purchaser->id,
+            'company_id' => $company->id,
+            'package_id' => $package->id,
+            'quantity' => 1,
+            'internal_commercial_note' => 'Handoff test',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $order = Order::query()->sole();
+
+    $component->assertRedirect(ManualPlacementResource::getUrl('view', ['record' => $order]));
+
+    expect(session('filament.notifications.0.title'))->toBe('Handmatige plaatsing aangemaakt')
+        ->and(session('filament.notifications.0.body'))->toContain('Handmatige plaatsingen')
+        ->and($order->isManualPlacement())->toBeTrue();
+
+    Notification::assertNotified('Handmatige plaatsing aangemaakt');
+});
+
+test('manual placement workflow labels and pending count derive from state and release timestamp', function () {
+    $staff = manualStaff([
+        'manual_placements.create',
+        'manual_placements.issue_invoice',
+        'manual_placements.release_credits',
+        'manual_placements.record_payment',
+    ]);
+
+    $package = Package::factory()->create([
+        'name' => 'Handmatig Superior',
+        'slug' => 'superior',
+        'price_cents' => 39800,
+        'placement_quantity' => 2,
+        'vacancy_duration_days' => 60,
+    ]);
+    $agreement = function () use ($package): array {
+        $purchaser = User::factory()->create();
+        $company = Company::factory()->for($purchaser, 'user')->create();
+
+        return compact('purchaser', 'company', 'package');
+    };
+
+    $draftData = $agreement();
+    $draft = app(CreateOrder::class)->executeManual($staff, $draftData['purchaser'], $draftData['company'], $draftData['package']);
+
+    $issuedData = $agreement();
+    $issued = app(CreateOrder::class)->executeManual($staff, $issuedData['purchaser'], $issuedData['company'], $issuedData['package']);
+    app(IssueManualInvoice::class)->execute($staff, $issued, 'INV-UX-1', Carbon::today(), Carbon::today()->addDays(30));
+
+    $releasedData = $agreement();
+    $released = app(CreateOrder::class)->executeManual($staff, $releasedData['purchaser'], $releasedData['company'], $releasedData['package']);
+    app(IssueManualInvoice::class)->execute($staff, $released, 'INV-UX-2', Carbon::today(), Carbon::today()->addDays(30));
+    app(ReleaseManualPlacementCredits::class)->execute($staff, $released);
+
+    $paidData = $agreement();
+    $paid = app(CreateOrder::class)->executeManual($staff, $paidData['purchaser'], $paidData['company'], $paidData['package']);
+    app(IssueManualInvoice::class)->execute($staff, $paid, 'INV-UX-3', Carbon::today(), Carbon::today()->addDays(30));
+    app(RecordManualPayment::class)->execute($staff, $paid, Carbon::today(), $paid->total_cents, $paid->currency, 'BANK-UX-1');
+    app(ReleaseManualPlacementCredits::class)->execute($staff, $paid);
+
+    expect(OrderPresentation::manualPlacementWorkflowStatus($draft)['label'])->toBe('Concept')
+        ->and(OrderPresentation::manualPlacementInvoiceStatus($draft)['label'])->toBe('Factuur nog registreren')
+        ->and(OrderPresentation::manualPlacementWorkflowStatus($issued->fresh())['label'])->toBe('Factuur geregistreerd / rechten nog vrijgeven')
+        ->and(OrderPresentation::manualPlacementInvoiceStatus($issued->fresh())['label'])->toBe('Factuur geregistreerd / rechten nog vrijgeven')
+        ->and(OrderPresentation::manualPlacementWorkflowStatus($released->fresh())['label'])->toBe('Plaatsingsrechten vrijgegeven')
+        ->and(OrderPresentation::manualPlacementWorkflowStatus($paid->fresh())['label'])->toBe('Factuur betaald')
+        ->and($draft->needsManualPlacementAttention())->toBeTrue()
+        ->and($issued->needsManualPlacementAttention())->toBeTrue()
+        ->and($released->fresh()->needsManualPlacementAttention())->toBeTrue()
+        ->and($paid->fresh()->needsManualPlacementAttention())->toBeFalse()
+        ->and(Order::query()->needsManualPlacementAttention()->count())->toBe(3);
+
+    $this->actingAs($staff);
+    expect(ManualPlacementResource::getNavigationBadge())->toBe('3');
+
+    Livewire::actingAs($staff)
+        ->test(ListManualPlacements::class)
+        ->assertCanSeeTableRecords([$draft, $issued, $released])
+        ->assertCanNotSeeTableRecords([$paid]);
+});
+
+test('manual placement detail actions and next-step guidance respect staff permissions', function () {
+    $admin = manualStaff([
+        'manual_placements.create',
+        'manual_placements.issue_invoice',
+        'manual_placements.release_credits',
+        'manual_placements.record_payment',
+    ]);
+    $editor = manualStaff(['manual_placements.create', 'manual_placements.allocate'], 'editor');
+    ['purchaser' => $purchaser, 'company' => $company, 'package' => $package] = manualAgreementData();
+    $order = app(CreateOrder::class)->executeManual($admin, $purchaser, $company, $package);
+
+    expect(OrderPresentation::manualPlacementNextAction($order, $admin)['label'])->toContain('factuurgegevens registreren')
+        ->and(OrderPresentation::manualPlacementNextAction($order, $editor)['label'])->toContain('Wacht op een beheerder');
+
+    Livewire::actingAs($admin)
+        ->test(ViewManualPlacement::class, ['record' => $order->id])
+        ->assertActionVisible('issueInvoice');
+
+    Livewire::actingAs($editor)
+        ->test(ViewManualPlacement::class, ['record' => $order->id])
+        ->assertActionHidden('issueInvoice');
+
+    app(IssueManualInvoice::class)->execute($admin, $order, 'INV-UX-ACTIONS', Carbon::today(), Carbon::today()->addDays(30));
+
+    Livewire::actingAs($admin)
+        ->test(ViewManualPlacement::class, ['record' => $order->id])
+        ->assertActionVisible('releaseCredits')
+        ->assertActionVisible('recordPayment');
+
+    Livewire::actingAs($editor)
+        ->test(ViewManualPlacement::class, ['record' => $order->id])
+        ->assertActionHidden('releaseCredits')
+        ->assertActionHidden('recordPayment');
 });

@@ -332,3 +332,21 @@ manual draft. Moderation, Company approval, publication, activation, expiry and 
 unchanged. Manual Orders are visible to the owning employer in existing account pages but do not
 expose Checkout or payment-retry actions. Public invoice checkout, PDF generation, accounting
 integration, partial payments and overdue collection are deferred.
+
+#### Operational handoff
+
+For Tim or Dylan, the controlling administrator path is:
+
+1. Open **Dashboard → Handmatige plaatsingen**. The navigation badge and default **Te behandelen**
+   filter show non-cancelled records that still need invoice, release or payment follow-up.
+2. Sales creates the agreement from **Nieuwe handmatige plaatsing** and is redirected to
+   `/dashboard/manual-placements/{order}`. The detail page is the controlling record, not the Stripe
+   Order list.
+3. A user with `manual_placements.issue_invoice` registers the external invoice reference and dates.
+4. A user with `manual_placements.release_credits` explicitly releases the rights after the invoice
+   exists. This does not mark the invoice paid.
+5. A user with `manual_placements.record_payment` records the exact external payment when received.
+   The workflow is complete only when payment is recorded and rights have been released.
+
+Editors can prepare and allocate but see an instruction to hand the record to a permitted administrator
+for invoice, release or payment actions. Employers never see this staff workflow.

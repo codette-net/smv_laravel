@@ -742,9 +742,16 @@ same for known and unknown addresses. Red is reserved for actual validation/deli
 SMV-123 adds a distinct Filament navigation item **Handmatige plaatsingen** rather than
 overloading Stripe Orders. Its compact workflow is **Nieuwe handmatige plaatsing**,
 **Factuurgegevens registreren**, **Plaatsingsrechten vrijgeven**, **Betaling registreren** and
-**Vacature aanmaken**. The detail keeps commercial status, invoice/payment audit and credit
-status separate. A confirmation explains that an unpaid external invoice can still have released
-rights; no Stripe payment or automatic customer invoice mail is implied. Staff can choose a
-matching available right on the existing Vacancy detail and allocate it to a manual draft,
-preserving normal publication controls. Employers see the same manual Order and
-available/assigned/active rights in the existing account dashboard, without new dashboard routes.
+**Vacature aanmaken**. After creation Filament goes directly to
+`/dashboard/manual-placements/{order}`; the success message points back to the resource and the
+detail page explains the next authorized action. The list opens with the **Te behandelen** filter
+and a navigation badge for non-cancelled work that is not both paid and released. Badges distinguish
+**Concept**, **Factuur nog registreren**, **Factuur geregistreerd / rechten nog vrijgeven**,
+**Plaatsingsrechten vrijgegeven** and **Factuur betaald**; the separate rights badge prevents a paid invoice from being confused with
+released entitlements. Editor users see preparation-only guidance when they cannot perform the next
+step, while administrators see the applicable action buttons. A confirmation explains that an unpaid
+external invoice can still have released rights; no Stripe payment or automatic customer invoice
+mail is implied. Staff can choose a matching available right on the existing Vacancy detail and
+allocate it to a manual draft, preserving normal publication controls. Employers see the same manual
+Order and available/assigned/active rights in the existing account dashboard, without new dashboard
+routes.

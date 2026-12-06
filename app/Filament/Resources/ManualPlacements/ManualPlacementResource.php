@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Package;
 use App\Models\User;
 use App\Support\Commerce\Money;
+use App\Support\Commerce\OrderPresentation;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
@@ -50,6 +51,27 @@ class ManualPlacementResource extends Resource
         return parent::getEloquentQuery()
             ->where('channel', OrderChannel::ManualInvoice->value)
             ->with(['company', 'user', 'orderItems', 'manualPayments', 'placementCredits']);
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canViewAny()) {
+            return null;
+        }
+
+        $count = static::getEloquentQuery()->needsManualPlacementAttention()->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Handmatige plaatsingen die nog actie vragen';
     }
 
     public static function canViewAny(): bool
@@ -138,7 +160,26 @@ class ManualPlacementResource extends Resource
                 ->columns(2)
                 ->schema([
                     TextEntry::make('order_number')->label('Referentie'),
-                    TextEntry::make('manual_placement_status')->label('Commerciële status')->badge(),
+                    TextEntry::make('workflow_status')
+                        ->label('Werkstroom')
+                        ->state(fn (Order $record): string => OrderPresentation::manualPlacementWorkflowStatus($record)['label'])
+                        ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementWorkflowStatus($record)['variant']))
+                        ->badge(),
+                    TextEntry::make('invoice_status')
+                        ->label('Factuurstatus')
+                        ->state(fn (Order $record): string => OrderPresentation::manualPlacementInvoiceStatus($record)['label'])
+                        ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementInvoiceStatus($record)['variant']))
+                        ->badge(),
+                    TextEntry::make('placement_release_status')
+                        ->label('Plaatsingsrechten')
+                        ->state(fn (Order $record): string => OrderPresentation::manualPlacementReleaseStatus($record)['label'])
+                        ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementReleaseStatus($record)['variant']))
+                        ->badge(),
+                    TextEntry::make('next_action')
+                        ->label('Volgende stap')
+                        ->state(fn (Order $record): string => OrderPresentation::manualPlacementNextAction($record, auth()->user())['label'])
+                        ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementNextAction($record, auth()->user())['variant']))
+                        ->columnSpanFull(),
                     TextEntry::make('user.name')->label('Werkgever'),
                     TextEntry::make('company.name')->label('Bedrijf'),
                     TextEntry::make('orderItems')->label('Pakket')->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf('%d × %s', $item->quantity, $item->title_snapshot))->join(', ')),
@@ -168,13 +209,37 @@ class ManualPlacementResource extends Resource
                 TextColumn::make('order_number')->label('Referentie')->searchable()->sortable(),
                 TextColumn::make('company.name')->label('Bedrijf')->searchable()->sortable(),
                 TextColumn::make('user.name')->label('Werkgever')->searchable()->sortable(),
-                TextColumn::make('manual_placement_status')->label('Status')->badge()->sortable(),
+                TextColumn::make('workflow_status')
+                    ->label('Werkstroom')
+                    ->state(fn (Order $record): string => OrderPresentation::manualPlacementWorkflowStatus($record)['label'])
+                    ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementWorkflowStatus($record)['variant']))
+                    ->badge(),
+                TextColumn::make('invoice_status')
+                    ->label('Factuurstatus')
+                    ->state(fn (Order $record): string => OrderPresentation::manualPlacementInvoiceStatus($record)['label'])
+                    ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementInvoiceStatus($record)['variant']))
+                    ->badge(),
+                TextColumn::make('placement_release_status')
+                    ->label('Rechten')
+                    ->state(fn (Order $record): string => OrderPresentation::manualPlacementReleaseStatus($record)['label'])
+                    ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementReleaseStatus($record)['variant']))
+                    ->badge(),
                 TextColumn::make('external_invoice_reference')->label('Factuur')->searchable()->placeholder('-'),
                 TextColumn::make('total_cents')->label('Totaal')->money(fn (Order $record): string => $record->currency)->sortable(),
                 TextColumn::make('placement_credits_released_at')->label('Rechten vrijgegeven')->dateTime()->placeholder('-')->sortable(),
                 TextColumn::make('created_at')->label('Aangemaakt')->dateTime()->sortable(),
             ])
             ->filters([
+                SelectFilter::make('workflow')
+                    ->label('Weergave')
+                    ->options([
+                        'needs_attention' => 'Te behandelen',
+                        'all' => 'Alle',
+                    ])
+                    ->default('needs_attention')
+                    ->query(fn (Builder $query, array $data): Builder => ($data['value'] ?? null) === 'needs_attention'
+                        ? $query->needsManualPlacementAttention()
+                        : $query),
                 SelectFilter::make('manual_placement_status')->label('Status')->options(ManualPlacementStatus::class),
             ])
             ->recordActions([
@@ -189,5 +254,10 @@ class ManualPlacementResource extends Resource
             'create' => CreateManualPlacement::route('/create'),
             'view' => ViewManualPlacement::route('/{record}'),
         ];
+    }
+
+    private static function filamentColor(string $variant): string
+    {
+        return $variant === 'neutral' ? 'gray' : $variant;
     }
 }

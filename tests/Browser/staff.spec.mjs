@@ -157,8 +157,10 @@ test('manual placement resource exposes the controlled sales workflow', async ({
     await staffLogin(page, 'admin@smv-acceptance.test');
     await page.goto('/dashboard/manual-placements');
 
+    await expect(page).toHaveURL(/\/dashboard\/manual-placements\/?$/);
     await expect(page.getByText('Handmatige plaatsingen').first()).toBeVisible();
     await page.getByRole('link', { name: 'Nieuwe handmatige plaatsing' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/manual-placements\/create\/?$/);
     await expect(page.getByText('Werkgever en pakket').first()).toBeVisible();
     await expect(page.getByText('Bevoegde werkgever').first()).toBeVisible();
     await expect(page.getByText('Interne commerciële notitie').first()).toBeVisible();
