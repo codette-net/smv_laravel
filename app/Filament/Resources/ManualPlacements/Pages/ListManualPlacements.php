@@ -12,6 +12,12 @@ class ListManualPlacements extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Nieuwe handmatige plaatsing')];
+        return [
+            CreateAction::make()
+                ->label('Nieuwe handmatige plaatsing')
+                ->modal(false)
+                ->url(fn (): string => ManualPlacementResource::getUrl('create'))
+                ->authorize(fn (): bool => ManualPlacementResource::canCreate()),
+        ];
     }
 }
