@@ -280,12 +280,25 @@ test('manual placement permissions synchronize existing staff roles idempotently
         ->and($editor->can('manual_placements.allocate'))->toBeTrue()
         ->and($editor->can('manual_placements.release_credits'))->toBeFalse()
         ->and($editor->can('manual_placements.record_payment'))->toBeFalse();
+    Livewire::actingAs($editor)
+        ->test(ListManualPlacements::class)
+        ->assertActionVisible('create')
+        ->assertActionHasLabel('create', 'Nieuwe handmatige plaatsing')
+        ->assertActionHasUrl('create', ManualPlacementResource::getUrl('create'));
+    $this->get(ManualPlacementResource::getUrl('create'))->assertSuccessful();
 
     $this->actingAs($employer);
     expect(ManualPlacementResource::canViewAny())->toBeFalse()
         ->and(ManualPlacementResource::canCreate())->toBeFalse()
         ->and($employer->can('manual_placements.create'))->toBeFalse();
     $this->get(ManualPlacementResource::getUrl('create'))->assertForbidden();
+
+    $editorWithoutCreate = manualStaff(['manual_placements.allocate'], 'editor');
+    Role::findByName('editor')->revokePermissionTo('manual_placements.create');
+    Livewire::actingAs($editorWithoutCreate)
+        ->test(ListManualPlacements::class)
+        ->assertActionHidden('create');
+    $this->actingAs($editorWithoutCreate)->get(ManualPlacementResource::getUrl('create'))->assertForbidden();
 
     expect(Role::query()->where('name', 'admin')->firstOrFail()->permissions()->whereIn('name', [
         'manual_placements.create',
@@ -322,6 +335,28 @@ test('manual placement creation redirects to its detail page with a Dutch handof
         ->and($order->isManualPlacement())->toBeTrue();
 
     Notification::assertNotified('Handmatige plaatsing aangemaakt');
+});
+
+test('editor with create permission can submit a manual placement through the create page', function () {
+    $editor = manualStaff(['manual_placements.create', 'manual_placements.allocate'], 'editor');
+    ['purchaser' => $purchaser, 'company' => $company, 'package' => $package] = manualAgreementData();
+
+    $component = Livewire::actingAs($editor)
+        ->test(CreateManualPlacement::class)
+        ->fillForm([
+            'user_id' => $purchaser->id,
+            'company_id' => $company->id,
+            'package_id' => $package->id,
+            'quantity' => 1,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $order = Order::query()->sole();
+
+    $component->assertRedirect(ManualPlacementResource::getUrl('view', ['record' => $order]));
+    expect($order->created_by_user_id)->toBe($editor->id)
+        ->and($order->isManualPlacement())->toBeTrue();
 });
 
 test('manual placement workflow labels and pending count derive from state and release timestamp', function () {
