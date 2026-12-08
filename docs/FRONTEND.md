@@ -737,21 +737,32 @@ banner until confirmed; this is deliberately guidance rather than a global acces
 candidate, employer and staff accounts are not locked out. The forgot-password response is the
 same for known and unknown addresses. Red is reserved for actual validation/delivery errors.
 
-### Sales-assisted manual placement UI
+### Sales/admin handoff for manual Orders
 
-SMV-123 adds a distinct Filament navigation item **Handmatige plaatsingen** rather than
-overloading Stripe Orders. Its compact workflow is **Nieuwe handmatige plaatsing**,
-**Factuurgegevens registreren**, **Plaatsingsrechten vrijgeven**, **Betaling registreren** and
-**Vacature aanmaken**. After creation Filament goes directly to
-`/dashboard/manual-placements/{order}`; the success message points back to the resource and the
-detail page explains the next authorized action. The list opens with the **Te behandelen** filter
-and a navigation badge for non-cancelled work that is not both paid and released. Badges distinguish
-**Concept**, **Factuur nog registreren**, **Factuur geregistreerd / rechten nog vrijgeven**,
-**Plaatsingsrechten vrijgegeven** and **Factuur betaald**; the separate rights badge prevents a paid invoice from being confused with
-released entitlements. Editor users see preparation-only guidance when they cannot perform the next
-step, while administrators see the applicable action buttons. A confirmation explains that an unpaid
-external invoice can still have released rights; no Stripe payment or automatic customer invoice
-mail is implied. Staff can choose a matching available right on the existing Vacancy detail and
-allocate it to a manual draft, preserving normal publication controls. Employers see the same manual
-Order and available/assigned/active rights in the existing account dashboard, without new dashboard
-routes.
+SMV-123G keeps the existing manual Order, OrderItem, PlacementCredit and Vacancy relationships. The
+Filament display label is **Handmatige bestellingen**; `/dashboard/manual-placements`, resource
+names, models and `manual_placements.*` permission IDs remain unchanged. After creation Sales lands
+on the Order detail. Its first section shows Company, package/quantity, calculated credits,
+commercial Status, invoice status, release/available counts and the next step. Before release it
+explains that an admin must register the invoice and release credits while Sales may prepare a draft.
+**Conceptvacatures bekijken** opens the Vacancy list filtered to that Company and drafts;
+**Nieuwe vacature maken** opens the standard create form with authorized `company_id` preselection.
+Neither action links a Vacancy to the Order.
+
+The queue separates **Factuur registreren**, **Credits vrijgeven**, **Betaling openstaand**,
+**Voltooid** and **Geannuleerd**. Admins default to the invoice/release queue; editors default to
+their own non-cancelled sales Orders, identified by `created_by_user_id`. Company, Order Status,
+invoice state, release state and actionable views are filterable. A role-specific badge counts only
+admin invoice/release work for admins or the editor’s Orders with available released credits for
+Sales. This existing state-based badge/filter is the durable handoff; repeat release stays
+idempotent and cannot duplicate the badge count. Editors see no internal invoice references,
+payment details or commercial notes. Admin controls are grouped, the current next action is primary,
+disabled prerequisites have explanations and cancellation is last/destructive. Users without
+permissions get the handoff guidance without admin action controls.
+
+Vacancy editing puts the canonical credit/publication section near the top, directly after Vacancy
+identity. It reports no linked credit, an allocated draft ready to publish, an active published
+credit, or a blocker/review state. Allocating on the existing Vacancy detail shows an immediate
+success message that directs Sales to edit and publish when eligible. Direct publication remains
+guarded server-side, with no payment-recording prerequisite. The display label change does not
+rename URLs or business fields.

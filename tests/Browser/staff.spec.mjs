@@ -158,8 +158,8 @@ test('manual placement resource exposes the controlled sales workflow', async ({
     await page.goto('/dashboard/manual-placements');
 
     await expect(page).toHaveURL(/\/dashboard\/manual-placements\/?$/);
-    await expect(page.getByText('Handmatige plaatsingen').first()).toBeVisible();
-    await page.getByRole('link', { name: 'Nieuwe handmatige plaatsing' }).click();
+    await expect(page.getByText('Handmatige bestellingen').first()).toBeVisible();
+    await page.getByRole('link', { name: 'Nieuwe handmatige bestelling' }).click();
     await expect(page).toHaveURL(/\/dashboard\/manual-placements\/create\/?$/);
     await expect(page.getByText('Werkgever en pakket').first()).toBeVisible();
     await expect(page.getByText('Bevoegde werkgever').first()).toBeVisible();
@@ -170,7 +170,7 @@ test('editor can see the manual placement create button', async ({ page }) => {
     await staffLogin(page, 'editor@smv-acceptance.test');
     await page.goto('/dashboard/manual-placements');
 
-    const createLink = page.getByRole('link', { name: 'Nieuwe handmatige plaatsing' });
+    const createLink = page.getByRole('link', { name: 'Nieuwe handmatige bestelling' });
     await expect(createLink).toBeVisible();
     await expect(createLink).toHaveAttribute('href', /\/dashboard\/manual-placements\/create\/?$/);
 });

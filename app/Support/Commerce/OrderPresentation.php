@@ -61,8 +61,8 @@ final class OrderPresentation
         }
 
         return $order->placement_credits_released_at !== null
-            ? ['label' => 'Plaatsingsrechten vrijgegeven', 'variant' => 'success']
-            : ['label' => 'Plaatsingsrechten niet vrijgegeven', 'variant' => 'neutral'];
+            ? ['label' => 'Credits vrijgegeven', 'variant' => 'success']
+            : ['label' => 'Credits niet vrijgegeven', 'variant' => 'neutral'];
     }
 
     /** @return array{label: string, variant: string}|null */
@@ -74,11 +74,11 @@ final class OrderPresentation
 
         return match (true) {
             $order->manual_placement_status === ManualPlacementStatus::Cancelled => ['label' => 'Geannuleerd', 'variant' => 'danger'],
-            $order->manual_placement_status === ManualPlacementStatus::PaymentRecorded => ['label' => 'Factuur betaald', 'variant' => 'success'],
-            $order->manual_placement_status === ManualPlacementStatus::InvoiceIssued
-                && $order->placement_credits_released_at !== null => ['label' => 'Plaatsingsrechten vrijgegeven', 'variant' => 'success'],
-            $order->manual_placement_status === ManualPlacementStatus::InvoiceIssued => ['label' => 'Factuur geregistreerd / rechten nog vrijgeven', 'variant' => 'warning'],
-            default => ['label' => 'Concept', 'variant' => 'neutral'],
+            $order->placement_credits_released_at === null
+                && $order->manual_placement_status === ManualPlacementStatus::Draft => ['label' => 'Factuur registreren', 'variant' => 'warning'],
+            $order->placement_credits_released_at === null => ['label' => 'Credits vrijgeven', 'variant' => 'warning'],
+            $order->manual_placement_status === ManualPlacementStatus::PaymentRecorded => ['label' => 'Voltooid', 'variant' => 'success'],
+            default => ['label' => 'Betaling openstaand', 'variant' => 'info'],
         };
     }
 
@@ -89,13 +89,11 @@ final class OrderPresentation
             return null;
         }
 
-        return match (true) {
-            $order->manual_placement_status === ManualPlacementStatus::Cancelled => ['label' => 'Geannuleerd', 'variant' => 'danger'],
-            $order->manual_placement_status === ManualPlacementStatus::PaymentRecorded => ['label' => 'Factuur betaald', 'variant' => 'success'],
-            $order->manual_placement_status === ManualPlacementStatus::InvoiceIssued
-                && $order->placement_credits_released_at !== null => ['label' => 'Factuur geregistreerd', 'variant' => 'success'],
-            $order->manual_placement_status === ManualPlacementStatus::InvoiceIssued => ['label' => 'Factuur geregistreerd / rechten nog vrijgeven', 'variant' => 'warning'],
-            default => ['label' => 'Factuur nog registreren', 'variant' => 'warning'],
+        return match ($order->manual_placement_status) {
+            ManualPlacementStatus::Cancelled => ['label' => 'Geannuleerd', 'variant' => 'danger'],
+            ManualPlacementStatus::Draft => ['label' => 'Niet geregistreerd', 'variant' => 'warning'],
+            ManualPlacementStatus::InvoiceIssued => ['label' => 'Factuur geregistreerd', 'variant' => 'info'],
+            ManualPlacementStatus::PaymentRecorded => ['label' => 'Betaling geregistreerd', 'variant' => 'success'],
         };
     }
 
@@ -114,31 +112,35 @@ final class OrderPresentation
             return ['label' => 'Geen verdere actie: plaatsing geannuleerd.', 'variant' => 'danger'];
         }
 
-        if ($order->manual_placement_status === ManualPlacementStatus::Draft) {
-            return $canIssueInvoice
-                ? ['label' => 'Volgende stap: factuurgegevens registreren.', 'variant' => 'warning']
-                : ['label' => 'Wacht op een beheerder die de factuurgegevens registreert.', 'variant' => 'warning'];
-        }
-
         if ($order->placement_credits_released_at === null) {
+            if (! $canReleaseCredits) {
+                return ['label' => 'De bestelling is aangemaakt. Een beheerder moet de factuur registreren en de credits vrijgeven. Je kunt alvast een vacature als concept voorbereiden.', 'variant' => 'warning'];
+            }
+
+            if ($order->manual_placement_status === ManualPlacementStatus::Draft) {
+                return $canIssueInvoice
+                    ? ['label' => 'Volgende stap: registreer de factuur en geef daarna de credits vrij.', 'variant' => 'warning']
+                    : ['label' => 'Registreer eerst de factuur voordat je credits vrijgeeft.', 'variant' => 'warning'];
+            }
+
             if ($canReleaseCredits && $canRecordPayment) {
-                return ['label' => 'Volgende stappen: plaatsingsrechten vrijgeven en eventueel de externe betaling registreren.', 'variant' => 'warning'];
+                return ['label' => 'Volgende stap: geef credits vrij. Externe betaling kan afzonderlijk worden geregistreerd.', 'variant' => 'warning'];
             }
 
             if ($canReleaseCredits) {
-                return ['label' => 'Volgende stap: plaatsingsrechten vrijgeven.', 'variant' => 'warning'];
+                return ['label' => 'Volgende stap: geef credits vrij.', 'variant' => 'warning'];
             }
 
-            return ['label' => 'Wacht op een beheerder die de plaatsingsrechten vrijgeeft.'.($canRecordPayment ? ' Een ontvangen betaling kan afzonderlijk worden geregistreerd.' : ''), 'variant' => 'warning'];
+            return ['label' => 'Wacht op een beheerder die de credits vrijgeeft.'.($canRecordPayment ? ' Een ontvangen betaling kan afzonderlijk worden geregistreerd.' : ''), 'variant' => 'warning'];
         }
 
         if ($order->manual_placement_status === ManualPlacementStatus::PaymentRecorded) {
-            return ['label' => 'Afgerond: factuur betaald en plaatsingsrechten vrijgegeven.', 'variant' => 'success'];
+            return ['label' => 'Afgerond: betaling geregistreerd en credits vrijgegeven.', 'variant' => 'success'];
         }
 
         return $canRecordPayment
-            ? ['label' => 'Plaatsingsrechten vrijgegeven. Registreer de externe betaling zodra die is ontvangen.', 'variant' => 'warning']
-            : ['label' => 'Plaatsingsrechten vrijgegeven; betaling moet door een bevoegde beheerder worden geregistreerd.', 'variant' => 'warning'];
+            ? ['label' => 'Credits zijn vrijgegeven. Registreer de externe betaling zodra die is ontvangen.', 'variant' => 'warning']
+            : ['label' => 'Credits zijn vrijgegeven; een beheerder registreert de externe betaling zodra die is ontvangen.', 'variant' => 'warning'];
     }
 
     public static function requiresPlacementReview(Order $order): bool

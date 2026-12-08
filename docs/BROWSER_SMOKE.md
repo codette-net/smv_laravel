@@ -272,24 +272,57 @@ The Playwright checks are prepared for review and are not executed automatically
 Reproduce a failure with the reported file/grep command. Inspect `test-results` or run
 `npx playwright show-trace <trace.zip>` locally; do not commit generated evidence.
 
-### Sales-assisted manual placements (SMV-123)
+### Sales/admin handoff and credit workflow (SMV-123 / SMV-123G)
 
 The guarded browser review may prepare this staff/employer scenario; it is deliberately not run
 by ticket automation because it mutates commercial fixture data:
 
-1. Sign in as `admin@smv-acceptance.test` and open `/dashboard/manual-placements`.
-2. Create a manual placement for the acceptance Company, choose **Standaard** or **Superior**,
-   and confirm the immutable total and **Concept** status.
-3. Register invoice metadata, explicitly confirm **Plaatsingsrechten vrijgeven**, and verify
-   separate **Factuur openstaand** and **Plaatsingsrechten vrijgegeven** labels.
-4. Open linked Vacancy administration, choose **Plaatsingsrecht toewijzen**, and confirm the
-   employer's `/account/plaatsingsrechten` view shows the right as assigned.
-5. Record an exact external payment reference and verify **Betaling geregistreerd**, with no
-   Stripe Checkout/retry control and no extra credit.
-6. Repeat with an editor account to verify invoice/release/payment actions are absent or forbidden.
+1. Sign in as `editor@smv-acceptance.test` and open `/dashboard/manual-placements`. Confirm the
+   label **Handmatige bestellingen**, the editor's own Orders and the Company/package/credit counts.
+   An editor must not see an Order created by another sales user.
+2. Create a manual Order for the acceptance Company, choose **Standaard** or **Superior**,
+   and confirm the immutable unit price, quantity, subtotal, VAT rate/amount, total and **Concept**
+   status. Confirm ordered credits equal package quantity times the immutable credits-per-package
+   snapshot. On the detail verify the exact pre-release guidance, **Conceptvacatures bekijken** and
+   **Nieuwe vacature maken**. The first link filters the Vacancy table to this Company and drafts;
+   the second preselects this Company. Neither link associates a Vacancy with the Order.
+3. Sign in as `admin@smv-acceptance.test`. Confirm **Te behandelen door beheerder** distinguishes
+   **Factuur registreren** and **Credits vrijgeven**, and that Company, Status, invoice and release
+   filters work. Register the external invoice and release the credits. Verify Status **Betaling
+   openstaand**, invoice **Factuur geregistreerd**, release **Credits vrijgegeven**, and the expected
+   number of available credits. Repeat release and confirm no duplicate credits or extra editor
+   badge count.
+4. Sign in as the Order's creating editor. Confirm the durable navigation badge/filter surfaces
+   the available credits and the Company draft list remains scoped to the Company. Verify internal
+   invoice reference, payment details and commercial notes are hidden from the editor.
+5. On the matching Vacancy detail choose **Credit koppelen**. Confirm the credit summary updates;
+   the success message directs Sales to edit and publish. In Vacancy edit, verify the commercial
+   credit/status section is near the top and the summary reflects the canonical allocated state.
+   Publish directly as editor; confirm public visibility and one activation, without recording
+   external payment. Repeated publication must not create another credit or activation event.
+6. Verify a draft without an allocated credit shows the Dutch blocking explanation and cannot be
+   published by editing its status. Try an unreleased manual agreement and another Company's credit.
+   Confirm editor cannot issue invoices, release credits, record payments or open another editor's
+   Order. Admin action buttons should explain disabled prerequisites and cancellation must be last.
+7. Record an exact external payment reference separately as an authorized admin and verify invoice
+   status becomes **Betaling geregistreerd** without Stripe Checkout/retry controls or extra credit.
+   Payment registration must not be required for publication.
+8. On the Order detail, verify granted/available/assigned/active/other counts and links
+   to every credit and assigned Vacancy. On an individual credit detail, verify its source channel,
+   source Order and OrderItem, Company, Vacancy, and granted/assigned/activated timestamps. Confirm
+   the acceptance `SMV-ACCEPTANCE-CREDIT-STANDARD` is identified by its fixture Payment metadata,
+   not by parsing its reference.
+
+Prepared browser coverage also checks Company preselection, handoff states, the editor badge, the
+admin queue, draft navigation and fixture-credit provenance. Verify approved import publication,
+existing employer moderation, Stripe-paid entitlement and public vacancy visibility/ranking remain
+unchanged. Keep this Playwright scenario prepared for review; do not run it as part of SMV-123G.
+
+`tests/Browser/smv-123-publication.spec.mjs` contains role-specific editor/admin scenarios. It is
+prepared for review and has not been run.
 
 Run only against the guarded disposable browser database:
 
 ```text
-npm run test:browser -- tests/Browser/staff.spec.mjs --grep "manual placement"
+npm run test:browser -- tests/Browser/smv-123-publication.spec.mjs
 ```

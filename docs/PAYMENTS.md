@@ -301,7 +301,9 @@ arbitrary local Payment edits.
 
 ### Sales-assisted manual invoice agreements
 
-SMV-123 exposes a separate staff-only **Handmatige plaatsingen** resource. Staff select an
+SMV-123 exposes a separate staff-only **Handmatige bestellingen** resource. This is a display-label
+change only; the existing `/dashboard/manual-placements` route, model and permission identifiers
+remain unchanged. Staff select an
 existing employer Company, approved placement Package and quantity; current Package price, VAT,
 currency, duration and benefits are snapshotted into normal Order/OrderItem records. The manual
 channel has its own draft/invoice-issued/payment-recorded/cancelled status and an external invoice
@@ -310,7 +312,7 @@ reference. Invoice creation and legal accounting remain outside SMV.
 An authorized staff member must register the invoice reference and confirm it was created/sent
 before `ReleaseManualPlacementCredits` can grant rights. The operation is locked, idempotent and
 audited on the existing placement-credit event (`manual_invoice` source), so one agreement cannot
-grant twice. `Factuur openstaand` and `Plaatsingsrechten vrijgegeven` are independent. A second
+grant twice. Invoice status and **Credits vrijgegeven** are independent. A second
 authorized action may record one exact external payment in `manual_payments`; it never creates a
 Stripe Payment, calls Stripe, changes Stripe OrderStatus or grants another credit. Draft/unreleased
 agreements can be cancelled; released or paid records are retained and unsafe silent revocation is
@@ -327,26 +329,100 @@ Run these commands only after reviewing the target environment. They create or u
 `manual_placements.*` permissions for the existing `super-admin`, `admin` and preparation-only
 `editor` roles; they do not grant any permission to employer or candidate roles.
 
-The same existing Vacancy allocation action can assign an available manual credit to a matching
-manual draft. Moderation, Company approval, publication, activation, expiry and ranking remain
-unchanged. Manual Orders are visible to the owning employer in existing account pages but do not
+The existing Vacancy allocation action can assign an available released manual credit to a
+matching manual draft. Credit release is the commercial approval. An editor may publish the
+eligible Vacancy directly after allocation; a second administrative publication approval is not
+required. Publication activates the allocated credit through the existing idempotent lifecycle.
+Editors cannot publish a commercial manual Vacancy before allocation, and administrators must
+also satisfy the same placement entitlement for that commercial path. Invoice issuance and credit
+release do not require payment recording. Employer moderation, approved import publication and
+Stripe-paid entitlement flows retain their own lifecycle policies. Manual Orders are visible to
+the owning employer in existing account pages but do not
 expose Checkout or payment-retry actions. Public invoice checkout, PDF generation, accounting
 integration, partial payments and overdue collection are deferred.
+
+Manual-placement detail shows the snapshotted package, quantity, calculated entitlement count,
+granted count, and counts by available, assigned/scheduled, active and other credit states. Each
+granted credit links to its own record and, once assigned, to its Vacancy. Placement-credit detail
+shows its source channel, Order, OrderItem, Company, Vacancy and grant/allocation/activation times.
+Fixture status comes from payment metadata (`metadata.fixture`), never an order-number prefix.
+For example, acceptance credit `SMV-ACCEPTANCE-CREDIT-STANDARD` has a Stripe-channel Order but a
+fake test Payment with fixture metadata, so its provenance is an acceptance fixture.
+
+When a Vacancy is created from a manual agreement, the eligible released credits from that exact
+agreement appear first in the existing allocation selector. Other eligible credits owned by the
+same Company remain selectable in the normal flow. An unreleased agreement is context only and
+never creates or exposes a credit. The current Company 7 acceptance data has a draft manual Order
+for two Standard placements: EUR 18,900 per placement, one right per package, 21% VAT, EUR 37,800
+subtotal and EUR 7,938 VAT (EUR 45,738 total). It has no credits because its invoice is not issued
+and rights are not released. PlacementCredit #2 instead traces to Order #5 / OrderItem #5, a
+separate paid test-fixture entitlement, and is assigned to Vacancy #75 but not activated.
+
+From a manual Order detail, **Nieuwe vacature maken** opens the normal Vacancy form with the
+Company preselected. The link also carries the manual Order ID for a staff-facing context note.
+Both query values are validated on page hydration; the Company must be viewable by the current user,
+and the agreement must belong to that Company. The agreement ID is guidance only: it does not
+allocate or authorize a credit, and there is no persisted Order-to-Vacancy relationship.
+The form explains whether a valid Company credit is already allocated. Sales still allocates a
+released credit separately through the Vacancy action.
+
+### Sales/admin handoff (SMV-123G)
+
+After creating a manual Order, the editor lands on its detail. It shows the Company, package and
+quantity, derived credit count, commercial status, invoice status, release/available counts and the
+next step. Before release the detail says: “De bestelling is aangemaakt. Een beheerder moet de
+factuur registreren en de credits vrijgeven. Je kunt alvast een vacature als concept voorbereiden.”
+It offers **Conceptvacatures bekijken** for that Company and **Nieuwe vacature maken** with the
+existing authorized `company_id` preselection. The Order remains a credit agreement: creating a
+Vacancy does not add an OrderItem or establish an Order/Vacancy relationship.
+
+The queue uses **Status** values that distinguish **Factuur registreren**, **Credits vrijgeven**,
+**Betaling openstaand**, **Voltooid** and **Geannuleerd**. Invoice state and credit-release state
+remain separate filters, alongside Company and Order status. Its admin default counts only work
+that still needs invoice registration or credit release; outstanding payment is visible in its own
+filter. Sorting is stable: invoice/release work first, then payment outstanding, completed and
+cancelled, with most recently updated work first within each group and creation time and ID as
+deterministic tie-breakers.
+
+The existing panel has no configured durable Filament database-notification channel. The handoff
+therefore uses existing Order state as a durable, role-aware signal instead of adding a notification
+subsystem. The Order creator is read from `created_by_user_id`, which the existing `CreateOrder`
+action records. Editors see only their own manual Orders and get a navigation badge counting their
+Orders with one or more available released credits; **Credits beschikbaar** opens those records.
+The badge counts Orders rather than credits, so an idempotent repeated release does not duplicate
+the signal. Admins see a separate badge for Orders waiting for invoice registration or release.
+Payment outstanding and completed records have separate filters and do not inflate either badge.
+Editors see commercial status but not internal notes, invoice references or payment details.
+
+Order detail keeps **Factuur registreren** or **Credits vrijgeven** prominent when authorized.
+Other admin actions are grouped; disabled controls explain missing prerequisites, and cancellation
+is last and destructive. Users without the required permission see the handoff explanation instead
+of actionable admin controls. The normal Vacancy detail still owns credit allocation; after
+allocation the success message directs Sales to edit and publish when eligible. Its edit form moves
+the canonical credit summary and publication controls near the top, directly after Vacancy identity.
+It distinguishes no linked credit, an allocated draft, an active published credit, and unavailable
+or review-required credits.
 
 #### Operational handoff
 
 For Tim or Dylan, the controlling administrator path is:
 
-1. Open **Dashboard → Handmatige plaatsingen**. The navigation badge and default **Te behandelen**
-   filter show non-cancelled records that still need invoice, release or payment follow-up.
-2. Sales creates the agreement from **Nieuwe handmatige plaatsing** and is redirected to
+1. Open **Dashboard → Handmatige bestellingen**. The admin badge and default **Te behandelen door
+   beheerder** filter show Orders that still need invoice registration or credit release. Sales sees
+   its own Orders; the badge counts Orders with released credits still available.
+2. Sales creates the agreement from **Nieuwe handmatige bestelling** and is redirected to
    `/dashboard/manual-placements/{order}`. The detail page is the controlling record, not the Stripe
-   Order list.
+   Order list. **Conceptvacatures bekijken** filters existing draft Vacancies to the selected
+   Company; **Nieuwe vacature maken** opens the standard Vacancy form with that Company selected.
+   Neither link creates an Order/Vacancy relationship.
 3. A user with `manual_placements.issue_invoice` registers the external invoice reference and dates.
-4. A user with `manual_placements.release_credits` explicitly releases the rights after the invoice
-   exists. This does not mark the invoice paid.
-5. A user with `manual_placements.record_payment` records the exact external payment when received.
-   The workflow is complete only when payment is recorded and rights have been released.
+4. A user with `manual_placements.release_credits` explicitly releases the credits after the invoice
+   exists. This is the commercial approval and does not mark the invoice paid. The editor sees the
+   available-credit count on their Order and in the navigation badge.
+5. Sales allocates a released credit to the matching Company’s manual Vacancy. An editor can publish
+   it directly once the Company and Vacancy satisfy the publication conditions.
+6. A user with `manual_placements.record_payment` may separately record the exact external payment
+   when received. Payment recording is not a prerequisite for publication after release/allocation.
 
 Editors can prepare and allocate but see an instruction to hand the record to a permitted administrator
 for invoice, release or payment actions. Employers never see this staff workflow.

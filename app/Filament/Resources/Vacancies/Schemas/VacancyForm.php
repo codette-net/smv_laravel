@@ -7,9 +7,12 @@ use App\Enums\CategoryType;
 use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancyStatus;
+use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
 use App\Models\Category;
 use App\Models\Vacancy;
+use App\Support\Vacancies\VacancyPublicationEligibility;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -39,6 +42,9 @@ class VacancyForm
                             ->label('Bedrijf')
                             ->relationship('company', 'name')
                             ->searchable()
+                            ->default(fn (?Vacancy $record): ?int => $record === null
+                                ? CreateVacancy::authorizedCompanyIdFromRequest()
+                                : null)
                             ->required(),
                         Toggle::make('is_featured')
                             ->label('Uitgelicht')
@@ -46,6 +52,53 @@ class VacancyForm
                         Toggle::make('is_filled')
                             ->label('Vervuld')
                             ->default(false),
+                    ]),
+                Section::make('Credits en publicatie')
+                    ->description(fn (?Vacancy $record): string => self::publicationGuidance($record))
+                    ->columns(2)
+                    ->schema([
+                        Placeholder::make('placement_credit_summary')
+                            ->label('Creditstatus')
+                            ->content(fn (?Vacancy $record): string => $record === null
+                                ? 'Geen credit gekoppeld. Sla deze vacature op als concept. Na factuurregistratie en vrijgave kan Sales een bedrijfscredit koppelen.'
+                                : app(VacancyPublicationEligibility::class)->creditSummary($record))
+                            ->columnSpanFull(),
+                        Select::make('status')
+                            ->label('Status')
+                            ->options(fn (?Vacancy $record): array => collect(VacancyStatus::cases())
+                                ->reject(function (VacancyStatus $status) use ($record): bool {
+                                    if (! auth()->user()?->hasRole('editor')) {
+                                        return false;
+                                    }
+
+                                    if ($status === VacancyStatus::Pending && $record?->status !== VacancyStatus::Pending) {
+                                        return true;
+                                    }
+
+                                    return $status === VacancyStatus::Active
+                                        && ($record === null || ! app(VacancyPublicationEligibility::class)->canEditorPublish($record, $record->status));
+                                })
+                                ->mapWithKeys(fn (VacancyStatus $status): array => [
+                                    $status->value => $status === VacancyStatus::Active && auth()->user()?->hasRole('editor')
+                                        ? 'Publiceren'
+                                        : $status->getLabel(),
+                                ])
+                                ->all())
+                            ->required()
+                            ->default(VacancyStatus::Draft->value)
+                            ->helperText(fn (?Vacancy $record): ?string => auth()->user()?->hasRole('editor')
+                                && ($record === null || ! app(VacancyPublicationEligibility::class)->canEditorPublish($record, $record->status))
+                                ? app(VacancyPublicationEligibility::class)->editorBlockMessage($record)
+                                : null),
+                        DateTimePicker::make('published_at')
+                            ->label('Publiceren op')
+                            ->helperText('Laat leeg om bij de status Gepubliceerd direct te publiceren. Kies een toekomstig moment om de vacature later automatisch zichtbaar te maken.'),
+                        DateTimePicker::make('expires_at')->label('Verloopt op')
+                            ->helperText('Na dit moment is de vacature niet meer publiek actief.'),
+                        DateTimePicker::make('deadline_at')
+                            ->label('Solliciteren mogelijk tot')
+                            ->helperText('Dit is een exact datum- en tijdstip in de applicatietijdzone (UTC). Vanaf dit moment kunnen kandidaten niet meer solliciteren en is de vacature niet meer publiek zichtbaar.')
+                            ->default(fn () => now()->addMonths(2)),
                     ]),
                 Section::make('Taxonomie en tags')
                     ->description('Gebruik vaste taxonomieën voor filterbare vacaturekenmerken en tags alleen voor vrije, beschrijvende onderwerpen.')
@@ -130,26 +183,6 @@ class VacancyForm
                             ->options(CompensationPeriod::class)
                             ->placeholder('Niet opgegeven'),
                     ]),
-                Section::make('Publicatie')
-                    ->description('Beheer wanneer de vacature zichtbaar wordt en wanneer reageren of publicatie eindigt.')
-                    ->columns(2)
-                    ->schema([
-                        Select::make('status')
-                            ->label('Status')
-                            ->options(VacancyStatus::class)
-                            ->required()
-                            ->default(VacancyStatus::Draft->value),
-                        DateTimePicker::make('published_at')
-                            ->label('Publiceren op')
-                            ->helperText('Laat leeg om bij de status Gepubliceerd direct te publiceren. Kies een toekomstig moment om de vacature later automatisch zichtbaar te maken.'),
-                        DateTimePicker::make('expires_at')
-                            ->label('Verloopt op')
-                            ->helperText('Na dit moment is de vacature niet meer publiek actief.'),
-                        DateTimePicker::make('deadline_at')
-                            ->label('Solliciteren mogelijk tot')
-                            ->helperText('Dit is een exact datum- en tijdstip in de applicatietijdzone (UTC). Vanaf dit moment kunnen kandidaten niet meer solliciteren en is de vacature niet meer publiek zichtbaar.')
-                            ->default(fn () => now()->addMonths(2)),
-                    ]),
                 Section::make('Promotiebanner')
                     ->description('Optionele presentatie in publieke resultaten. Dit wijzigt geen ranking, uitgelicht-status, plaatsingsrecht of publicatie.')
                     ->columns(2)
@@ -227,6 +260,14 @@ class VacancyForm
                             ->disabled(),
                     ]),
             ]);
+    }
+
+    private static function publicationGuidance(?Vacancy $vacancy): string
+    {
+        $guidance = app(VacancyPublicationEligibility::class)->publicationGuidance($vacancy);
+        $manualContext = $vacancy === null ? CreateVacancy::manualPlacementContextFromRequest() : null;
+
+        return filled($manualContext) ? "{$guidance} {$manualContext}" : $guidance;
     }
 
     /** @return array<int, Select> */

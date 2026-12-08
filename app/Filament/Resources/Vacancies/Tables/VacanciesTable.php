@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Vacancies\Tables;
 
 use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Actions\MakeManualCopyAction;
+use App\Models\Company;
 use App\Models\Vacancy;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -28,7 +29,32 @@ class VacanciesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company', 'importSource']))
+            ->modifyQueryUsing(function (Builder $query): Builder {
+                $query->with(['company', 'importSource']);
+                $request = request();
+
+                if ($request->query->has('company_id')) {
+                    $companyId = $request->query('company_id');
+                    $company = (is_string($companyId) || is_int($companyId))
+                        && preg_match('/\A[1-9][0-9]*\z/', (string) $companyId) === 1
+                            ? Company::query()->find((int) $companyId)
+                            : null;
+
+                    if ($company === null || ! auth()->user()?->can('view', $company)) {
+                        return $query->whereRaw('1 = 0');
+                    }
+
+                    $query->where('company_id', $company->id);
+                }
+
+                $status = $request->query('vacancy_status');
+
+                if (is_string($status) && ($status = VacancyStatus::tryFrom($status)) !== null) {
+                    $query->where('status', $status->value);
+                }
+
+                return $query;
+            })
             ->defaultSort(fn (Builder $query): Builder => $query
                 ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [VacancyStatus::Pending->value])
                 ->orderByDesc('updated_at')

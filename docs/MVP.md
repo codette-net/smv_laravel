@@ -424,9 +424,12 @@ The MVP is ready for controlled launch when:
 ### Sales-assisted manual placements (SMV-123)
 
 Staff can create a `manual_invoice` agreement for an owned Company, register external invoice
-metadata, explicitly release immutable placement credits, assign a released right to a manual
-Vacancy and record one exact external payment. Manual invoice, external payment and placement
-credit states remain separate; no Stripe Payment, Checkout confirmation, automatic invoice mail
-or paid Stripe transition is created. Employer accounts reuse existing Order and placement-right
-views. PDF/legal invoice generation, accounting integration, partial payments, reminders, credit
-limits, promotional/free placements and automated clawback remain outside MVP.
+metadata and explicitly release immutable placement credits. That release is the commercial
+approval: Sales may allocate a released right to an eligible manual Vacancy and an editor may
+publish it directly once the right is allocated. No second admin publication approval is required.
+Recording the external payment is a separate administrative action and is not required after the
+invoice is issued and credits are released. Manual invoice, external payment and placement credit
+states remain separate; no Stripe Payment, Checkout confirmation, automatic invoice mail or paid
+Stripe transition is created. Employer accounts reuse existing Order and placement-right views.
+PDF/legal invoice generation, accounting integration, partial payments, reminders, credit limits,
+promotional/free placements and automated clawback remain outside MVP.
