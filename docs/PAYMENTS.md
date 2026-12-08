@@ -550,3 +550,11 @@ successful queue pushes (ID, commercial-mail queue and after-commit contract), a
 notification/mail after rollback. Mail::fake protects delivery tests; Mail::shouldReceive simulates
 SMTP failure separately and is reset to a fresh mail fake before retry. No Bus::fake or mocked bus
 dispatcher is used by these suites. No real SMTP calls occur.
+
+
+## Gebruikershandleiding
+
+Voor de operationele workflow van handmatige bestellingen,
+inclusief screenshots en instructies voor Sales, Editor en Admin:
+
+[Handmatige bestellingen — gebruikershandleiding](guides/HANDMATIGE_BESTELLINGEN.md)
