@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Vacancies\Schemas;
 
 use App\Models\Vacancy;
 use App\Support\Vacancies\VacancyDescription;
+use App\Support\Vacancies\VacancyPublicationEligibility;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\SpatieTagsEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -42,6 +43,12 @@ class VacancyInfolist
                             ->label('Tags')
                             ->placeholder('-')
                             ->columnSpanFull(),
+                    ]),
+                Section::make('Credits en publicatie')
+                    ->schema([
+                        TextEntry::make('placement_credit_summary')
+                            ->label('Creditstatus')
+                            ->state(fn (Vacancy $record): string => app(VacancyPublicationEligibility::class)->creditSummary($record)),
                     ]),
                 Section::make('Vacaturetekst')
                     ->schema([

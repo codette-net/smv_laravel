@@ -3,9 +3,11 @@
 namespace App\Actions\Placements;
 
 use App\Enums\AdvertisingPackage;
+use App\Enums\OrderChannel;
 use App\Enums\PlacementCreditEventType;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
+use App\Models\Order;
 use App\Models\PlacementCredit;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -48,6 +50,12 @@ class AllocatePlacementCredit
         $allocated = DB::transaction(function () use ($credit, $vacancy, $actor, $allowPending, $requireOrderLink): PlacementCredit {
             $lockedCredit = PlacementCredit::query()->lockForUpdate()->findOrFail($credit->id);
             $lockedVacancy = Vacancy::query()->lockForUpdate()->findOrFail($vacancy->id);
+            $sourceOrder = Order::query()->lockForUpdate()->findOrFail($lockedCredit->order_id);
+
+            if ($sourceOrder->channel === OrderChannel::ManualInvoice
+                && ($sourceOrder->invoice_issued_at === null || $sourceOrder->placement_credits_released_at === null)) {
+                throw new InvalidArgumentException('Dit handmatige plaatsingsrecht is nog niet vrijgegeven.');
+            }
 
             if ($actor !== null && $lockedCredit->company()->value('user_id') !== $actor->id) {
                 throw new InvalidArgumentException('U mag dit plaatsingsrecht niet gebruiken.');

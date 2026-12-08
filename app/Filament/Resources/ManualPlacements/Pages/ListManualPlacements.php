@@ -14,7 +14,7 @@ class ListManualPlacements extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('Nieuwe handmatige plaatsing')
+                ->label('Nieuwe handmatige bestelling')
                 ->modal(false)
                 ->url(fn (): string => ManualPlacementResource::getUrl('create'))
                 ->authorize(fn (): bool => ManualPlacementResource::canCreate()),

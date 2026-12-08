@@ -2,7 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Actions\ManualPlacements\IssueManualInvoice;
+use App\Actions\ManualPlacements\ReleaseManualPlacementCredits;
+use App\Actions\Orders\CreateOrder;
+use App\Enums\AdvertisingPackage;
+use App\Enums\ManualPlacementStatus;
+use App\Enums\OrderChannel;
+use App\Enums\OrderStatus;
+use App\Enums\VacancyStatus;
 use App\Models\BlogPost;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Package;
+use App\Models\User;
 use App\Models\Vacancy;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +39,94 @@ if (app()->environment() !== 'testing'
 $source = Vacancy::query()
     ->where('slug', 'acceptance-vacancy-manual-internal')
     ->firstOrFail();
+$editor = User::query()->where('email', 'editor@smv-acceptance.test')->firstOrFail();
+$package = Package::query()->where('slug', AdvertisingPackage::Standard->value)->firstOrFail();
+$subtotal = $package->price_cents;
+$vat = intdiv(($subtotal * $package->vat_rate_basis_points) + 5000, 10000);
+
+$manualPlacementContext = Order::query()->firstOrNew(['order_number' => 'SMV-BROWSER-MANUAL-CONTEXT']);
+$manualPlacementContext->forceFill([
+    'user_id' => $source->company->user_id,
+    'company_id' => $source->company_id,
+    'order_number' => 'SMV-BROWSER-MANUAL-CONTEXT',
+    'created_by_user_id' => $editor->id,
+    'status' => OrderStatus::Draft,
+    'channel' => OrderChannel::ManualInvoice,
+    'manual_placement_status' => ManualPlacementStatus::Draft,
+    'subtotal_cents' => $subtotal,
+    'vat_cents' => $vat,
+    'vat_rate_basis_points' => $package->vat_rate_basis_points,
+    'total_cents' => $subtotal + $vat,
+    'currency' => $package->currency,
+]);
+$manualPlacementContext->save();
+
+$manualPlacementItem = OrderItem::query()->firstOrNew([
+    'order_id' => $manualPlacementContext->id,
+    'product_code' => $package->slug,
+]);
+$manualPlacementItem->forceFill([
+    'package_id' => $package->id,
+    'vacancy_id' => null,
+    'title_snapshot' => $package->name,
+    'package_type_snapshot' => $package->package_type->value,
+    'placement_quantity_snapshot' => $package->placement_quantity,
+    'vacancy_duration_days_snapshot' => $package->vacancy_duration_days,
+    'commercial_priority_snapshot' => $package->commercial_priority,
+    'entitlement_snapshot' => [
+        'features' => $package->features ?? [],
+        'includes_featured' => $package->includes_featured,
+        'includes_social_campaign' => $package->includes_social_campaign,
+        'includes_newsletter' => $package->includes_newsletter,
+    ],
+    'price_cents' => $package->price_cents,
+    'currency' => $package->currency,
+    'vat_rate_basis_points' => $package->vat_rate_basis_points,
+    'quantity' => 1,
+    'subtotal_cents' => $subtotal,
+    'vat_cents' => $vat,
+    'total_cents' => $subtotal + $vat,
+]);
+$manualPlacementItem->save();
+
+$admin = User::query()->where('email', 'admin@smv-acceptance.test')->firstOrFail();
+$releasedManualOrder = Order::query()->firstOrNew(['order_number' => 'SMV-BROWSER-MANUAL-RELEASED']);
+
+if (! $releasedManualOrder->exists) {
+    $releasedManualOrder = app(CreateOrder::class)->executeManual(
+        $editor,
+        $source->company->user,
+        $source->company,
+        $package,
+        1,
+        'Prepared browser fixture for editor credit handoff.',
+    );
+    $releasedManualOrder->update(['order_number' => 'SMV-BROWSER-MANUAL-RELEASED']);
+}
+
+if ($releasedManualOrder->placement_credits_released_at === null) {
+    if ($releasedManualOrder->manual_placement_status === ManualPlacementStatus::Draft) {
+        app(IssueManualInvoice::class)->execute(
+            $admin,
+            $releasedManualOrder,
+            'SMV-BROWSER-MANUAL-INVOICE',
+            now()->toDateString(),
+            now()->addDays(30)->toDateString(),
+        );
+    }
+
+    app(ReleaseManualPlacementCredits::class)->execute($admin, $releasedManualOrder->fresh());
+}
+
+$unentitledPlacement = Vacancy::query()->firstOrNew(['slug' => 'browser-smv-123-unentitled-placement']);
+$unentitledPlacement->forceFill($source->replicate()->getAttributes());
+$unentitledPlacement->slug = 'browser-smv-123-unentitled-placement';
+$unentitledPlacement->reference = 'browser-smv-123-unentitled-placement';
+$unentitledPlacement->title = 'Browser SMV-123 plaatsing zonder vrijgegeven recht';
+$unentitledPlacement->status = VacancyStatus::Draft;
+$unentitledPlacement->published_at = null;
+$unentitledPlacement->placement_package = AdvertisingPackage::Standard;
+$unentitledPlacement->save();
 
 foreach (range(1, 8) as $number) {
     $key = "browser-smoke-pagination-fixture-{$number}";

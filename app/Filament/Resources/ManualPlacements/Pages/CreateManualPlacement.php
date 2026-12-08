@@ -20,8 +20,8 @@ class CreateManualPlacement extends CreateRecord
     {
         return Notification::make()
             ->success()
-            ->title('Handmatige plaatsing aangemaakt')
-            ->body('De plaatsing staat nu bij Handmatige plaatsingen. Open de detailpagina om de volgende stap te zien; een bevoegde beheerder registreert de factuurgegevens en geeft daarna de rechten vrij.');
+            ->title('Handmatige bestelling aangemaakt')
+            ->body('De bestelling staat bij Handmatige bestellingen. Een beheerder registreert de factuur en geeft de credits vrij. Je kunt alvast een vacature als concept voorbereiden.');
     }
 
     protected function handleRecordCreation(array $data): Model

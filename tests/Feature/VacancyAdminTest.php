@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\AdvertisingPackage;
 use App\Enums\CategoryType;
 use App\Enums\CommercialNotificationType;
 use App\Enums\CompensationPeriod;
+use App\Enums\PlacementCreditEventType;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
@@ -12,8 +14,12 @@ use App\Filament\Resources\Vacancies\VacancyResource;
 use App\Models\Category;
 use App\Models\CommercialNotification;
 use App\Models\Company;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\PlacementCredit;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Support\Vacancies\VacancyPublicationEligibility;
 use Carbon\Carbon;
 use Filament\Panel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -86,6 +92,60 @@ test('an administrator can create a manual vacancy with lifecycle fields and cat
         ->and($vacancy->categories->contains($category))->toBeTrue()
         ->and($vacancy->categories->contains($qualification))->toBeTrue()
         ->and(CommercialNotification::query()->where('type', CommercialNotificationType::VacancyPublicationConfirmation->value)->count())->toBe(1);
+});
+
+test('create form hydrates an authorized query Company through the data state path', function () {
+    $administrator = vacancyAdminUser('admin');
+    $company = Company::factory()->create();
+
+    Livewire::actingAs($administrator)
+        ->withQueryParams(['company_id' => (string) $company->id])
+        ->test(CreateVacancy::class)
+        ->assertSet('data.company_id', $company->id)
+        ->assertSee('Geen credit gekoppeld. Sla deze vacature op als concept.');
+});
+
+test('create form leaves Company unset for missing malformed and unknown query identifiers', function () {
+    $administrator = vacancyAdminUser('admin');
+
+    Livewire::actingAs($administrator)
+        ->withQueryParams([])
+        ->test(CreateVacancy::class)
+        ->assertSet('data.company_id', null);
+
+    foreach (['bad-id', ['7'], '999999'] as $value) {
+        Livewire::actingAs($administrator)
+            ->withQueryParams(['company_id' => $value])
+            ->test(CreateVacancy::class)
+            ->assertSet('data.company_id', null);
+    }
+});
+
+test('unauthorized Company is not preselected and a valid preselection persists after draft creation', function () {
+    $owner = vacancyAdminUser('employer');
+    $ownedCompany = Company::factory()->for($owner, 'user')->create();
+    $foreignCompany = Company::factory()->create();
+
+    Livewire::actingAs($owner)
+        ->withQueryParams(['company_id' => (string) $foreignCompany->id])
+        ->test(CreateVacancy::class)
+        ->assertSet('data.company_id', null);
+
+    $administrator = vacancyAdminUser('admin');
+    Livewire::actingAs($administrator)
+        ->withQueryParams(['company_id' => (string) $ownedCompany->id])
+        ->test(CreateVacancy::class)
+        ->fillForm([
+            'title' => 'Voorbereide sales vacature',
+            'description' => 'Een uitgebreide vacaturetekst die als concept bewaard wordt tot de plaatsingsrechten zijn vrijgegeven.',
+            'status' => VacancyStatus::Draft->value,
+            'application_email' => 'sales@example.test',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Vacancy::query()->where('title', 'Voorbereide sales vacature')->sole()->company_id)
+        ->toBe($ownedCompany->id);
 });
 
 test('Vacancy taxonomy editing is type scoped and rejects forged wrong-type IDs', function () {
@@ -290,6 +350,164 @@ test('admin publication preserves an explicitly selected future schedule', funct
 
     expect($vacancy->fresh()->published_at?->equalTo($future))->toBeTrue()
         ->and(Vacancy::publiclyVisible()->whereKey($vacancy)->exists())->toBeFalse();
+});
+
+test('editor cannot publish a manual commercial vacancy before a released credit is allocated', function () {
+    $editor = vacancyAdminUser('editor');
+    $company = Company::factory()->create();
+    $vacancy = Vacancy::factory()->for($company)->create([
+        'status' => VacancyStatus::Draft,
+        'placement_package' => AdvertisingPackage::Standard,
+    ]);
+
+    Livewire::actingAs($editor)
+        ->test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->assertSee(VacancyPublicationEligibility::MANUAL_DRAFT_GUIDANCE)
+        ->assertSee('Geen credit gekoppeld.')
+        ->assertSee(VacancyPublicationEligibility::EDITOR_BLOCKED_MESSAGE)
+        ->fillForm(['status' => VacancyStatus::Active->value])
+        ->call('save')
+        ->assertHasFormErrors();
+
+    Livewire::actingAs($editor)
+        ->test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm(['status' => VacancyStatus::Pending->value])
+        ->call('save')
+        ->assertHasFormErrors();
+
+    expect($vacancy->fresh()->status)->toBe(VacancyStatus::Draft)
+        ->and(PlacementCredit::query()->where('vacancy_id', $vacancy->id)->exists())->toBeFalse();
+});
+
+test('editor may publish immediately after same-company credit allocation without payment recording', function () {
+    $editor = vacancyAdminUser('editor');
+    $company = Company::factory()->create();
+    $vacancy = Vacancy::factory()->for($company)->create([
+        'status' => VacancyStatus::Draft,
+        'placement_package' => AdvertisingPackage::Standard,
+    ]);
+    $credit = PlacementCredit::query()->create([
+        'order_id' => ($order = Order::factory()->for($company)->create())->id,
+        'order_item_id' => OrderItem::factory()->for($order)->create()->id,
+        'company_id' => $company->id,
+        'product_code' => AdvertisingPackage::Standard->value,
+        'package_name_snapshot' => 'Standaard',
+        'package_type_snapshot' => 'placement',
+        'duration_days_snapshot' => 60,
+        'commercial_priority_snapshot' => 0,
+        'benefits_snapshot' => [],
+        'grant_sequence' => 1,
+        'granted_at' => now(),
+        'vacancy_id' => $vacancy->id,
+        'allocated_at' => now(),
+    ]);
+    expect($vacancy->fresh()->placement_package->value)->toBe($credit->product_code)
+        ->and(app(VacancyPublicationEligibility::class)->hasEligibleCredit($vacancy->fresh()))->toBeTrue()
+        ->and(app(VacancyPublicationEligibility::class)->canEditorPublish($vacancy->fresh()))->toBeTrue();
+
+    Livewire::actingAs($editor)
+        ->test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->assertSee(VacancyPublicationEligibility::MANUAL_ELIGIBLE_GUIDANCE)
+        ->assertSee('Credit gekoppeld, vacature nog concept. Je kunt deze vacature nu direct publiceren.')
+        ->assertSee('Publiceren')
+        ->fillForm(['status' => VacancyStatus::Active->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Livewire::actingAs($editor)
+        ->test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->assertSee('Credit actief, vacature gepubliceerd.')
+        ->fillForm(['status' => VacancyStatus::Active->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($vacancy->fresh()->status)->toBe(VacancyStatus::Active)
+        ->and($credit->fresh()->activated_at)->not->toBeNull()
+        ->and($vacancy->placementCredits()->count())->toBe(1)
+        ->and($credit->events()->where('event_type', PlacementCreditEventType::Activated->value)->count())->toBe(1);
+});
+
+test('a Company with an allocated credit cannot be changed through Vacancy editing', function () {
+    $administrator = vacancyAdminUser('admin');
+    $company = Company::factory()->create();
+    $otherCompany = Company::factory()->create();
+    $vacancy = Vacancy::factory()->for($company)->create([
+        'status' => VacancyStatus::Draft,
+        'placement_package' => AdvertisingPackage::Standard,
+    ]);
+    $order = Order::factory()->for($company)->create();
+    PlacementCredit::query()->create([
+        'order_id' => $order->id,
+        'order_item_id' => OrderItem::factory()->for($order)->create()->id,
+        'company_id' => $company->id,
+        'product_code' => AdvertisingPackage::Standard->value,
+        'package_name_snapshot' => 'Standaard',
+        'package_type_snapshot' => 'placement',
+        'duration_days_snapshot' => 60,
+        'commercial_priority_snapshot' => 0,
+        'benefits_snapshot' => [],
+        'grant_sequence' => 1,
+        'granted_at' => now(),
+        'vacancy_id' => $vacancy->id,
+        'allocated_at' => now(),
+    ]);
+
+    Livewire::actingAs($administrator)
+        ->test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm(['company_id' => $otherCompany->id])
+        ->assertSet('data.company_id', $otherCompany->id)
+        ->call('save')
+        ->assertHasFormErrors(['company_id']);
+
+    expect($vacancy->fresh()->company_id)->toBe($company->id)
+        ->and($vacancy->placementCredits()->sole()->company_id)->toBe($company->id);
+});
+
+test('editor cannot publish with a credit belonging to another Company or through a forged create request', function () {
+    $editor = vacancyAdminUser('editor');
+    $company = Company::factory()->create();
+    $otherCompany = Company::factory()->create();
+    $vacancy = Vacancy::factory()->for($company)->create([
+        'status' => VacancyStatus::Draft,
+        'placement_package' => AdvertisingPackage::Standard,
+    ]);
+    $otherOrder = Order::factory()->for($otherCompany)->create();
+    PlacementCredit::query()->create([
+        'order_id' => $otherOrder->id,
+        'order_item_id' => OrderItem::factory()->for($otherOrder)->create()->id,
+        'company_id' => $otherCompany->id,
+        'product_code' => AdvertisingPackage::Standard->value,
+        'package_name_snapshot' => 'Standaard',
+        'package_type_snapshot' => 'placement',
+        'duration_days_snapshot' => 60,
+        'commercial_priority_snapshot' => 0,
+        'benefits_snapshot' => [],
+        'grant_sequence' => 1,
+        'granted_at' => now(),
+        'vacancy_id' => $vacancy->id,
+        'allocated_at' => now(),
+    ]);
+
+    Livewire::actingAs($editor)
+        ->test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
+        ->fillForm(['status' => VacancyStatus::Active->value])
+        ->call('save')
+        ->assertHasFormErrors();
+
+    Livewire::actingAs($editor)
+        ->test(CreateVacancy::class)
+        ->fillForm([
+            'company_id' => $company->id,
+            'title' => 'Ongeautoriseerde publicatie',
+            'description' => 'Een voldoende lange vacaturetekst voor de beveiligingstest.',
+            'status' => VacancyStatus::Active->value,
+            'application_email' => 'test@example.test',
+        ])
+        ->call('create')
+        ->assertHasFormErrors();
+
+    expect($vacancy->fresh()->status)->toBe(VacancyStatus::Draft)
+        ->and(Vacancy::query()->where('title', 'Ongeautoriseerde publicatie')->exists())->toBeFalse();
 });
 
 test('the vacancy resource respects the established administrative policy', function () {

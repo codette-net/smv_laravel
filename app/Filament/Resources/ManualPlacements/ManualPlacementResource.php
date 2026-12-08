@@ -5,12 +5,16 @@ namespace App\Filament\Resources\ManualPlacements;
 use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderChannel;
 use App\Enums\PackageType;
+use App\Enums\PlacementCreditStatus;
 use App\Filament\Resources\ManualPlacements\Pages\CreateManualPlacement;
 use App\Filament\Resources\ManualPlacements\Pages\ListManualPlacements;
 use App\Filament\Resources\ManualPlacements\Pages\ViewManualPlacement;
+use App\Filament\Resources\PlacementCredits\PlacementCreditResource;
+use App\Filament\Resources\Vacancies\VacancyResource;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Package;
+use App\Models\PlacementCredit;
 use App\Models\User;
 use App\Support\Commerce\Money;
 use App\Support\Commerce\OrderPresentation;
@@ -29,16 +33,17 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 class ManualPlacementResource extends Resource
 {
     protected static ?string $model = Order::class;
 
-    protected static ?string $navigationLabel = 'Handmatige plaatsingen';
+    protected static ?string $navigationLabel = 'Handmatige bestellingen';
 
-    protected static ?string $modelLabel = 'handmatige plaatsing';
+    protected static ?string $modelLabel = 'handmatige bestelling';
 
-    protected static ?string $pluralModelLabel = 'handmatige plaatsingen';
+    protected static ?string $pluralModelLabel = 'handmatige bestellingen';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocument;
 
@@ -48,9 +53,16 @@ class ManualPlacementResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->where('channel', OrderChannel::ManualInvoice->value)
-            ->with(['company', 'user', 'orderItems', 'manualPayments', 'placementCredits']);
+            ->with(['company', 'orderItems'])
+            ->withCount(['placementCredits as available_credit_count' => fn (Builder $credits): Builder => self::releasedAvailableCredits($credits)]);
+
+        if (auth()->user()?->hasRole('editor') && ! auth()->user()?->hasAnyRole(['super-admin', 'admin'])) {
+            $query->where('created_by_user_id', auth()->id());
+        }
+
+        return $query;
     }
 
     public static function getNavigationBadge(): ?string
@@ -59,7 +71,12 @@ class ManualPlacementResource extends Resource
             return null;
         }
 
-        $count = static::getEloquentQuery()->needsManualPlacementAttention()->count();
+        $user = auth()->user();
+        $query = static::getEloquentQuery();
+
+        $count = $user?->hasRole('editor') && ! $user?->hasAnyRole(['super-admin', 'admin'])
+            ? $query->whereHas('placementCredits', fn (Builder $credits): Builder => self::releasedAvailableCredits($credits))->count()
+            : $query->needsManualPlacementAttention()->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -71,7 +88,9 @@ class ManualPlacementResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Handmatige plaatsingen die nog actie vragen';
+        return auth()->user()?->hasRole('editor') && ! auth()->user()?->hasAnyRole(['super-admin', 'admin'])
+            ? 'Eigen bestellingen met nog beschikbare credits'
+            : 'Facturen of credits die nog door een beheerder moeten worden behandeld';
     }
 
     public static function canViewAny(): bool
@@ -86,7 +105,10 @@ class ManualPlacementResource extends Resource
 
     public static function canView($record): bool
     {
-        return auth()->user()?->hasAnyRole(['super-admin', 'admin', 'editor']) ?? false;
+        $user = auth()->user();
+
+        return $user?->hasAnyRole(['super-admin', 'admin'])
+            || ($user?->hasRole('editor') && $record->created_by_user_id === $user->id);
     }
 
     public static function form(Schema $schema): Schema
@@ -137,7 +159,8 @@ class ManualPlacementResource extends Resource
                         ->preload()
                         ->required(),
                     TextInput::make('quantity')
-                        ->label('Aantal plaatsingen')
+                        ->label('Aantal pakketten')
+                        ->helperText('Het bestelde credit-aantal is het aantal pakketten × credits per pakket.')
                         ->numeric()
                         ->integer()
                         ->minValue(1)
@@ -156,12 +179,12 @@ class ManualPlacementResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Handmatige plaatsing')
+            Section::make('Handmatige bestelling')
                 ->columns(2)
                 ->schema([
                     TextEntry::make('order_number')->label('Referentie'),
                     TextEntry::make('workflow_status')
-                        ->label('Werkstroom')
+                        ->label('Status')
                         ->state(fn (Order $record): string => OrderPresentation::manualPlacementWorkflowStatus($record)['label'])
                         ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementWorkflowStatus($record)['variant']))
                         ->badge(),
@@ -171,7 +194,7 @@ class ManualPlacementResource extends Resource
                         ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementInvoiceStatus($record)['variant']))
                         ->badge(),
                     TextEntry::make('placement_release_status')
-                        ->label('Plaatsingsrechten')
+                        ->label('Creditvrijgave')
                         ->state(fn (Order $record): string => OrderPresentation::manualPlacementReleaseStatus($record)['label'])
                         ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementReleaseStatus($record)['variant']))
                         ->badge(),
@@ -182,22 +205,63 @@ class ManualPlacementResource extends Resource
                         ->columnSpanFull(),
                     TextEntry::make('user.name')->label('Werkgever'),
                     TextEntry::make('company.name')->label('Bedrijf'),
-                    TextEntry::make('orderItems')->label('Pakket')->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf('%d × %s', $item->quantity, $item->title_snapshot))->join(', ')),
+                    TextEntry::make('orderItems')
+                        ->label('Pakket en aantal besteld')
+                        ->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf(
+                            '%d × %s · %s per pakket · %d plaatsingsrecht(en) per pakket',
+                            $item->quantity,
+                            $item->title_snapshot,
+                            Money::format($item->price_cents, $item->currency),
+                            $item->placement_quantity_snapshot,
+                        ))->join(', ')),
                     TextEntry::make('total_cents')->label('Totaal incl. btw')->money(fn (Order $record): string => $record->currency),
-                    TextEntry::make('external_invoice_reference')->label('Externe factuurreferentie')->placeholder('Nog niet geregistreerd'),
-                    TextEntry::make('invoice_date')->label('Factuurdatum')->date()->placeholder('-'),
-                    TextEntry::make('payment_due_date')->label('Vervaldatum')->date()->placeholder('-'),
-                    TextEntry::make('createdByStaff.name')->label('Aangemaakt door')->placeholder('-'),
-                    TextEntry::make('invoiceIssuedBy.name')->label('Factuur vrijgegeven door')->placeholder('-'),
-                    TextEntry::make('internal_commercial_note')->label('Interne notitie')->placeholder('-')->columnSpanFull(),
+                    TextEntry::make('subtotal_cents')->label('Subtotaal excl. btw')->money(fn (Order $record): string => $record->currency),
+                    TextEntry::make('vat_cents')->label('Btw-bedrag')->money(fn (Order $record): string => $record->currency),
+                    TextEntry::make('vat_rate_basis_points')
+                        ->label('Btw-tarief')
+                        ->state(fn (Order $record): string => $record->vat_rate_basis_points === null
+                            ? '-'
+                            : rtrim(rtrim(number_format($record->vat_rate_basis_points / 100, 2, ',', '.'), '0'), ',').'%'),
+                    TextEntry::make('expected_credit_quantity')
+                        ->label('Credits volgens bestelling')
+                        ->state(fn (Order $record): int => $record->orderItems->sum(
+                            fn ($item): int => $item->quantity * $item->placement_quantity_snapshot,
+                        )),
+                    TextEntry::make('granted_credit_quantity')
+                        ->label('Credits toegekend')
+                        ->state(fn (Order $record): int => $record->placementCredits->count()),
+                    TextEntry::make('available_credit_quantity')
+                        ->label('Credits beschikbaar')
+                        ->state(fn (Order $record): int => self::creditCount($record, [PlacementCreditStatus::Available])),
+                    TextEntry::make('assigned_credit_quantity')
+                        ->label('Credits gekoppeld')
+                        ->state(fn (Order $record): int => self::creditCount($record, [PlacementCreditStatus::Allocated, PlacementCreditStatus::Scheduled])),
+                    TextEntry::make('active_credit_quantity')
+                        ->label('Credits actief')
+                        ->state(fn (Order $record): int => self::creditCount($record, [PlacementCreditStatus::Active])),
+                    TextEntry::make('other_credit_states')
+                        ->label('Overige statussen')
+                        ->state(fn (Order $record): string => self::otherCreditStates($record))
+                        ->placeholder('Geen'),
+                    TextEntry::make('external_invoice_reference')->label('Externe factuurreferentie')->placeholder('Nog niet geregistreerd')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('invoice_date')->label('Factuurdatum')->date()->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('payment_due_date')->label('Vervaldatum')->date()->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('createdByStaff.name')->label('Aangemaakt door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('invoiceIssuedBy.name')->label('Factuur geregistreerd door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('internal_commercial_note')->label('Interne notitie')->placeholder('-')->columnSpanFull()->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                 ]),
-            Section::make('Betaling en plaatsingsrechten')
+            Section::make('Betaling en credits')
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('manualPayments')->label('Externe betaling')->state(fn (Order $record): string => $record->manualPayments->map(fn ($payment): string => sprintf('%s · %s · %s · geregistreerd door %s', $payment->payment_date?->format('d-m-Y') ?? '-', Money::format($payment->amount_cents, $payment->currency), $payment->external_reference, $payment->recordedBy?->name ?? 'verwijderde gebruiker'))->join('; '))->placeholder('Nog niet geregistreerd')->columnSpanFull(),
-                    TextEntry::make('placement_credits_released_at')->label('Plaatsingsrechten vrijgegeven op')->dateTime()->placeholder('Niet vrijgegeven'),
-                    TextEntry::make('placementCreditsReleasedBy.name')->label('Vrijgegeven door')->placeholder('-'),
-                    TextEntry::make('placementCredits')->label('Rechten')->state(fn (Order $record): string => $record->placementCredits->map(fn ($credit): string => sprintf('%s #%d · %s', $credit->package_name_snapshot, $credit->grant_sequence, $credit->status()->getLabel()))->join('; '))->placeholder('Geen rechten vrijgegeven')->columnSpanFull(),
+                    TextEntry::make('manualPayments')->label('Externe betaling')->state(fn (Order $record): string => $record->manualPayments->map(fn ($payment): string => sprintf('%s · %s · %s · geregistreerd door %s', $payment->payment_date?->format('d-m-Y') ?? '-', Money::format($payment->amount_cents, $payment->currency), $payment->external_reference, $payment->recordedBy?->name ?? 'verwijderde gebruiker'))->join('; '))->placeholder('Nog niet geregistreerd')->columnSpanFull()->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('placement_credits_released_at')->label('Credits vrijgegeven op')->dateTime()->placeholder('Niet vrijgegeven'),
+                    TextEntry::make('placementCreditsReleasedBy.name')->label('Vrijgegeven door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('placementCreditLinks')
+                        ->label('Credits en gekoppelde vacatures')
+                        ->state(fn (Order $record): HtmlString => self::placementCreditLinks($record))
+                        ->html()
+                        ->placeholder('Geen rechten vrijgegeven')
+                        ->columnSpanFull(),
                 ]),
         ]);
     }
@@ -205,12 +269,35 @@ class ManualPlacementResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company', 'orderItems']))
+            ->defaultSort(function (Builder $query): Builder {
+                if (auth()->user()?->hasRole('editor') && ! auth()->user()?->hasAnyRole(['super-admin', 'admin'])) {
+                    return $query
+                        ->orderByRaw('CASE WHEN manual_placement_status = ? THEN 4 WHEN EXISTS (SELECT 1 FROM placement_credits WHERE placement_credits.order_id = orders.id AND placement_credits.vacancy_id IS NULL AND placement_credits.reversed_at IS NULL AND placement_credits.review_required_at IS NULL AND NOT EXISTS (SELECT 1 FROM orders AS credit_source_order WHERE credit_source_order.id = placement_credits.order_id AND credit_source_order.channel = ? AND (credit_source_order.invoice_issued_at IS NULL OR credit_source_order.placement_credits_released_at IS NULL))) THEN 0 WHEN placement_credits_released_at IS NULL THEN 1 WHEN manual_placement_status = ? THEN 3 ELSE 2 END', [ManualPlacementStatus::Cancelled->value, OrderChannel::ManualInvoice->value, ManualPlacementStatus::PaymentRecorded->value])
+                        ->orderByDesc('updated_at')
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id');
+                }
+
+                return $query
+                    ->orderByRaw('CASE WHEN manual_placement_status = ? THEN 4 WHEN placement_credits_released_at IS NULL AND manual_placement_status = ? THEN 0 WHEN placement_credits_released_at IS NULL THEN 1 WHEN manual_placement_status = ? THEN 3 ELSE 2 END', [ManualPlacementStatus::Cancelled->value, ManualPlacementStatus::Draft->value, ManualPlacementStatus::PaymentRecorded->value])
+                    ->orderByDesc('updated_at')
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id');
+            })
             ->columns([
                 TextColumn::make('order_number')->label('Referentie')->searchable()->sortable(),
                 TextColumn::make('company.name')->label('Bedrijf')->searchable()->sortable(),
-                TextColumn::make('user.name')->label('Werkgever')->searchable()->sortable(),
+                TextColumn::make('orderItems')
+                    ->label('Pakket / credits besteld')
+                    ->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf(
+                        '%s · %d × %d credit(s)',
+                        $item->title_snapshot,
+                        $item->quantity,
+                        $item->placement_quantity_snapshot,
+                    ))->join(', ')),
                 TextColumn::make('workflow_status')
-                    ->label('Werkstroom')
+                    ->label('Status')
                     ->state(fn (Order $record): string => OrderPresentation::manualPlacementWorkflowStatus($record)['label'])
                     ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementWorkflowStatus($record)['variant']))
                     ->badge(),
@@ -220,27 +307,58 @@ class ManualPlacementResource extends Resource
                     ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementInvoiceStatus($record)['variant']))
                     ->badge(),
                 TextColumn::make('placement_release_status')
-                    ->label('Rechten')
+                    ->label('Creditvrijgave')
                     ->state(fn (Order $record): string => OrderPresentation::manualPlacementReleaseStatus($record)['label'])
                     ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementReleaseStatus($record)['variant']))
                     ->badge(),
-                TextColumn::make('external_invoice_reference')->label('Factuur')->searchable()->placeholder('-'),
+                TextColumn::make('available_credit_count')
+                    ->label('Credits beschikbaar')
+                    ->badge()
+                    ->color(fn (int $state): string => $state > 0 ? 'success' : 'gray'),
+                TextColumn::make('external_invoice_reference')
+                    ->label('Factuurreferentie')
+                    ->searchable()
+                    ->placeholder('-')
+                    ->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                 TextColumn::make('total_cents')->label('Totaal')->money(fn (Order $record): string => $record->currency)->sortable(),
-                TextColumn::make('placement_credits_released_at')->label('Rechten vrijgegeven')->dateTime()->placeholder('-')->sortable(),
-                TextColumn::make('created_at')->label('Aangemaakt')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label('Aangemaakt op')->dateTime()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('workflow')
-                    ->label('Weergave')
+                    ->label('Overzicht')
                     ->options([
-                        'needs_attention' => 'Te behandelen',
-                        'all' => 'Alle',
+                        'needs_admin_action' => 'Te behandelen door beheerder',
+                        'sales_handoff' => 'Mijn verkooporders',
+                        'credits_available' => 'Credits beschikbaar',
+                        'payment_outstanding' => 'Betaling openstaand',
+                        'completed' => 'Voltooid',
+                        'cancelled' => 'Geannuleerd',
+                        'all' => 'Alle statussen',
                     ])
-                    ->default('needs_attention')
-                    ->query(fn (Builder $query, array $data): Builder => ($data['value'] ?? null) === 'needs_attention'
-                        ? $query->needsManualPlacementAttention()
-                        : $query),
+                    ->default(fn (): string => auth()->user()?->hasRole('editor') ? 'sales_handoff' : 'needs_admin_action')
+                    ->query(fn (Builder $query, array $data): Builder => self::applyWorkflowFilter($query, $data['value'] ?? null)),
                 SelectFilter::make('manual_placement_status')->label('Status')->options(ManualPlacementStatus::class),
+                SelectFilter::make('company_id')
+                    ->label('Bedrijf')
+                    ->relationship('company', 'name')
+                    ->searchable(),
+                SelectFilter::make('invoice_state')
+                    ->label('Factuurstatus')
+                    ->options([
+                        'not_registered' => 'Niet geregistreerd',
+                        'issued' => 'Factuur geregistreerd',
+                        'paid' => 'Betaling geregistreerd',
+                        'cancelled' => 'Geannuleerd',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => self::applyInvoiceFilter($query, $data['value'] ?? null)),
+                SelectFilter::make('release_state')
+                    ->label('Creditvrijgave')
+                    ->options(['not_released' => 'Niet vrijgegeven', 'released' => 'Vrijgegeven'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'not_released' => $query->whereNull('placement_credits_released_at'),
+                        'released' => $query->whereNotNull('placement_credits_released_at'),
+                        default => $query,
+                    }),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -259,5 +377,97 @@ class ManualPlacementResource extends Resource
     private static function filamentColor(string $variant): string
     {
         return $variant === 'neutral' ? 'gray' : $variant;
+    }
+
+    private static function applyWorkflowFilter(Builder $query, ?string $filter): Builder
+    {
+        return match ($filter) {
+            'needs_admin_action' => $query->needsManualPlacementAttention(),
+            'sales_handoff' => $query->where('manual_placement_status', '<>', ManualPlacementStatus::Cancelled->value),
+            'credits_available' => $query->whereHas('placementCredits', fn (Builder $credits): Builder => self::releasedAvailableCredits($credits)),
+            'payment_outstanding' => $query->whereNotNull('placement_credits_released_at')
+                ->where('manual_placement_status', ManualPlacementStatus::InvoiceIssued->value),
+            'completed' => $query->whereNotNull('placement_credits_released_at')
+                ->where('manual_placement_status', ManualPlacementStatus::PaymentRecorded->value),
+            'cancelled' => $query->where('manual_placement_status', ManualPlacementStatus::Cancelled->value),
+            default => $query,
+        };
+    }
+
+    private static function applyInvoiceFilter(Builder $query, ?string $filter): Builder
+    {
+        return match ($filter) {
+            'not_registered' => $query->where('manual_placement_status', ManualPlacementStatus::Draft->value),
+            'issued' => $query->where('manual_placement_status', ManualPlacementStatus::InvoiceIssued->value),
+            'paid' => $query->where('manual_placement_status', ManualPlacementStatus::PaymentRecorded->value),
+            'cancelled' => $query->where('manual_placement_status', ManualPlacementStatus::Cancelled->value),
+            default => $query,
+        };
+    }
+
+    private static function releasedAvailableCredits(Builder $query): Builder
+    {
+        return $query->available()->whereDoesntHave('order', fn (Builder $orders): Builder => $orders
+            ->where('channel', OrderChannel::ManualInvoice->value)
+            ->where(function (Builder $manual): void {
+                $manual->whereNull('invoice_issued_at')
+                    ->orWhereNull('placement_credits_released_at');
+            }));
+    }
+
+    /** @param array<int, PlacementCreditStatus> $statuses */
+    private static function creditCount(Order $order, array $statuses): int
+    {
+        return $order->placementCredits
+            ->filter(fn (PlacementCredit $credit): bool => in_array($credit->status(), $statuses, true))
+            ->count();
+    }
+
+    private static function otherCreditStates(Order $order): string
+    {
+        $primaryStatuses = [
+            PlacementCreditStatus::Available,
+            PlacementCreditStatus::Allocated,
+            PlacementCreditStatus::Scheduled,
+            PlacementCreditStatus::Active,
+        ];
+
+        return $order->placementCredits
+            ->groupBy(fn (PlacementCredit $credit): string => $credit->status()->value)
+            ->reject(fn ($credits, string $status): bool => in_array(PlacementCreditStatus::from($status), $primaryStatuses, true))
+            ->map(fn ($credits, string $status): string => PlacementCreditStatus::from($status)->getLabel().': '.$credits->count())
+            ->values()
+            ->join(' · ');
+    }
+
+    private static function placementCreditLinks(Order $order): HtmlString
+    {
+        $items = $order->placementCredits
+            ->map(function (PlacementCredit $credit): string {
+                $creditUrl = e(PlacementCreditResource::getUrl('view', ['record' => $credit]));
+                $creditLink = sprintf(
+                    '<a href="%s">Plaatsingsrecht #%d · %s</a>',
+                    $creditUrl,
+                    $credit->getKey(),
+                    e($credit->status()->getLabel()),
+                );
+
+                if ($credit->vacancy === null) {
+                    return $creditLink;
+                }
+
+                $vacancyUrl = e(VacancyResource::getUrl('view', ['record' => $credit->vacancy]));
+                $vacancyLink = sprintf(
+                    '<a href="%s">Vacature #%d · %s</a>',
+                    $vacancyUrl,
+                    $credit->vacancy->getKey(),
+                    e($credit->vacancy->title),
+                );
+
+                return $creditLink.' · '.$vacancyLink;
+            })
+            ->join('<br>');
+
+        return new HtmlString($items);
     }
 }

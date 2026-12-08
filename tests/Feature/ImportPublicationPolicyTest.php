@@ -18,6 +18,7 @@ use App\Models\ImportMappingField;
 use App\Models\ImportSource;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Support\Vacancies\VacancyPublicationEligibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -91,6 +92,32 @@ test('new import sources default to conservative publication and missing policie
         ->and($source->missing_vacancy_policy)->toBe(ImportMissingVacancyPolicy::ReviewRequired)
         ->and($source->publishesNewVacanciesAutomatically())->toBeFalse()
         ->and($source->takesMissingVacanciesOffline())->toBeFalse();
+});
+
+test('editor publication eligibility preserves approved auto-imports and blocks review-required imports', function () {
+    $approver = publicationPolicyAdmin();
+    $reviewSource = ImportSource::factory()->create();
+    $automaticSource = ImportSource::factory()->create([
+        'publication_policy' => ImportPublicationPolicy::AutoPublish,
+        'is_active' => true,
+        'approved_at' => now(),
+        'approved_by' => $approver->id,
+    ]);
+    $company = Company::factory()->create();
+    $review = Vacancy::factory()->for($company)->create([
+        'source' => VacancySource::Import,
+        'import_source_id' => $reviewSource->id,
+        'status' => VacancyStatus::Pending,
+    ]);
+    $automatic = Vacancy::factory()->for($company)->create([
+        'source' => VacancySource::Import,
+        'import_source_id' => $automaticSource->id,
+        'status' => VacancyStatus::Pending,
+    ]);
+    $eligibility = app(VacancyPublicationEligibility::class);
+
+    expect($eligibility->canEditorPublish($review, VacancyStatus::Pending))->toBeFalse()
+        ->and($eligibility->canEditorPublish($automatic, VacancyStatus::Pending))->toBeTrue();
 });
 
 test('review required imports remain pending while auto publish imports use the existing public lifecycle', function () {

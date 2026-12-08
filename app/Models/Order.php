@@ -124,19 +124,14 @@ class Order extends Model
         return $query
             ->where('channel', OrderChannel::ManualInvoice->value)
             ->where('manual_placement_status', '<>', ManualPlacementStatus::Cancelled->value)
-            ->where(function (Builder $query): void {
-                $query
-                    ->whereNull('placement_credits_released_at')
-                    ->orWhere('manual_placement_status', ManualPlacementStatus::InvoiceIssued->value);
-            });
+            ->whereNull('placement_credits_released_at');
     }
 
     public function needsManualPlacementAttention(): bool
     {
         return $this->isManualPlacement()
             && $this->manual_placement_status !== ManualPlacementStatus::Cancelled
-            && ($this->placement_credits_released_at === null
-                || $this->manual_placement_status === ManualPlacementStatus::InvoiceIssued);
+            && $this->placement_credits_released_at === null;
     }
 
     public function vacancies(): BelongsToMany
