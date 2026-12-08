@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PlacementCreditStatus;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
+use App\Filament\Resources\ManualPlacements\ManualPlacementResource;
 use App\Jobs\SendCommercialNotification;
 use App\Models\Application;
 use App\Models\CommercialNotification;
@@ -15,6 +16,7 @@ use App\Models\Order;
 use App\Models\OrderOperation;
 use App\Models\Payment;
 use App\Models\Vacancy;
+use App\Support\Commerce\ManualOrderMailRecipients;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -58,6 +60,63 @@ class RecordCommercialNotification
         );
 
         return compact('applicant', 'employer');
+    }
+
+    public function manualOrderCreated(Order $order): ?CommercialNotification
+    {
+        if (! $order->isManualPlacement()) {
+            return null;
+        }
+
+        return $this->manualOrder($order, CommercialNotificationType::ManualOrderCreated);
+    }
+
+    public function manualCreditsReleased(Order $order): ?CommercialNotification
+    {
+        if (! $order->isManualPlacement() || $order->placement_credits_released_at === null) {
+            return null;
+        }
+
+        return $this->manualOrder($order, CommercialNotificationType::ManualCreditsReleased);
+    }
+
+    private function manualOrder(Order $order, CommercialNotificationType $type): CommercialNotification
+    {
+        $order->loadMissing(['company', 'createdByStaff', 'orderItems']);
+        $recipients = app(ManualOrderMailRecipients::class);
+        $audience = $type === CommercialNotificationType::ManualOrderCreated
+            ? $recipients->operations() : $recipients->creator($order);
+        $recipient = $recipients->deliveryRecipient($audience);
+
+        $notification = $this->persist(
+            logicalKey: "order:{$order->id}:{$type->value}",
+            type: $type,
+            recipient: $recipient?->email ?? '',
+            payload: [
+                'audience_user_id' => $audience?->id,
+                'recipient_user_id' => $recipient?->id,
+                'company_name' => $order->company->name,
+                'creator_name' => $order->createdByStaff?->name,
+                'order_reference' => $order->order_number,
+                'order_url' => ManualPlacementResource::getUrl('view', ['record' => $order], panel: 'dashboard'),
+                'items' => $order->orderItems->map(fn ($item): array => [
+                    'title' => $item->title_snapshot,
+                    'quantity' => $item->quantity,
+                    'credits_per_package' => $item->placement_quantity_snapshot,
+                ])->values()->all(),
+                'granted_quantity' => $type === CommercialNotificationType::ManualCreditsReleased
+                    ? $order->placementCredits()->count() : 0,
+            ],
+            order: $order,
+        );
+        if ($notification->wasRecentlyCreated && $recipient === null) {
+            $notification->update([
+                'failure_category' => 'manual_recipient_unavailable',
+                'failure_message' => 'Geen geverifieerde bevoegde ontvanger beschikbaar; controleer de ontvangerconfiguratie en accountrechten.',
+            ]);
+        }
+
+        return $notification;
     }
 
     public function orderCreated(Order $order): ?CommercialNotification

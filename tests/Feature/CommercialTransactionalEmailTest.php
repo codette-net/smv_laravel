@@ -20,14 +20,22 @@ use App\Notifications\NewApplicationNotification;
 use App\Notifications\ResetAccountPassword;
 use App\Notifications\VerifyEmailAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    $this->dispatchErrors = [];
+    Log::listen(function (MessageLogged $event): void {
+        if ($event->message === 'Commercial mail dispatch failed; durable intent remains pending.') {
+            $this->dispatchErrors[] = $event;
+        }
+    });
     Queue::fake();
     app()->forgetInstance('mail.manager');
     Mail::clearResolvedInstance('mail.manager');
@@ -37,6 +45,10 @@ beforeEach(function (): void {
         'commercial_mail.operations_bcc.email' => null,
         'commercial_mail.retry_delay_seconds' => 1,
     ]);
+});
+
+afterEach(function (): void {
+    expect($this->dispatchErrors)->toBeEmpty();
 });
 
 /** @return array{0: User, 1: Company, 2: Package} */
@@ -87,6 +99,9 @@ test('an eligible order records one durable confirmation from immutable snapshot
         ->and($notification->payload['subtotal_cents'])->toBe(40_000)
         ->and($notification->payload['vat_cents'])->toBe(8_400)
         ->and($notification->payload['total_cents'])->toBe(48_400);
+    Queue::assertPushed(SendCommercialNotification::class, 1);
+    Queue::assertPushed(SendCommercialNotification::class, fn ($job) => $job->commercialNotificationId === $notification->id
+        && $job->queue === 'commercial-mail' && $job->afterCommit === true);
 });
 
 test('an outer transaction rollback leaves no order or notification intent', function (): void {
@@ -109,6 +124,8 @@ test('an outer transaction rollback leaves no order or notification intent', fun
 
     expect(CommercialNotification::count())->toBe(0)
         ->and($user->orders()->count())->toBe(0);
+    Queue::assertNothingPushed();
+    Mail::assertNothingSent();
 });
 
 test('authoritative payment success records one logical paid confirmation after credits', function (): void {
@@ -132,6 +149,9 @@ test('authoritative payment success records one logical paid confirmation after 
         ->and($paid->payload['placement_rights']['available'])->toBe(2)
         ->and(CommercialNotification::query()->where('type', CommercialNotificationType::PaymentConfirmation->value)->count())->toBe(1)
         ->and($order->placementCredits()->count())->toBe(2);
+    Queue::assertPushed(SendCommercialNotification::class, 2); // Order + one payment event, despite duplicate confirmation.
+    Queue::assertPushed(SendCommercialNotification::class, fn ($job) => $job->commercialNotificationId === $paid->id
+        && $job->queue === 'commercial-mail' && $job->afterCommit === true);
 });
 
 test('pending and failed payments never produce a paid confirmation', function (): void {

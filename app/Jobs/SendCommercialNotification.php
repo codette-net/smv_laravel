@@ -6,12 +6,14 @@ use App\Enums\CommercialNotificationStatus;
 use App\Enums\CommercialNotificationType;
 use App\Mail\ApplicationReceivedConfirmationMail;
 use App\Mail\EmployerNewApplicationMail;
+use App\Mail\ManualOrderOperationalMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\PaymentConfirmationMail;
 use App\Mail\RefundConfirmationMail;
 use App\Mail\VacancyPublicationConfirmationMail;
 use App\Mail\VacancySubmissionConfirmationMail;
 use App\Models\CommercialNotification;
+use App\Support\Commerce\ManualOrderMailRecipients;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -85,8 +87,20 @@ class SendCommercialNotification implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        if (in_array($notification->type, [CommercialNotificationType::ManualOrderCreated, CommercialNotificationType::ManualCreditsReleased], true)
+            && ! app(ManualOrderMailRecipients::class)->canDeliver($notification)) {
+            $notification->update([
+                'status' => CommercialNotificationStatus::PermanentlyFailed,
+                'failure_category' => 'recipient_not_authorized',
+                'failure_message' => 'De vastgelegde ontvanger is niet langer geverifieerd of bevoegd.',
+            ]);
+
+            return;
+        }
+
         try {
             $mailable = match ($notification->type) {
+                CommercialNotificationType::ManualOrderCreated, CommercialNotificationType::ManualCreditsReleased => new ManualOrderOperationalMail($notification),
                 CommercialNotificationType::OrderConfirmation => new OrderConfirmationMail($notification),
                 CommercialNotificationType::PaymentConfirmation => new PaymentConfirmationMail($notification),
                 CommercialNotificationType::VacancySubmissionConfirmation => new VacancySubmissionConfirmationMail($notification),

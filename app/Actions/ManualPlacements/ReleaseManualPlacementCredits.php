@@ -2,6 +2,7 @@
 
 namespace App\Actions\ManualPlacements;
 
+use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Actions\Placements\GrantOrderPlacementCredits;
 use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderChannel;
@@ -13,7 +14,10 @@ use InvalidArgumentException;
 
 class ReleaseManualPlacementCredits
 {
-    public function __construct(private readonly GrantOrderPlacementCredits $grant) {}
+    public function __construct(
+        private readonly GrantOrderPlacementCredits $grant,
+        private readonly RecordCommercialNotification $recordNotification,
+    ) {}
 
     /** @return Collection<int, PlacementCredit> */
     public function execute(User $actor, Order $order): Collection
@@ -47,6 +51,7 @@ class ReleaseManualPlacementCredits
                     'placement_credits_released_at' => now(),
                     'placement_credits_released_by' => $actor->id,
                 ]);
+                $this->recordNotification->manualCreditsReleased($locked);
             },
         );
 

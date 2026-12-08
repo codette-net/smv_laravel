@@ -348,3 +348,12 @@ npm run test:browser -- tests/Browser/smv-123-publication.spec.mjs
   access, table scrolling, full detail values and action keyboard access. No clipped essential actions.
 - Check sidebar group/resource order for admin/editor and absence for employer/candidate roles.
   Routes and permission boundaries remain unchanged. No email delivery is introduced (SMV-123H).
+
+
+### Manual Order operational email (SMV-123H)
+
+Automated mail tests use fakes; no real SMTP or Playwright run is part of this change. Follow the
+controlled staging SMTP acceptance in PAYMENTS.md separately. Review both Dutch HTML/plain-text
+variants, pending invoice/release wording, released quantity, absence of internal notes/payment
+claims, and authenticated detail links as admin, original editor and an unrelated staff account.
+Existing SMV-123G in-app badges and SMV-123F layout remain available independently of email delivery.

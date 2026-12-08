@@ -4,6 +4,8 @@ namespace App\Enums;
 
 enum CommercialNotificationType: string
 {
+    case ManualOrderCreated = 'manual_order_created';
+    case ManualCreditsReleased = 'manual_credits_released';
     case OrderConfirmation = 'order_confirmation';
     case PaymentConfirmation = 'payment_confirmation';
     case VacancySubmissionConfirmation = 'vacancy_submission_confirmation';
@@ -15,6 +17,8 @@ enum CommercialNotificationType: string
     public function label(): string
     {
         return match ($this) {
+            self::ManualOrderCreated => 'Nieuwe handmatige bestelling',
+            self::ManualCreditsReleased => 'Credits vrijgegeven voor Sales',
             self::OrderConfirmation => 'Bestelbevestiging',
             self::PaymentConfirmation => 'Betalingsbevestiging',
             self::VacancySubmissionConfirmation => 'Bevestiging vacature-indiening',
