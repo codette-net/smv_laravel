@@ -326,3 +326,25 @@ Run only against the guarded disposable browser database:
 ```text
 npm run test:browser -- tests/Browser/smv-123-publication.spec.mjs
 ```
+
+
+### Commercial display polish (SMV-123F — prepared, not executed)
+
+- Admin: open a manual Order with two Standard packages. Check € 189,00 per unit, € 378,00
+  subtotal, € 79,38 VAT and € 457,38 total. Compare ordinary Order/Package display and confirm
+  historical snapshots remain literal. Verify payment entry still explicitly uses eurocents.
+- Check full-width section ordering, short reference heading/status, and distinct Company draft/new
+  Vacancy navigation. Financial actions must appear once vertically: invoice, release, payment,
+  separated destructive cancel. Use keyboard focus and prerequisite tooltips at each workflow state.
+- Editor: internal financial controls/details remain hidden; own Order handoff, Company drafts,
+  credit allocation and direct eligible publication still work. Ineligible publication stays blocked.
+- Credits: verify deterministic newest-first records and user-selected date sorts, including ties;
+  combine status, Company, package, source channel and inclusive date filters. Test available,
+  assigned, scheduled, active, expired, reversed and review records. Source fixture detail remains
+  distinct from manual invoice provenance. Clearing filters restores all authorized records.
+- Review manual Order actionable ordering for both roles, credit counts, toggled release/reference
+  columns and compact Dutch dates in the configured timezone. Payment outstanding stays separate.
+- At desktop and 375px widths inspect long references, Company/Vacancy names, wrapping, tooltip
+  access, table scrolling, full detail values and action keyboard access. No clipped essential actions.
+- Check sidebar group/resource order for admin/editor and absence for employer/candidate roles.
+  Routes and permission boundaries remain unchanged. No email delivery is introduced (SMV-123H).

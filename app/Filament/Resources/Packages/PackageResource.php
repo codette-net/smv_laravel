@@ -8,6 +8,7 @@ use App\Filament\Resources\Packages\Pages\ListPackages;
 use App\Filament\Resources\Packages\Pages\ViewPackage;
 use App\Models\Package;
 use App\Support\Commerce\CommercialPriority;
+use App\Support\Commerce\Money;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -38,6 +39,8 @@ class PackageResource extends Resource
     protected static ?string $pluralModelLabel = 'pakketten';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCurrencyEuro;
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Commercieel';
 
     protected static ?int $navigationSort = 4;
 
@@ -136,15 +139,15 @@ class PackageResource extends Resource
                         ->label('Voordelen')
                         ->state(fn (Package $record): string => collect($record->features)->join(' · '))
                         ->columnSpanFull(),
-                    TextEntry::make('price_cents')->label('Netto prijs')->money(fn (Package $record): string => $record->currency),
+                    TextEntry::make('price_cents')->label('Netto prijs')->formatStateUsing(fn ($state, Package $record): string => Money::format((int) $state, $record->currency)),
                     TextEntry::make('vat_rate_basis_points')
                         ->label('Btw')
                         ->formatStateUsing(fn (?int $state): string => $state === null ? 'Niet ingesteld' : number_format($state / 100, 2, ',', '.').' %'),
                     TextEntry::make('vacancy_duration_days')->label('Duur')->suffix(' dagen')->placeholder('Per overeenkomst'),
                     TextEntry::make('placement_quantity')->label('Plaatsingen'),
                     TextEntry::make('commercial_priority')->label('Commerciële pakketprioriteit')->numeric(),
-                    TextEntry::make('valid_from')->label('Geldig vanaf')->date(),
-                    TextEntry::make('valid_until')->label('Geldig t/m')->date(),
+                    TextEntry::make('valid_from')->label('Geldig vanaf')->date('d-m-Y'),
+                    TextEntry::make('valid_until')->label('Geldig t/m')->date('d-m-Y'),
                     TextEntry::make('operational_notes')->label('Operationele notities')->placeholder('-')->columnSpanFull(),
                 ]),
         ]);
@@ -157,10 +160,10 @@ class PackageResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Pakket')->searchable()->sortable(),
                 TextColumn::make('slug')->label('Productcode')->searchable(),
-                TextColumn::make('price_cents')->label('Netto prijs')->money(fn (Package $record): string => $record->currency)->sortable(),
+                TextColumn::make('price_cents')->label('Netto prijs')->alignEnd()->formatStateUsing(fn ($state, Package $record): string => Money::format((int) $state, $record->currency))->sortable(),
                 TextColumn::make('vacancy_duration_days')->label('Duur')->suffix(' dagen')->placeholder('Variabel'),
                 TextColumn::make('commercial_priority')->label('Prioriteit')->numeric()->sortable(),
-                TextColumn::make('valid_until')->label('Geldig t/m')->date()->sortable(),
+                TextColumn::make('valid_until')->label('Geldig t/m')->date('d-m-Y')->sortable(),
                 IconColumn::make('checkout_eligible')->label('Checkout')->boolean(),
                 IconColumn::make('is_active')->label('Actief')->boolean(),
             ])

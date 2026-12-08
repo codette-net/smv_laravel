@@ -353,8 +353,8 @@ When a Vacancy is created from a manual agreement, the eligible released credits
 agreement appear first in the existing allocation selector. Other eligible credits owned by the
 same Company remain selectable in the normal flow. An unreleased agreement is context only and
 never creates or exposes a credit. The current Company 7 acceptance data has a draft manual Order
-for two Standard placements: EUR 18,900 per placement, one right per package, 21% VAT, EUR 37,800
-subtotal and EUR 7,938 VAT (EUR 45,738 total). It has no credits because its invoice is not issued
+for two Standard placements: EUR 189.00 per placement (18,900 cents), one right per package, 21% VAT, EUR 378.00
+subtotal and EUR 79.38 VAT (EUR 457.38 total). It has no credits because its invoice is not issued
 and rights are not released. PlacementCredit #2 instead traces to Order #5 / OrderItem #5, a
 separate paid test-fixture entitlement, and is assigned to Vacancy #75 but not activated.
 
@@ -395,8 +395,8 @@ Payment outstanding and completed records have separate filters and do not infla
 Editors see commercial status but not internal notes, invoice references or payment details.
 
 Order detail keeps **Factuur registreren** or **Credits vrijgeven** prominent when authorized.
-Other admin actions are grouped; disabled controls explain missing prerequisites, and cancellation
-is last and destructive. Users without the required permission see the handoff explanation instead
+Administrative actions appear once in a vertical stack in the payment/credit section; disabled
+controls explain missing prerequisites, and cancellation is separated, last and destructive. Users without the required permission see the handoff explanation instead
 of actionable admin controls. The normal Vacancy detail still owns credit allocation; after
 allocation the success message directs Sales to edit and publish when eligible. Its edit form moves
 the canonical credit summary and publication controls near the top, directly after Vacancy identity.
@@ -426,3 +426,21 @@ For Tim or Dylan, the controlling administrator path is:
 
 Editors can prepare and allocate but see an instruction to hand the record to a permitted administrator
 for invoice, release or payment actions. Employers never see this staff workflow.
+
+
+### Commercial display audit (SMV-123F)
+
+Read-only local audit on 8 December 2026 confirmed Package Standard `price_cents=18900` and manual
+Orders #12, #15 and #16 with subtotal 37800, VAT 7938 and total 45738 cents, quantity two and an
+OrderItem unit snapshot of 18900 cents. Orders #13/#14 contain the corresponding single-unit
+values. These represent EUR 189.00 net per unit and EUR 457.38 gross for two units. No correction of
+these records is required. The earlier audit prose treated cents as euros and has been corrected.
+
+CreateOrder copies cents directly from the Package snapshot, multiplies by quantity and calculates
+VAT in basis points. The creation pipeline and Stripe amounts are correct. Filament's `money()`
+was passed cents without division; it treats its input as major units. Manual Order, ordinary Order
+and Package infolists/tables now all use the existing `Money::format` cents formatter. OrderItem and
+manual payment displays already used that formatter. The package price field and payment input
+continue to explicitly accept eurocents; no historical snapshot or payment payload is rewritten.
+Any different historical record with genuinely incorrect cents requires a separate controlled
+financial review, never automatic conversion based on its displayed magnitude.

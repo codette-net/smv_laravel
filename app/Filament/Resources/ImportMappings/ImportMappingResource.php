@@ -29,7 +29,7 @@ class ImportMappingResource extends Resource
 {
     protected static ?string $model = ImportMapping::class;
 
-    protected static ?string $navigationLabel = 'Importmappings';
+    protected static ?string $navigationLabel = 'Importmapping';
 
     protected static string|UnitEnum|null $navigationGroup = 'Imports';
 

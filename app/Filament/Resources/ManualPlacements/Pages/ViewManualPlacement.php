@@ -9,14 +9,17 @@ use App\Actions\ManualPlacements\ReleaseManualPlacementCredits;
 use App\Enums\ManualPlacementStatus;
 use App\Filament\Resources\ManualPlacements\ManualPlacementResource;
 use App\Filament\Resources\Vacancies\VacancyResource;
+use App\Support\Commerce\OrderPresentation;
 use Carbon\Carbon;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use InvalidArgumentException;
 
 class ViewManualPlacement extends ViewRecord
@@ -40,28 +43,18 @@ class ViewManualPlacement extends ViewRecord
         ]);
     }
 
+    public function getTitle(): string
+    {
+        return $this->record->order_number;
+    }
+
+    public function getSubheading(): ?string
+    {
+        return OrderPresentation::manualPlacementWorkflowStatus($this->record)['label'];
+    }
+
     protected function getHeaderActions(): array
     {
-        $user = auth()->user();
-        $canIssueInvoice = $user?->can('manual_placements.issue_invoice') ?? false;
-        $canReleaseCredits = $user?->can('manual_placements.release_credits') ?? false;
-        $canRecordPayment = $user?->can('manual_placements.record_payment') ?? false;
-        $canCancel = $user?->can('manual_placements.cancel') ?? false;
-        $primaryAction = null;
-
-        if ($canIssueInvoice && $this->record->manual_placement_status === ManualPlacementStatus::Draft) {
-            $primaryAction = 'issueInvoice';
-        } elseif ($canReleaseCredits && $this->canReleaseCredits()) {
-            $primaryAction = 'releaseCredits';
-        }
-
-        $adminActions = collect([
-            $this->issueInvoiceAction(),
-            $this->releaseCreditsAction(),
-            $this->recordPaymentAction(),
-            $this->cancelAction(),
-        ])->reject(fn (Action $action): bool => $action->getName() === $primaryAction)->values()->all();
-
         return [
             Action::make('draftVacancies')
                 ->label('Conceptvacatures bekijken')
@@ -79,14 +72,33 @@ class ViewManualPlacement extends ViewRecord
                     'company_id' => $this->record->company_id,
                     'manual_placement_id' => $this->record->getKey(),
                 ])),
-            ...collect([$primaryAction === 'issueInvoice' ? $this->issueInvoiceAction() : null,
-                $primaryAction === 'releaseCredits' ? $this->releaseCreditsAction() : null,
-            ])->filter()->all(),
-            ActionGroup::make($adminActions)
-                ->label('Orderbeheer')
-                ->icon('heroicon-m-ellipsis-vertical')
-                ->visible(fn (): bool => $canIssueInvoice || $canReleaseCredits || $canRecordPayment || $canCancel),
+
         ];
+    }
+
+    public function infolist(Schema $schema): Schema
+    {
+        $schema = parent::infolist($schema);
+        $sections = $schema->getComponents();
+        $paymentFields = $sections[0]->getChildComponents();
+        $sections[0]->schema([
+            ...array_slice($paymentFields, 0, 4),
+            Section::make('Administratieve acties')
+                ->compact()
+                ->columns(1)
+                ->schema([
+                    Actions::make([$this->issueInvoiceAction()])->fullWidth(),
+                    Actions::make([$this->releaseCreditsAction()])->fullWidth(),
+                    Actions::make([$this->recordPaymentAction()])->fullWidth(),
+                    Section::make('Annuleren')->compact()->schema([
+                        Actions::make([$this->cancelAction()])->fullWidth(),
+                    ])->visible(fn (): bool => auth()->user()?->can('manual_placements.cancel') ?? false),
+                ])
+                ->visible(fn (): bool => auth()->user()?->canAny(['manual_placements.issue_invoice', 'manual_placements.release_credits', 'manual_placements.record_payment', 'manual_placements.cancel']) ?? false),
+            ...array_slice($paymentFields, 4),
+        ]);
+
+        return $schema->components($sections);
     }
 
     private function issueInvoiceAction(): Action

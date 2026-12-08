@@ -14,13 +14,16 @@ use App\Models\PlacementCredit;
 use App\Support\Commerce\Money;
 use App\Support\Commerce\PlacementCreditPresentation;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,16 +40,17 @@ class PlacementCreditResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCurrencyEuro;
 
-    protected static ?int $navigationSort = 6;
+    protected static string|\UnitEnum|null $navigationGroup = 'Commercieel';
+
+    protected static ?int $navigationSort = 2;
 
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->with([
             'company',
             'vacancy',
-            'order.payments',
+            'order',
             'orderItem',
-            'events',
         ]);
     }
 
@@ -58,7 +62,7 @@ class PlacementCreditResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Plaatsingsrecht')
+            Section::make('Credit')->columnSpanFull()
                 ->columns(2)
                 ->schema([
                     TextEntry::make('status_display')
@@ -98,12 +102,12 @@ class PlacementCreditResource extends Resource
                                 Money::format($record->orderItem->price_cents, $record->orderItem->currency),
                             )),
                     TextEntry::make('grant_sequence')->label('Grantnummer'),
-                    TextEntry::make('granted_at')->label('Toegekend')->dateTime(),
-                    TextEntry::make('allocated_at')->label('Toegewezen')->dateTime()->placeholder('-'),
-                    TextEntry::make('activated_at')->label('Geactiveerd')->dateTime()->placeholder('-'),
-                    TextEntry::make('expires_at')->label('Verloopt')->dateTime()->placeholder('-'),
-                    TextEntry::make('reversed_at')->label('Teruggedraaid')->dateTime()->placeholder('-'),
-                    TextEntry::make('review_required_at')->label('Controle vereist sinds')->dateTime()->placeholder('-'),
+                    TextEntry::make('granted_at')->label('Toegekend')->dateTime('d-m-Y H:i', timezone: config('app.timezone')),
+                    TextEntry::make('allocated_at')->label('Toegewezen')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-'),
+                    TextEntry::make('activated_at')->label('Geactiveerd')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-'),
+                    TextEntry::make('expires_at')->label('Verloopt')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-'),
+                    TextEntry::make('reversed_at')->label('Teruggedraaid')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-'),
+                    TextEntry::make('review_required_at')->label('Controle vereist sinds')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-'),
                     TextEntry::make('review_reason')->label('Controlereden')->placeholder('-'),
                 ]),
             Section::make('Auditgeschiedenis')
@@ -113,7 +117,7 @@ class PlacementCreditResource extends Resource
                         ->state(fn (PlacementCredit $record): string => $record->events
                             ->map(fn ($event): string => sprintf(
                                 '%s · %s · vacature %s · actor %s',
-                                $event->occurred_at->toDateTimeString(),
+                                $event->occurred_at->timezone(config('app.timezone'))->format('d-m-Y H:i:s'),
                                 $event->event_type->getLabel(),
                                 $event->vacancy_id ?: '-',
                                 $event->actor_user_id ?: 'systeem',
@@ -137,20 +141,34 @@ class PlacementCreditResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('created_at')->orderByDesc('id'))
             ->columns([
-                TextColumn::make('company.name')->label('Bedrijf')->searchable()->sortable(),
-                TextColumn::make('package_name_snapshot')->label('Pakket')->searchable(),
+                TextColumn::make('company.name')->label('Bedrijf')->wrap()->lineClamp(2)->searchable()->sortable(),
+                TextColumn::make('package_name_snapshot')->label('Pakket')->searchable()->sortable(),
                 TextColumn::make('status_display')
                     ->label('Status')
                     ->state(fn (PlacementCredit $record): PlacementCreditStatus => $record->status())
                     ->badge(),
-                TextColumn::make('vacancy.title')->label('Vacature')->searchable()->placeholder('-'),
-                TextColumn::make('order.order_number')->label('Bestelling')->searchable(),
-                TextColumn::make('granted_at')->label('Toegekend')->dateTime()->sortable(),
-                TextColumn::make('activated_at')->label('Actief vanaf')->dateTime()->placeholder('-')->sortable(),
-                TextColumn::make('expires_at')->label('Verloopt')->dateTime()->placeholder('-')->sortable(),
+                TextColumn::make('vacancy.title')->label('Vacature')->wrap()->lineClamp(2)->searchable()->placeholder('-'),
+                TextColumn::make('order.order_number')->label('Bestelling')->limit(24)->tooltip(fn (PlacementCredit $record): ?string => $record->order?->order_number)->searchable(),
+                TextColumn::make('created_at')->label('Aangemaakt')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->sortable(),
+                TextColumn::make('allocated_at')->label('Toegewezen')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-')->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('granted_at')->label('Toegekend')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->sortable(),
+                TextColumn::make('activated_at')->label('Actief vanaf')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-')->sortable(),
+                TextColumn::make('expires_at')->label('Verloopt')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('-')->sortable(),
             ])
             ->filters([
+                SelectFilter::make('credit_status')->label('Status')->options(PlacementCreditStatus::class)
+                    ->query(fn (Builder $query, array $data): Builder => self::filterStatus($query, $data['value'] ?? null)),
+                SelectFilter::make('source_channel')->label('Bronkanaal')
+                    ->options(['stripe' => 'Stripe', 'manual_invoice' => 'Handmatige factuur'])
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereHas('order', fn (Builder $orders): Builder => $orders->where('channel', $data['value'])) : $query),
+                Filter::make('granted_range')->label('Toegekend op')
+                    ->schema([DatePicker::make('from')->label('Vanaf'), DatePicker::make('until')->label('Tot en met')])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->where('granted_at', '>=', Carbon::parse($date, config('app.timezone'))->startOfDay()->utc()))
+                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->where('granted_at', '<=', Carbon::parse($date, config('app.timezone'))->endOfDay()->utc()))),
                 SelectFilter::make('product_code')
                     ->label('Pakket')
                     ->options(['standard' => 'Standaard', 'superior' => 'Superior']),
@@ -159,6 +177,38 @@ class PlacementCreditResource extends Resource
             ->recordActions([
                 ViewAction::make(),
             ]);
+    }
+
+    /** SQL equivalent of PlacementCredit::status(), including its precedence. */
+    private static function filterStatus(Builder $query, ?string $status): Builder
+    {
+        if ($status === null || PlacementCreditStatus::tryFrom($status) === null) {
+            return $query;
+        }
+        if ($status === 'reversed') {
+            return $query->whereNotNull('reversed_at');
+        }
+        $query->whereNull('reversed_at');
+        if ($status === 'requires_review') {
+            return $query->whereNotNull('review_required_at');
+        }
+        $query->whereNull('review_required_at');
+        if ($status === 'available') {
+            return $query->whereNull('vacancy_id');
+        }
+        $query->whereNotNull('vacancy_id');
+        if ($status === 'allocated') {
+            return $query->whereNull('activated_at');
+        }
+        $query->whereNotNull('activated_at');
+        if ($status === 'scheduled') {
+            return $query->where('activated_at', '>', now());
+        }
+        $query->where('activated_at', '<=', now());
+
+        return $status === 'expired'
+            ? $query->where('expires_at', '<', now())
+            : $query->where(fn (Builder $q): Builder => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now()));
     }
 
     private static function sourceChannel(PlacementCredit $credit): string
