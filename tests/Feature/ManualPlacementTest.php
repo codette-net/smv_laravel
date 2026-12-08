@@ -9,6 +9,7 @@ use App\Actions\Orders\CreateOrder;
 use App\Actions\Orders\RequestFullRefund;
 use App\Actions\Placements\AllocatePlacementCredit;
 use App\Actions\Placements\GrantPaidOrderPlacementCredits;
+use App\Enums\CommercialNotificationType;
 use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
@@ -79,7 +80,8 @@ test('authorized staff can create a manual agreement with immutable package snap
         ->and($order->orderItems->sole()->placement_quantity_snapshot)->toBe(2)
         ->and($order->orderItems->sole()->vacancy_duration_days_snapshot)->toBe(60)
         ->and($order->payments)->toBeEmpty()
-        ->and($order->commercialNotifications)->toBeEmpty();
+        ->and($order->commercialNotifications)->toHaveCount(1)
+        ->and($order->commercialNotifications->sole()->type)->toBe(CommercialNotificationType::ManualOrderCreated);
 });
 
 test('manual agreement creation requires staff permission and company ownership', function () {

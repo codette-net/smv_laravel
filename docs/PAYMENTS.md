@@ -444,3 +444,109 @@ manual payment displays already used that formatter. The package price field and
 continue to explicitly accept eurocents; no historical snapshot or payment payload is rewritten.
 Any different historical record with genuinely incorrect cents requires a separate controlled
 financial review, never automatic conversion based on its displayed magnitude.
+
+
+### Manual Order operational mail (SMV-123H)
+
+Manual Order creation records `manual_order_created` inside the Order/OrderItem transaction.
+The first successful release records `manual_credits_released` inside the locked grant/release
+transaction. Both reuse SMV-120's outbox, `commercial-mail` queue, after-commit dispatch, bounded
+retry/backoff, delivery status and unique `order:{id}:{type}` identity. A rolled-back transaction
+leaves neither intent nor queued delivery. Repeated release returns existing credits without a
+second mail event. Queue/SMTP delivery failure cannot undo Order creation or credit release.
+No historical Orders/releases are automatically backfilled and no Stripe event is synthesized.
+
+Configure `SMV_MANUAL_ORDER_OPERATIONS_EMAIL` to exactly one existing, email-verified admin or
+super-admin account with invoice-registration or credit-release authority. This explicit policy
+is independent of the existing optional operations BCC; neither manual message uses BCC or sends
+to every administrator. Release mail targets only `created_by_user_id`, which must still identify
+an email-verified staff account (editor/admin/super-admin) with `manual_placements.create` permission.
+Legacy `users.role`, Company contact email, current releasing admin and purchaser are not fallbacks.
+
+Before first use, verify the intended account's mailbox through the normal verification workflow,
+confirm its manual Order permissions, set the recipient configuration, and refresh application
+configuration through the normal reviewed deployment procedure. Configuration alone never marks
+an account verified. Keep `APP_URL` on the correct HTTPS host; the Filament detail link requires
+normal login and resource authorization and grants no access itself.
+
+Each intent captures the intended user ID, delivery user ID/address, Company name, creator name,
+Order reference and immutable package/quantity snapshots. Release adds the granted credit count.
+Internal notes, invoice references and payment/provider identifiers are omitted. New-Order mail
+states that invoice registration and credit release are pending; release mail explains allocation
+to Company Vacancies. Both explicitly say the notification confirms no external-invoice payment.
+The existing Dutch branded transactional layout is used for HTML with a plain-text alternative.
+
+For non-production only, `SMV_MANUAL_ORDER_SAFE_RECIPIENT` can redirect both manual messages to a
+controlled, email-verified authorized admin account. An invalid/unverified override blocks delivery
+instead of falling back to real recipients. Delivery also checks the current safety setting: older
+queued snapshots pointing elsewhere are blocked rather than silently rerouted. The override is ignored in production. Keep staging on
+`MAIL_MAILER=log` until SMTP acceptance is explicitly approved. This override only covers these two
+manual events; existing SMV-120 mail retains its existing recipient rules and needs controlled test
+accounts or transport isolation during staging acceptance.
+
+Delivery rechecks current verification, roles/permissions, original creator ownership, and the
+snapshotted destination email. Revocation or email change blocks delivery with
+`recipient_not_authorized`. Missing/invalid/unverified recipients produce a durable permanently
+failed intent with `manual_recipient_unavailable`; they never roll back the business operation.
+Inspect `php artisan commercial-mail:status --failed`, the Order's existing outbox audit, and
+`php artisan queue:failed`. Transport failures reuse the same row via existing retries and
+`commercial-mail:dispatch-pending`; queue dispatch failures leave the intent pending. Blocked
+recipient records require a reviewed operational repair after fixing the account/configuration;
+changing configuration does not silently rewrite old recipient snapshots or resend old events.
+The existing SMTP accepted-but-response-lost ambiguity still applies: logical outbox deduplication
+cannot guarantee exactly-once delivery at an external SMTP server.
+
+Controlled staging acceptance (separate from automated tests):
+
+1. Use controlled, verified admin and editor accounts; configure the operations address and safe
+   non-production recipient. Confirm SMTP sender identity and HTTPS application URL without logging
+   credentials. Start with the log transport and inspect both message variants.
+2. With explicit staging SMTP approval, run the existing scheduler/outbox dispatcher and dedicated
+   `commercial-mail` worker. Create one manual Order and confirm one operations message with correct
+   Company/reference/creator/package/quantity, pending invoice/release wording and an authorized link.
+3. Register the invoice and release credits. Confirm one release message, correct credit count,
+   allocation guidance and no claim that payment was received. Repeat release and verify no new intent.
+4. Exercise a controlled temporary transport failure, then recover delivery through the same outbox
+   row. Compare Order, credit and payment records; recipient denial must remain visible and private.
+5. Confirm the editor's own link works and another editor/employer cannot open that staff detail.
+   Retain redacted delivery evidence and restore safe transport configuration after acceptance.
+
+Automated tests use Mail/Queue fakes only. No staging SMTP acceptance is performed by this ticket.
+
+
+#### SMV-123H dispatch-test log investigation
+
+The historical testing log entries with `Mockery\Exception\BadMethodCallException` and notification
+IDs 1/2 came from `ManualOrderMailTest`'s **queue dispatch failure leaves a durable pending intent
+without rolling back business events** test. It intended to throw `RuntimeException('fake queue
+outage')` from `push()`, but `Queue::shouldReceive('push')` replaced QueueFake with a strict Mockery
+mock without a `connection()` expectation. The reproduced underlying exception was:
+
+```text
+Received Mockery_2_Illuminate_Support_Testing_Fakes_QueueFake::connection(), but no expectations were specified
+```
+
+The stack runs through `BusServiceProvider`'s queue resolver, `Dispatcher::dispatchToQueue`,
+`PendingDispatch::__destruct`, and the `RecordCommercialNotification::persist` after-commit callback,
+then through CreateOrder or the locked credit-grant transaction to that test. The catch boundary at
+that callback logs the notification ID and exception class and preserves the pending intent. Its
+sanitized logging intentionally does not store raw exception messages or full payloads. The old test
+passed on pending rows alone, masking the mistaken exception. This was a test mock defect, not a
+production queue incompatibility. No production dispatch/logging changes were necessary.
+
+The corrected failure test expects connection resolution and exactly two commercial-mail pushes,
+then deliberately throws the RuntimeException. It observes the real logger rather than replacing
+it, asserts both error classes/IDs, preserves the pending intents and committed credits, restores
+the queue fake, and recovers via `commercial-mail:dispatch-pending`. Laravel's unique-job locks can
+remain for their 900-second TTL after a failed push; immediate redispatch is suppressed, and the test
+advances simulated time past that TTL before verifying recovery. SMTP retry/backoff is separate.
+Delivery/repeated release then produce no additional logical notifications or mail.
+
+Exactly two RuntimeException dispatch-error log entries are expected when this failure-path test
+runs. They are not normal successful-dispatch evidence and are not expected during healthy
+production delivery. Old Mockery entries remain historical; logs are not cleared by the tests.
+Manual Order and SMV-120 transactional mail tests reject unexpected dispatch-error events, verify
+successful queue pushes (ID, commercial-mail queue and after-commit contract), and assert no queued
+notification/mail after rollback. Mail::fake protects delivery tests; Mail::shouldReceive simulates
+SMTP failure separately and is reset to a fresh mail fake before retry. No Bus::fake or mocked bus
+dispatcher is used by these suites. No real SMTP calls occur.

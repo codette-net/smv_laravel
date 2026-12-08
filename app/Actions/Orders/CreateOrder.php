@@ -153,6 +153,9 @@ class CreateOrder
             }
 
             $order->load(['orderItems.package', 'orderItems.vacancy', 'company', 'user', 'placementCredits']);
+            if ($channel === OrderChannel::ManualInvoice) {
+                $this->recordNotification->manualOrderCreated($order);
+            }
             if ($recordNotification) {
                 $this->recordNotification->orderCreated($order);
             }

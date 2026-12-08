@@ -795,4 +795,4 @@ Sidebar order: Content & Vacatures (Vacatures, Bedrijven, Sollicitaties, Blog, C
 Commercieel (Handmatige bestellingen, Credits, Bestellingen, Pakketten, Vacatureranking), Imports
 (Importbronnen, Importmapping, Werkgeverkoppelingen, Importhistorie), Rapportage, Beheer (Gebruikers, Rollen via the existing Shield plugin).
 Only navigation labels/group/sort changed; permissions and URLs retain their identities.
-Email notifications are separately tracked as SMV-123H.
+SMV-123H adds operational manual Order mail through the existing commercial outbox; see PAYMENTS.md for verified recipients and staging acceptance.
