@@ -22,7 +22,11 @@ class CategoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?int $navigationSort = 9;
+    protected static string|\UnitEnum|null $navigationGroup = 'Content & Vacatures';
+
+    protected static ?string $navigationLabel = 'Categorieën';
+
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -16,6 +16,7 @@ use App\Filament\Resources\ManualPlacements\ManualPlacementResource;
 use App\Filament\Resources\ManualPlacements\Pages\CreateManualPlacement;
 use App\Filament\Resources\ManualPlacements\Pages\ListManualPlacements;
 use App\Filament\Resources\ManualPlacements\Pages\ViewManualPlacement;
+use App\Filament\Resources\PlacementCredits\Pages\ListPlacementCredits;
 use App\Filament\Resources\PlacementCredits\Pages\ViewPlacementCredit;
 use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
 use App\Filament\Resources\Vacancies\Pages\ListVacancies;
@@ -31,6 +32,7 @@ use App\Models\Vacancy;
 use App\Support\Commerce\OrderPresentation;
 use Carbon\Carbon;
 use Database\Seeders\ManualPlacementPermissionSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -517,7 +519,7 @@ test('manual placement workflow labels and pending count derive from state and r
 
     Livewire::actingAs($staff)
         ->test(ListManualPlacements::class)
-        ->assertCanSeeTableRecords([$draft, $issued])
+        ->assertCanSeeTableRecords([$draft, $issued], inOrder: true)
         ->assertCanNotSeeTableRecords([$released, $paid, $cancelled])
         ->assertTableFilterExists('workflow')
         ->assertTableFilterExists('manual_placement_status')
@@ -583,6 +585,10 @@ test('sales gets a durable available-credit handoff once and can find Company dr
         ->assertCanSeeTableRecords([$order])
         ->assertSee('Credits beschikbaar');
 
+    $waiting = app(CreateOrder::class)->executeManual($sales, $purchaser, $company, $package);
+    Livewire::actingAs($sales)->test(ListManualPlacements::class)
+        ->assertCanSeeTableRecords([$order, $waiting], inOrder: true);
+
     $secondRelease = app(ReleaseManualPlacementCredits::class)->execute($admin, $order->fresh());
 
     $this->actingAs($sales);
@@ -623,6 +629,7 @@ test('manual placement detail actions and next-step guidance respect staff permi
         'manual_placements.issue_invoice',
         'manual_placements.release_credits',
         'manual_placements.record_payment',
+        'manual_placements.cancel',
     ]);
     $editor = manualStaff(['manual_placements.create', 'manual_placements.allocate'], 'editor');
     ['purchaser' => $purchaser, 'company' => $company, 'package' => $package] = manualAgreementData();
@@ -633,8 +640,8 @@ test('manual placement detail actions and next-step guidance respect staff permi
 
     Livewire::actingAs($admin)
         ->test(ViewManualPlacement::class, ['record' => $order->id])
-        ->assertActionVisible('issueInvoice')
-        ->assertActionDisabled('releaseCredits')
+        ->assertActionVisible(TestAction::make('issueInvoice')->schemaComponent(true))
+        ->assertActionDisabled(TestAction::make('releaseCredits')->schemaComponent(true))
         ->assertSee('Registreer eerst de externe factuur.');
 
     Livewire::actingAs($admin)
@@ -673,17 +680,69 @@ test('manual placement detail actions and next-step guidance respect staff permi
 
     Livewire::actingAs($editor)
         ->test(ViewManualPlacement::class, ['record' => $order->id])
-        ->assertActionHidden('issueInvoice');
+        ->assertDontSee('Administratieve acties');
 
     app(IssueManualInvoice::class)->execute($admin, $order, 'INV-UX-ACTIONS', Carbon::today(), Carbon::today()->addDays(30));
 
     Livewire::actingAs($admin)
         ->test(ViewManualPlacement::class, ['record' => $order->id])
-        ->assertActionVisible('releaseCredits')
-        ->assertActionVisible('recordPayment');
+        ->assertActionVisible(TestAction::make('releaseCredits')->schemaComponent(true))
+        ->assertActionVisible(TestAction::make('recordPayment')->schemaComponent(true))
+        ->callAction(TestAction::make('releaseCredits')->schemaComponent(true))
+        ->assertNotified('Credits vrijgegeven')
+        ->assertActionDisabled(TestAction::make('releaseCredits')->schemaComponent(true))
+        ->assertActionDisabled(TestAction::make('cancelManualPlacement')->schemaComponent(true));
+
+    expect($order->placementCredits()->count())->toBe(2);
 
     Livewire::actingAs($editor)
         ->test(ViewManualPlacement::class, ['record' => $order->id])
-        ->assertActionHidden('releaseCredits')
-        ->assertActionHidden('recordPayment');
+        ->assertDontSee('Administratieve acties');
+});
+
+test('commercial money renders cents accurately and never rewrites historical snapshots', function () {
+    $staff = manualStaff(['manual_placements.create']);
+    ['purchaser' => $purchaser, 'company' => $company, 'package' => $package] = manualAgreementData();
+    $package->update(['price_cents' => 18900, 'placement_quantity' => 1, 'vat_rate_basis_points' => 2100]);
+    $order = app(CreateOrder::class)->executeManual($staff, $purchaser, $company, $package, 2);
+    expect($order->subtotal_cents)->toBe(37800)->and($order->vat_cents)->toBe(7938)->and($order->total_cents)->toBe(45738);
+    $snapshot = $order->orderItems->sole();
+    $package->update(['price_cents' => 20000]);
+    Livewire::actingAs($staff)->test(ViewManualPlacement::class, ['record' => $order->id])
+        ->assertSee('€ 189,00')->assertSee('€ 378,00')->assertSee('€ 79,38')->assertSee('€ 457,38');
+    expect($snapshot->fresh()->price_cents)->toBe(18900)->and($order->fresh()->total_cents)->toBe(45738);
+    // Historical high values must also render literally, never be silently corrected.
+    $order->update(['total_cents' => 4573800]);
+    Livewire::actingAs($staff)->test(ViewManualPlacement::class, ['record' => $order->id])->assertSee('€ 45.738,00');
+    expect($order->fresh()->total_cents)->toBe(4573800)->and($order->placementCredits()->count())->toBe(0);
+});
+
+test('credit list sorts newest first with stable ties and filters canonical status company and source', function () {
+    $staff = manualStaff(['manual_placements.create', 'manual_placements.issue_invoice', 'manual_placements.release_credits']);
+    ['purchaser' => $purchaser, 'company' => $company, 'package' => $package] = manualAgreementData();
+    $order = app(CreateOrder::class)->executeManual($staff, $purchaser, $company, $package, 4);
+    app(IssueManualInvoice::class)->execute($staff, $order, 'FILTER-123F', Carbon::today(), Carbon::today()->addDays(30));
+    $credits = app(ReleaseManualPlacementCredits::class)->execute($staff, $order)->sortBy('id')->values();
+    $credits->each(fn ($credit) => $credit->forceFill(['created_at' => '2026-12-01 12:00:00'])->save());
+    $vacancy = Vacancy::factory()->for($company)->create();
+    $credits[0]->update(['vacancy_id' => $vacancy->id, 'allocated_at' => now()]);
+    $credits[1]->update(['reversed_at' => now(), 'review_required_at' => now()]);
+    $credits[2]->update(['review_required_at' => now()]);
+    $credits[4]->update(['vacancy_id' => Vacancy::factory()->for($company)->create()->id, 'activated_at' => now()->subDay(), 'expires_at' => now()->addDay()]);
+    $credits[5]->update(['vacancy_id' => Vacancy::factory()->for($company)->create()->id, 'activated_at' => now()->subDays(3), 'expires_at' => now()->subDay()]);
+    $credits[6]->update(['vacancy_id' => Vacancy::factory()->for($company)->create()->id, 'activated_at' => now()->addDay()]);
+    Livewire::actingAs($staff)->test(ListPlacementCredits::class)
+        ->assertCanSeeTableRecords($credits->reverse()->values(), inOrder: true)
+        ->filterTable('credit_status', 'available')->assertCanSeeTableRecords([$credits[3], $credits[7]])->assertCanNotSeeTableRecords([$credits[0], $credits[1], $credits[2]])
+        ->filterTable('credit_status', 'allocated')->assertCanSeeTableRecords([$credits[0]])->assertCanNotSeeTableRecords([$credits[3]])
+        ->filterTable('credit_status', 'reversed')->assertCanSeeTableRecords([$credits[1]])->assertCanNotSeeTableRecords([$credits[2]])
+        ->filterTable('credit_status', 'requires_review')->assertCanSeeTableRecords([$credits[2]])->assertCanNotSeeTableRecords([$credits[1]])
+        ->filterTable('credit_status', 'active')->assertCanSeeTableRecords([$credits[4]])->assertCanNotSeeTableRecords([$credits[5], $credits[6]])
+        ->filterTable('credit_status', 'expired')->assertCanSeeTableRecords([$credits[5]])->assertCanNotSeeTableRecords([$credits[4], $credits[6]])
+        ->filterTable('credit_status', 'scheduled')->assertCanSeeTableRecords([$credits[6]])->assertCanNotSeeTableRecords([$credits[4], $credits[5]])
+        ->removeTableFilter('credit_status')->filterTable('company', $company->id)->assertCanSeeTableRecords($credits)
+        ->filterTable('source_channel', 'stripe')->assertCanNotSeeTableRecords($credits)
+        ->filterTable('source_channel', 'manual_invoice')->assertCanSeeTableRecords($credits)
+        ->assertSee('01-12-2026');
+    expect($order->placementCredits()->count())->toBe(8);
 });

@@ -82,8 +82,7 @@ test('admin queue surfaces invoice/release work and explains unavailable actions
     await row.getByRole('link', { name: 'Bekijken' }).click();
 
     await expect(page.getByRole('button', { name: 'Factuur registreren' })).toBeVisible();
-    await page.getByRole('button', { name: 'Orderbeheer' }).click();
-    const releaseAction = page.getByRole('menuitem', { name: 'Credits vrijgeven' });
+    const releaseAction = page.getByRole('button', { name: 'Credits vrijgeven', exact: true });
     await expect(releaseAction).toBeDisabled();
     await expect(releaseAction).toHaveAttribute('title', 'Registreer eerst de externe factuur.');
     await expect(page.getByRole('link', { name: 'Nieuwe vacature maken' })).toBeVisible();
@@ -117,4 +116,26 @@ test('editor retains import review messaging and employer moderation path', asyn
     await expect(page.getByText(
         'Deze vacature kan worden gepubliceerd zodra een vrijgegeven plaatsingsrecht van dit bedrijf is gekoppeld.',
     )).toHaveCount(0);
+});
+
+test('commercial detail keeps money in euros and financial actions visibly stacked', async ({ page }) => {
+    await staffLogin(page, 'admin@smv-acceptance.test');
+    await page.goto('/dashboard/manual-placements');
+    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONTEXT' });
+    await row.getByRole('link', { name: 'Bekijken' }).click();
+    await expect(page.getByText('€ 189,00', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('€ 228,69', { exact: true })).toBeVisible();
+    const invoice = page.getByRole('button', { name: 'Factuur registreren', exact: true });
+    const release = page.getByRole('button', { name: 'Credits vrijgeven', exact: true });
+    const payment = page.getByRole('button', { name: 'Betaling registreren', exact: true });
+    const cancel = page.getByRole('button', { name: 'Bestelling annuleren', exact: true });
+    await expect(invoice).toBeVisible();
+    await expect(release).toBeDisabled();
+    await expect(payment).toBeDisabled();
+    await expect(cancel).toBeVisible();
+    const boxes = await Promise.all([invoice, release, payment, cancel].map(action => action.boundingBox()));
+    expect(boxes.every(Boolean)).toBeTruthy();
+    expect(boxes[0].y).toBeLessThan(boxes[1].y);
+    expect(boxes[1].y).toBeLessThan(boxes[2].y);
+    expect(boxes[2].y).toBeLessThan(boxes[3].y);
 });

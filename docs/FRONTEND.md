@@ -766,3 +766,33 @@ credit, or a blocker/review state. Allocating on the existing Vacancy detail sho
 success message that directs Sales to edit and publish when eligible. Direct publication remains
 guarded server-side, with no payment-recording prerequisite. The display label change does not
 rename URLs or business fields.
+
+
+### Commercial Filament presentation (SMV-123F)
+
+Manual Order detail uses full-width, single-column sections: Betaling en credits, Handmatige
+bestelling, Gerelateerde credits en vacatures. The reference is the heading and current status the
+subheading. Existing invoice/release/payment actions appear once in a visible vertical stack near
+the status summary; cancellation has its own destructive area last. Unauthorized financial controls
+are hidden; authorized controls retain prerequisite tooltips, confirmations and domain authorization.
+Company draft/new Vacancy links remain in the header, separate from financial approval actions.
+
+Commercial money displays use the shared cents formatter, including Package, Order and manual
+Order lists/details. Dates use `d-m-Y` or `d-m-Y H:i` in the configured application timezone; audit
+strings include seconds. Tables wrap Company/Vacancy/package summaries and truncate references
+with full-value tooltips; detail values remain complete. Amounts align right. Invoice reference and
+release timestamp are toggleable columns. SMV-123G's role-aware manual Order priority is preserved.
+
+Credits default to created_at descending, then ID descending, with sortable created/granted,
+allocated, activated, expiry, Company and package columns. Status is computed and deliberately not
+sortable. Status filtering follows canonical precedence in SQL (reversed, review, available,
+allocated, scheduled, expired/active). Company, package, authoritative Order channel and inclusive
+granted-date range filters are available. Stripe-channel acceptance fixtures retain their explicit
+fixture metadata on detail. No ambiguous global credit navigation badge is added. Audit events and
+source payments are loaded on detail rather than for every listing row.
+
+Sidebar order: Content & Vacatures (Vacatures, Bedrijven, Sollicitaties, Blog, Categorieën),
+Commercieel (Handmatige bestellingen, Credits, Bestellingen, Pakketten, Vacatureranking), Imports
+(Importbronnen, Importmapping, Werkgeverkoppelingen, Importhistorie), Rapportage, Beheer (Gebruikers, Rollen via the existing Shield plugin).
+Only navigation labels/group/sort changed; permissions and URLs retain their identities.
+Email notifications are separately tracked as SMV-123H.

@@ -47,7 +47,9 @@ class ManualPlacementResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocument;
 
-    protected static ?int $navigationSort = 7;
+    protected static string|\UnitEnum|null $navigationGroup = 'Commercieel';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'order_number';
 
@@ -179,10 +181,10 @@ class ManualPlacementResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Handmatige bestelling')
-                ->columns(2)
+            Section::make('Betaling en credits')
+                ->columnSpanFull()
+                ->columns(1)
                 ->schema([
-                    TextEntry::make('order_number')->label('Referentie'),
                     TextEntry::make('workflow_status')
                         ->label('Status')
                         ->state(fn (Order $record): string => OrderPresentation::manualPlacementWorkflowStatus($record)['label'])
@@ -203,20 +205,9 @@ class ManualPlacementResource extends Resource
                         ->state(fn (Order $record): string => OrderPresentation::manualPlacementNextAction($record, auth()->user())['label'])
                         ->color(fn (Order $record): string => self::filamentColor(OrderPresentation::manualPlacementNextAction($record, auth()->user())['variant']))
                         ->columnSpanFull(),
-                    TextEntry::make('user.name')->label('Werkgever'),
-                    TextEntry::make('company.name')->label('Bedrijf'),
-                    TextEntry::make('orderItems')
-                        ->label('Pakket en aantal besteld')
-                        ->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf(
-                            '%d × %s · %s per pakket · %d plaatsingsrecht(en) per pakket',
-                            $item->quantity,
-                            $item->title_snapshot,
-                            Money::format($item->price_cents, $item->currency),
-                            $item->placement_quantity_snapshot,
-                        ))->join(', ')),
-                    TextEntry::make('total_cents')->label('Totaal incl. btw')->money(fn (Order $record): string => $record->currency),
-                    TextEntry::make('subtotal_cents')->label('Subtotaal excl. btw')->money(fn (Order $record): string => $record->currency),
-                    TextEntry::make('vat_cents')->label('Btw-bedrag')->money(fn (Order $record): string => $record->currency),
+                    TextEntry::make('total_cents')->label('Totaal incl. btw')->formatStateUsing(fn ($state, Order $record): string => Money::format((int) $state, $record->currency)),
+                    TextEntry::make('subtotal_cents')->label('Subtotaal excl. btw')->formatStateUsing(fn ($state, Order $record): string => Money::format((int) $state, $record->currency)),
+                    TextEntry::make('vat_cents')->label('Btw-bedrag')->formatStateUsing(fn ($state, Order $record): string => Money::format((int) $state, $record->currency)),
                     TextEntry::make('vat_rate_basis_points')
                         ->label('Btw-tarief')
                         ->state(fn (Order $record): string => $record->vat_rate_basis_points === null
@@ -243,19 +234,37 @@ class ManualPlacementResource extends Resource
                         ->label('Overige statussen')
                         ->state(fn (Order $record): string => self::otherCreditStates($record))
                         ->placeholder('Geen'),
+                    TextEntry::make('manualPayments')->label('Externe betaling')->state(fn (Order $record): string => $record->manualPayments->map(fn ($payment): string => sprintf('%s · %s · %s · geregistreerd door %s', $payment->payment_date?->format('d-m-Y') ?? '-', Money::format($payment->amount_cents, $payment->currency), $payment->external_reference, $payment->recordedBy?->name ?? 'verwijderde gebruiker'))->join('; '))->placeholder('Nog niet geregistreerd')->columnSpanFull()->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('placement_credits_released_at')->label('Credits vrijgegeven op')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->placeholder('Niet vrijgegeven'),
+                    TextEntry::make('placementCreditsReleasedBy.name')->label('Vrijgegeven door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                ]),
+            Section::make('Handmatige bestelling')
+                ->columnSpanFull()
+                ->columns(1)
+                ->schema([
+                    TextEntry::make('order_number')->label('Referentie'),
+                    TextEntry::make('user.name')->label('Werkgever'),
+                    TextEntry::make('company.name')->label('Bedrijf'),
+                    TextEntry::make('orderItems')
+                        ->label('Pakket en aantal besteld')
+                        ->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf(
+                            '%d × %s · %s per pakket · %d plaatsingsrecht(en) per pakket',
+                            $item->quantity,
+                            $item->title_snapshot,
+                            Money::format($item->price_cents, $item->currency),
+                            $item->placement_quantity_snapshot,
+                        ))->join(', ')),
                     TextEntry::make('external_invoice_reference')->label('Externe factuurreferentie')->placeholder('Nog niet geregistreerd')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
-                    TextEntry::make('invoice_date')->label('Factuurdatum')->date()->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
-                    TextEntry::make('payment_due_date')->label('Vervaldatum')->date()->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('invoice_date')->label('Factuurdatum')->date('d-m-Y')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
+                    TextEntry::make('payment_due_date')->label('Vervaldatum')->date('d-m-Y')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                     TextEntry::make('createdByStaff.name')->label('Aangemaakt door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                     TextEntry::make('invoiceIssuedBy.name')->label('Factuur geregistreerd door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                     TextEntry::make('internal_commercial_note')->label('Interne notitie')->placeholder('-')->columnSpanFull()->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                 ]),
-            Section::make('Betaling en credits')
-                ->columns(2)
+            Section::make('Gerelateerde credits en vacatures')
+                ->columnSpanFull()
+                ->columns(1)
                 ->schema([
-                    TextEntry::make('manualPayments')->label('Externe betaling')->state(fn (Order $record): string => $record->manualPayments->map(fn ($payment): string => sprintf('%s · %s · %s · geregistreerd door %s', $payment->payment_date?->format('d-m-Y') ?? '-', Money::format($payment->amount_cents, $payment->currency), $payment->external_reference, $payment->recordedBy?->name ?? 'verwijderde gebruiker'))->join('; '))->placeholder('Nog niet geregistreerd')->columnSpanFull()->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
-                    TextEntry::make('placement_credits_released_at')->label('Credits vrijgegeven op')->dateTime()->placeholder('Niet vrijgegeven'),
-                    TextEntry::make('placementCreditsReleasedBy.name')->label('Vrijgegeven door')->placeholder('-')->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
                     TextEntry::make('placementCreditLinks')
                         ->label('Credits en gekoppelde vacatures')
                         ->state(fn (Order $record): HtmlString => self::placementCreditLinks($record))
@@ -286,9 +295,9 @@ class ManualPlacementResource extends Resource
                     ->orderByDesc('id');
             })
             ->columns([
-                TextColumn::make('order_number')->label('Referentie')->searchable()->sortable(),
-                TextColumn::make('company.name')->label('Bedrijf')->searchable()->sortable(),
-                TextColumn::make('orderItems')
+                TextColumn::make('order_number')->label('Referentie')->limit(24)->tooltip(fn ($record): string => $record->order_number)->searchable()->sortable(),
+                TextColumn::make('company.name')->label('Bedrijf')->wrap()->lineClamp(2)->searchable()->sortable(),
+                TextColumn::make('orderItems')->wrap()->lineClamp(2)->width('16rem')
                     ->label('Pakket / credits besteld')
                     ->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf(
                         '%s · %d × %d credit(s)',
@@ -316,12 +325,13 @@ class ManualPlacementResource extends Resource
                     ->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'success' : 'gray'),
                 TextColumn::make('external_invoice_reference')
-                    ->label('Factuurreferentie')
-                    ->searchable()
+                    ->label('Factuurreferentie')->limit(24)->tooltip(fn (Order $record): ?string => $record->external_invoice_reference)
+                    ->searchable()->toggleable(isToggledHiddenByDefault: true)
                     ->placeholder('-')
                     ->visible(fn (): bool => auth()->user()?->hasAnyRole(['super-admin', 'admin']) ?? false),
-                TextColumn::make('total_cents')->label('Totaal')->money(fn (Order $record): string => $record->currency)->sortable(),
-                TextColumn::make('created_at')->label('Aangemaakt op')->dateTime()->sortable(),
+                TextColumn::make('total_cents')->label('Totaal')->alignEnd()->formatStateUsing(fn ($state, Order $record): string => Money::format((int) $state, $record->currency))->sortable(),
+                TextColumn::make('placement_credits_released_at')->label('Vrijgegeven')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('created_at')->label('Aangemaakt op')->dateTime('d-m-Y H:i', timezone: config('app.timezone'))->sortable(),
             ])
             ->filters([
                 SelectFilter::make('workflow')

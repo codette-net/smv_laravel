@@ -384,6 +384,7 @@ test('editor may publish immediately after same-company credit allocation withou
     $company = Company::factory()->create();
     $vacancy = Vacancy::factory()->for($company)->create([
         'status' => VacancyStatus::Draft,
+        'is_filled' => false,
         'placement_package' => AdvertisingPackage::Standard,
     ]);
     $credit = PlacementCredit::query()->create([
