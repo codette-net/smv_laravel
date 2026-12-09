@@ -13,6 +13,28 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # SMV-045: exact legacy paths, before trailing-slash normalization.
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^jobs-2/?$ /vacatures [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^overzicht-bedrijven/?$ /bedrijven [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^direct-vacature-plaatsen/?$ /vacature-plaatsen [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^specialisatie-in-marketing-remarketing-en-retargeting-uitgelegd/?$ /blog/remarketing-en-retargeting-uitgelegd [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^doorgroeien-in-sales-7-tips-voor-de-volgende-stap/?$ /blog/doorgroeien-in-sales-7-tips [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^waarom-offline-marketing-nog-altijd-springlevend-is/?$ /blog/waarom-offline-marketing-nog-altijd-springlevend-is [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^new-business-vs-relatiebeheer-waar-ligt-de-echte-energie-qua-sales/?$ /blog/new-business-vs-relatiebeheer [R=301,L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
