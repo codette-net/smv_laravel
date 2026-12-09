@@ -141,8 +141,9 @@ The Chromium suite is documented in `docs/BROWSER_SMOKE.md`. It owns a guarded S
 below `storage/framework/testing`, starts its own local Laravel server and must be launched
 through `npm run test:browser`; do not reproduce its `migrate:fresh` command manually against
 another database. Use `npm run test:browser:install` once per machine and `npm run build`
-before release verification. `npm run test:browser:staging` is a separate read-only public
-check and requires `SMV_STAGING_BASE_URL`.
+before release verification. Use `npm run test:browser:staging -- tests/Browser/staging-readonly.spec.mjs`
+for the separate read-only public check with `SMV_STAGING_BASE_URL`. At release `1ffc30a`,
+the bare staging script also selects mutating specs; see the SMV-091 report before running it.
 
 ## Authentication mail acceptance
 

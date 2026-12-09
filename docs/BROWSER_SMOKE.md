@@ -47,12 +47,19 @@ approved URL, run only the separate read-only public check:
 
 ```powershell
 $env:SMV_STAGING_BASE_URL = 'https://vacatures.marketing'
-npm run test:browser:staging
+npm run test:browser:staging -- tests/Browser/staging-readonly.spec.mjs
 ```
 
 This check does not register, authenticate, apply, order, pay, import, cancel or refund. It
 may still require the operator to handle Hostinger directory protection. Do not point the
 local state-changing command at staging.
+
+SMV-091 audit, 9 December 2026: at release `1ffc30a`, the bare staging command also
+selects newer `smv-118b` and `smv-123-publication` specs, including mutating scenarios.
+Always pass the explicit read-only filename above until staging selection is fixed.
+`--list` verifies one test in one file without running a browser. This preparation does
+not authorize a staging run. See [the acceptance report](SMV_091_STAGING_ACCEPTANCE.md)
+for the defect, remaining human checks and execution/evidence boundaries.
 
 ## Covered browser contract
 
