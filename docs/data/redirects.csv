@@ -1,1 +1,11 @@
 legacy_url,new_url,action,reason,priority,verified
+/jobs-2/,/vacatures,301,Same vacancy directory,high,staging destination HTTP 200
+/overzicht-bedrijven/,/bedrijven,301,Same company directory,high,staging destination HTTP 200
+/direct-vacature-plaatsen/,/vacature-plaatsen,301,Same employer vacancy placement intent,high,staging destination HTTP 200
+/specialisatie-in-marketing-remarketing-en-retargeting-uitgelegd/,/blog/remarketing-en-retargeting-uitgelegd,301,Equivalent article on remarketing and retargeting,high,staging destination HTTP 200
+/doorgroeien-in-sales-7-tips-voor-de-volgende-stap/,/blog/doorgroeien-in-sales-7-tips,301,Equivalent seven-tip article on progressing in sales,high,staging destination HTTP 200
+/waarom-offline-marketing-nog-altijd-springlevend-is/,/blog/waarom-offline-marketing-nog-altijd-springlevend-is,301,Equivalent article on offline marketing,medium,staging destination HTTP 200
+/new-business-vs-relatiebeheer-waar-ligt-de-echte-energie-qua-sales/,/blog/new-business-vs-relatiebeheer,301,Equivalent article on new business versus account management,low,staging destination HTTP 200
+/contact/,/contact,301,Existing trailing-slash normalization,high,staging destination HTTP 200
+/blog/,/blog,301,Existing trailing-slash normalization,high,staging destination HTTP 200
+/,/,KEEP,Canonical homepage stays on the same path,high,existing public route

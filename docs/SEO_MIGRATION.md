@@ -78,6 +78,26 @@ Use `docs/data/redirects.csv` with at least:
 legacy_url,new_url,action,reason,priority,verified
 ```
 
+### SMV-045 first release set
+
+The explicit rules in `public/.htaccess` match both slash variants on GET and
+HEAD before the generic slash redirect. Destinations stay on the serving host
+and incoming query strings are preserved. The canonical home stays at `/`;
+`/contact/` and `/blog/` use the existing slash normalization. Configure
+the production scheme and canonical host at the hosting layer and verify the
+result at cutover. The CSV verification column records destination checks,
+while the smoke check below verifies the deployed redirects themselves.
+
+Run `python3 tests/Smoke/legacy_redirects.py https://vacatures.marketing` after
+deploying this change to staging, then repeat against the canonical production
+host after cutover. The test starts at canonical HTTPS. In production, also
+check the noncanonical HTTP and non-www entry points for an extra redirect hop.
+
+Editorial review remains open for `/telesales-tips-voor-beginners/` and
+`/starten-in-sales/`. Individual vacancies, companies and legacy categories
+need a confirmed public counterpart before they receive a rule. The source URL
+of the historical Search Console redirect error is unknown.
+
 ## Content parity
 
 For high-value pages, compare old and new versions so migration does not accidentally remove the content/search intent responsible for ranking.

@@ -64,7 +64,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-042 Structured data | **DONE** | JobPosting, Organization and BlogPosting JSON-LD exist. |
 | SMV-043 Sitemap/robots | **DONE** | Dynamic public-only sitemap and environment-aware robots response exist. |
 | SMV-044 Legacy URL inventory import | **NOT STARTED** | Blocked on live crawl/Ahrefs/Search Console/WordPress export input. |
-| SMV-045 Redirect implementation/testing | **NOT STARTED** | Depends on an approved SMV-044 decision map. |
+| SMV-045 Redirect implementation/testing | **IN REVIEW** | First verified mappings are implemented. Staging smoke, production host normalization and outstanding URL decisions remain open. |
 | SMV-046 Staging SEO crawl/checklist | **NOT STARTED** | Depends on deployable staging plus the redirect/content set. |
 
 ## Phase E — Commercial flow
