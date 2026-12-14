@@ -7,6 +7,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/filament/dashboard/theme.css',
                 'resources/js/app.js',
                 'resources/images/smv_profile.png',
                 'resources/images/smv-logo.svg',

@@ -110,8 +110,8 @@ if ($releasedManualOrder->placement_credits_released_at === null) {
             $admin,
             $releasedManualOrder,
             'SMV-BROWSER-MANUAL-INVOICE',
-            now()->toDateString(),
-            now()->addDays(30)->toDateString(),
+            now(),
+            now()->addDays(30),
         );
     }
 
@@ -171,3 +171,5 @@ DB::table('blog_posts')->insert(array_map(function (int $number) use ($blogAttri
         'updated_at' => now(),
     ];
 }, range(1, 12)));
+
+require __DIR__.'/prepare-smv124.php';

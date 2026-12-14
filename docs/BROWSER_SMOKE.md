@@ -55,11 +55,13 @@ may still require the operator to handle Hostinger directory protection. Do not 
 local state-changing command at staging.
 
 SMV-091 audit, 9 December 2026: at release `1ffc30a`, the bare staging command also
-selects newer `smv-118b` and `smv-123-publication` specs, including mutating scenarios.
-Always pass the explicit read-only filename above until staging selection is fixed.
-`--list` verifies one test in one file without running a browser. This preparation does
-not authorize a staging run. See [the acceptance report](SMV_091_STAGING_ACCEPTANCE.md)
-for the defect, remaining human checks and execution/evidence boundaries.
+selected newer mutating specs (D03). SMV-124 fixes selection with a positive match for
+`staging-readonly.spec.mjs`; new local specs cannot silently enter the staging project.
+Keep the explicit filename above for clarity. On 12 December, bare staging `--list`
+verified exactly one read-only test in one file, without browser launch or a network
+request. This does not authorize staging execution. The original dated finding remains
+in [the acceptance report](SMV_091_STAGING_ACCEPTANCE.md); commercial, mail, SEO,
+hosting and domain-cutover acceptance remain separate.
 
 ## Covered browser contract
 
@@ -364,3 +366,66 @@ controlled staging SMTP acceptance in PAYMENTS.md separately. Review both Dutch 
 variants, pending invoice/release wording, released quantity, absence of internal notes/payment
 claims, and authenticated detail links as admin, original editor and an unrelated staff account.
 Existing SMV-123G in-app badges and SMV-123F layout remain available independently of email delivery.
+
+### Bulk publication and backoffice UX (SMV-124 — REVIEW)
+
+`tests/Browser/smv-124-backoffice.spec.mjs` contains four **local-only** scenarios:
+
+- Admin selects an eligible imported Vacancy, an archived record and an unentitled manual
+  draft; confirmation shows one eligible/two blocked, only the eligible record publishes,
+  counts and refreshed row states agree.
+- Import preview shows five aligned desktop summary cards and two-line titles; status
+  filtering waits for the server response, Enter opens details, raw script text stays
+  escaped, JSON remains readable and 375 px dark mode has no document overflow. Mobile
+  records stack within the screen width; larger tables keep local scrolling.
+- Dashboard shows native operational/import/current-save sections; history distinguishes
+  zero creates/47 updates, preserves raw snapshot diagnostics and fits mobile detail.
+- Editors retain editorial/current-save information without admin bulk publication or
+  restricted commercial/import totals.
+
+The fixture preparation runs only after the existing testing-environment/disposable
+SQLite guard. It creates a clearly named local upload source, four preview outcomes,
+three publication candidates and one synthetic run. It never uses the real VNOM source.
+A pre-existing browser setup bug passed invoice date strings to a Carbon-typed action;
+that fixture now passes Carbon dates, allowing preparation to finish. No real mail,
+payment, feed, account or staging record is touched.
+
+Prepared normal command (requires the pinned Playwright browser to be installed):
+
+```bash
+SMV_PHP_BINARY=/usr/bin/php8.3 npm run test:browser -- tests/Browser/smv-124-backoffice.spec.mjs
+```
+
+Local evidence, 12 December 2026: **four scenarios passed** using the already installed
+Chromium build 1248 through `/tmp/smv124-playwright.config.mjs`, with video disabled.
+The pinned build 1243 and its ffmpeg binary are absent on this workstation; initial
+attempts stopped on those tooling requirements. No browser/dependency was installed.
+Screenshots/traces from the successful check are under `/tmp/smv124-browser-results`;
+desktop preview/dashboard and mobile dark preview screenshots were inspected. The
+runtime guard blocks cross-origin requests, including stock remote avatar images.
+This local evidence does not substitute for pinned-browser/Windows or staging acceptance.
+
+Selection-only checks (no browser/server/network request) confirmed four local scenarios
+and exactly one read-only staging scenario:
+
+```bash
+npm run test:browser -- tests/Browser/smv-124-backoffice.spec.mjs --list
+SMV_STAGING_BASE_URL=https://vacatures.marketing npm run test:browser:staging -- --list
+```
+
+Domain/Livewire Pest coverage includes the 100-record ceiling/full batch, mixed/empty/
+malformed/expired/missing/deleted selections, editor denial, employer moderation,
+manual invoice/release/allocation, stale credits, duplicate activation, late per-record
+rollback (including credit events/mail intent), source-lock collision/retry, frozen
+confirmation eligibility, accurate preview/history/import totals and bounded save/run
+pagination over 120-row datasets. Existing publication, entitlement, missing-source,
+admin, import runner and end-to-end subsets also pass: 197 tests / 1,420 assertions in
+the focused run, followed by 41 bulk tests / 213 assertions after the final
+post-confirmation deletion-count fix. PHP syntax (26 changed/new PHP files), Pint, JS syntax,
+Vite build and `git diff --check` pass. See [the review audit](SMV_124_BACKOFFICE_REVIEW.md).
+
+Before accepting on staging, review a real approved selection with the operator, retain
+run/deployed-SHA evidence, inspect light/dark/mobile/keyboard behavior on Windows and
+check shared-cache locking on the actual database/queue configuration. Do not execute
+these mutating browser fixtures against shared staging. SMV-091 remains open for its
+separate commercial, mail, SEO, hosting and domain-cutover checks.

@@ -92,4 +92,16 @@ class Import extends Model
             default => 'Voorkomen: snapshot was niet veilig',
         };
     }
+
+    public function snapshotLabel(): string
+    {
+        return match ($this->snapshotState()) {
+            'verified_complete' => 'Geverifieerd',
+            'not_configured' => 'Niet ingesteld',
+            'processing' => 'In controle',
+            'concurrency_rejected' => 'Bron vergrendeld',
+            null => 'Onbekend',
+            default => 'Geblokkeerd',
+        };
+    }
 }

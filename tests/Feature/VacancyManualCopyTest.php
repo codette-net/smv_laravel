@@ -1,8 +1,13 @@
 <?php
 
+use App\Actions\ManualPlacements\IssueManualInvoice;
+use App\Actions\ManualPlacements\ReleaseManualPlacementCredits;
+use App\Actions\Orders\CreateOrder;
+use App\Actions\Placements\AllocatePlacementCredit;
 use App\Actions\Vacancies\CreateManualVacancyCopy;
 use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
+use App\Enums\CompanyStatus;
 use App\Enums\CompensationPeriod;
 use App\Enums\ImportFormat;
 use App\Enums\ImportMissingVacancyPolicy;
@@ -19,8 +24,11 @@ use App\Models\Company;
 use App\Models\ImportMapping;
 use App\Models\ImportMappingField;
 use App\Models\ImportSource;
+use App\Models\Package;
 use App\Models\User;
 use App\Models\Vacancy;
+use Database\Seeders\ManualPlacementPermissionSeeder;
+use Database\Seeders\PackageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -253,7 +261,27 @@ test('later feed updates and missing reconciliation affect the original but not 
         ->and($copy->source_offlined_at)->toBeNull()
         ->and($copy->status)->toBe(VacancyStatus::Draft);
 
-    Livewire::actingAs(manualCopyUser('admin'))
+    $admin = manualCopyUser('admin');
+    Livewire::actingAs($admin)
+        ->test(EditVacancy::class, ['record' => $copy->getRouteKey()])
+        ->fillForm([
+            'description' => 'Na redactionele controle heeft deze handmatige vacature voldoende inhoud om zelfstandig te publiceren.',
+            'status' => VacancyStatus::Active->value,
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['status']);
+
+    // A copy becomes a manual commercial placement, so allocate a lawful released grant.
+    $this->seed([ManualPlacementPermissionSeeder::class, PackageSeeder::class]);
+    $copy->company->update(['status' => CompanyStatus::Active]);
+    $admin->refresh();
+    $package = Package::query()->where('slug', 'standard')->firstOrFail();
+    $order = app(CreateOrder::class)->executeManual($admin, $copy->company->user, $copy->company, $package);
+    app(IssueManualInvoice::class)->execute($admin, $order, 'COPY-REVIEW-INVOICE', now(), now()->addMonth());
+    $credit = app(ReleaseManualPlacementCredits::class)->execute($admin, $order)->firstOrFail();
+    app(AllocatePlacementCredit::class)->executeForStaff($admin, $credit, $copy);
+
+    Livewire::actingAs($admin)
         ->test(EditVacancy::class, ['record' => $copy->getRouteKey()])
         ->fillForm([
             'description' => 'Na redactionele controle heeft deze handmatige vacature voldoende inhoud om zelfstandig te publiceren.',

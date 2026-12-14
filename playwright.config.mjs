@@ -16,7 +16,8 @@ const server = JSON.stringify(path.resolve('tests/Browser/serve.mjs'));
 
 export default defineConfig({
     testDir: './tests/Browser',
-    testIgnore: staging ? ['**/public.spec.mjs', '**/accounts.spec.mjs', '**/staff.spec.mjs'] : ['**/staging-readonly.spec.mjs'],
+    testMatch: staging ? '**/staging-readonly.spec.mjs' : '**/*.spec.mjs',
+    testIgnore: staging ? [] : ['**/staging-readonly.spec.mjs'],
     fullyParallel: false,
     workers: 1,
     retries: process.env.CI ? 1 : 0,

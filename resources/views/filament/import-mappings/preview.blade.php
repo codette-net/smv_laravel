@@ -15,7 +15,7 @@
                 ['key' => 'errors', 'label' => 'fouten'],
             ];
         @endphp
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div class="grid grid-cols-2 gap-3 xl:grid-cols-5">
             @foreach ($summaries as $summary)
                 <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
                     <div class="text-2xl font-semibold text-gray-950 dark:text-white">{{ $preview['counts'][$summary['key']] ?? 0 }}</div>
@@ -29,14 +29,12 @@
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter op status">
             <span class="mr-1 text-sm font-medium text-gray-700 dark:text-gray-200">Filter op status:</span>
             @foreach (['Alles', 'Klaar voor import', 'Waarschuwing', 'Actie vereist', 'Fout'] as $state)
-                <button
-                    type="button"
+                <x-filament::button
+                    size="sm"
+                    :color="$filter === $state ? 'primary' : 'gray'"
+                    :outlined="$filter !== $state"
+                    :aria-pressed="$filter === $state ? 'true' : 'false'"
                     wire:click="$set('filter', '{{ $state }}')"
-                    @class([
-                        'rounded-lg border px-3 py-2 text-sm font-medium',
-                        'border-primary-600 bg-primary-600 text-white' => $filter === $state,
-                        'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/20 dark:bg-white/5 dark:text-gray-200' => $filter !== $state,
-                    ])
                 >
                     {{ match ($state) {
                         'Klaar voor import' => 'Klaar',
@@ -45,55 +43,60 @@
                         'Fout' => 'Fouten',
                         default => 'Alles',
                     } }}
-                </button>
+                </x-filament::button>
             @endforeach
         </div>
     </x-filament::section>
 
     <x-filament::section heading="Genormaliseerde records" description="Bekijk per record de genormaliseerde waarden en eventuele meldingen.">
-        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
-            <table class="min-w-[960px] w-full table-fixed text-left text-sm">
-                <thead class="bg-gray-50 text-gray-700 dark:bg-white/5 dark:text-gray-200">
+        <div role="region" aria-label="Importpreview records" tabindex="0" class="max-w-full overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
+            <table class="w-full table-fixed text-left text-sm md:min-w-[48rem]">
+                <thead class="hidden bg-gray-50 md:table-header-group text-gray-700 dark:bg-white/5 dark:text-gray-200">
                     <tr>
                         <th class="w-40 px-4 py-3 font-semibold">Status</th>
-                        <th class="w-44 px-4 py-3 font-semibold">Referentie</th>
-                        <th class="w-72 px-4 py-3 font-semibold">Titel</th>
-                        <th class="w-52 px-4 py-3 font-semibold">Locatie</th>
-                        <th class="w-28 px-4 py-3 font-semibold">Meldingen</th>
-                        <th class="w-32 px-4 py-3 font-semibold">Acties</th>
+                        <th class="w-36 px-4 py-3 font-semibold">Referentie</th>
+                        <th class="w-64 px-4 py-3 font-semibold">Titel</th>
+                        <th class="hidden w-40 md:table-cell px-4 py-3 font-semibold">Locatie</th>
+                        <th class="w-24 px-4 py-3 font-semibold">Meldingen</th>
+                        <th class="w-24 px-4 py-3 font-semibold">Acties</th>
                     </tr>
                 </thead>
-                <tbody x-data="{ openRow: null }" class="divide-y divide-gray-200 bg-white dark:divide-white/10 dark:bg-transparent">
+                <tbody x-data="{ openRow: null }" class="block divide-y divide-gray-200 bg-white md:table-row-group dark:divide-white/10 dark:bg-transparent">
                     @foreach ($preview['records'] as $row)
                         @if ($filter === 'Alles' || $filter === $row['status'])
                             @php
                                 $messageCount = count($row['warnings']) + count($row['errors']) + count($row['validation_warnings']) + count($row['validation_errors']) + count($row['unresolved']);
                                 $detailId = 'record-detail-'.md5((string) $row['position']);
                             @endphp
-                            <tr class="align-top">
-                                <td class="px-4 py-4">
-                                    <span @class([
-                                        'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
-                                        'bg-success-50 text-success-700 dark:bg-success-400/10 dark:text-success-400' => $row['status'] === 'Klaar voor import',
-                                        'bg-warning-50 text-warning-700 dark:bg-warning-400/10 dark:text-warning-400' => $row['status'] === 'Waarschuwing',
-                                        'bg-info-50 text-info-700 dark:bg-info-400/10 dark:text-info-400' => $row['status'] === 'Actie vereist',
-                                        'bg-danger-50 text-danger-700 dark:bg-danger-400/10 dark:text-danger-400' => $row['status'] === 'Fout',
-                                    ])>{{ $row['status'] }}</span>
+                            <tr class="block align-top md:table-row">
+                                <td class="block px-4 py-2 md:table-cell md:py-4">
+                                    <x-filament::badge :color="match ($row['status']) {
+                                        'Klaar voor import' => 'success',
+                                        'Waarschuwing' => 'warning',
+                                        'Actie vereist' => 'info',
+                                        default => 'danger',
+                                    }">{{ $row['status'] }}</x-filament::badge>
                                 </td>
-                                <td class="break-words px-4 py-4 text-gray-700 dark:text-gray-200">{{ data_get($row['data'], 'source_reference', '-') }}</td>
-                                <td class="px-4 py-4">
-                                    <span class="block truncate font-medium text-gray-950 dark:text-white" title="{{ data_get($row['data'], 'vacancy.title', '-') }}">{{ data_get($row['data'], 'vacancy.title', '-') }}</span>
+                                <td class="block px-4 py-2 text-gray-700 md:table-cell md:py-4 dark:text-gray-200"><span class="block text-xs font-medium md:hidden">Referentie</span><span class="line-clamp-2 break-all" title="{{ data_get($row['data'], 'source_reference', '-') }}">{{ data_get($row['data'], 'source_reference', '-') }}</span></td>
+                                <td class="block px-4 py-2 md:table-cell md:py-4">
+                                    <span class="block text-xs font-medium md:hidden">Titel</span>
+                                    <span class="line-clamp-2 break-words font-medium text-gray-950 dark:text-white" title="{{ data_get($row['data'], 'vacancy.title', '-') }}">{{ data_get($row['data'], 'vacancy.title', '-') }}</span>
                                 </td>
-                                <td class="px-4 py-4"><span class="block truncate" title="{{ data_get($row['data'], 'vacancy.location', '-') }}">{{ data_get($row['data'], 'vacancy.location', '-') }}</span></td>
-                                <td class="px-4 py-4">{{ $messageCount }}</td>
-                                <td class="px-4 py-4">
+                                <td class="hidden px-4 py-4 md:table-cell"><span class="block truncate" title="{{ data_get($row['data'], 'vacancy.location', '-') }}">{{ data_get($row['data'], 'vacancy.location', '-') }}</span></td>
+                                <td class="block px-4 py-2 md:table-cell md:py-4"><span class="md:hidden">Meldingen: </span>{{ $messageCount }}</td>
+                                <td class="block px-4 py-2 md:table-cell md:py-4">
                                     <button type="button" class="font-medium text-primary-600 hover:underline" x-on:click="openRow = openRow === @js($detailId) ? null : @js($detailId)" :aria-expanded="openRow === @js($detailId)" aria-controls="{{ $detailId }}">
                                         <span x-text="openRow === @js($detailId) ? 'Sluiten' : 'Details'"></span>
                                     </button>
                                 </td>
                             </tr>
-                            <tr x-cloak x-show="openRow === @js($detailId)" id="{{ $detailId }}" class="bg-gray-50/70 dark:bg-white/[0.03]">
-                                <td colspan="6" class="px-4 py-5">
+                            <tr x-cloak x-show="openRow === @js($detailId)" id="{{ $detailId }}" class="block bg-gray-50/70 md:table-row dark:bg-white/[0.03]">
+                                <td colspan="6" class="block px-4 py-5 md:table-cell">
+                                    <dl class="mb-4 space-y-2 break-words text-sm">
+                                        <div><dt class="font-semibold">Referentie</dt><dd class="break-all">{{ data_get($row['data'], 'source_reference', '-') }}</dd></div>
+                                        <div><dt class="font-semibold">Titel</dt><dd>{{ data_get($row['data'], 'vacancy.title', '-') }}</dd></div>
+                                        <div><dt class="font-semibold">Locatie</dt><dd>{{ data_get($row['data'], 'vacancy.location', '-') }}</dd></div>
+                                    </dl>
                                     <div class="grid gap-5 lg:grid-cols-2">
                                         <div>
                                             <h3 class="font-semibold text-gray-950 dark:text-white">Waarom heeft dit record deze status?</h3>
@@ -136,6 +139,9 @@
                             </tr>
                         @endif
                     @endforeach
+                    @if (collect($preview['records'])->filter(fn ($row) => $filter === 'Alles' || $filter === $row['status'])->isEmpty())
+                        <tr class="block md:table-row"><td colspan="6" class="block px-4 py-8 text-center md:table-cell">Geen records met deze status.</td></tr>
+                    @endif
                 </tbody>
             </table>
         </div>
@@ -167,7 +173,7 @@
                 @error('resolutionCategoryId')<span class="mt-1 block text-sm text-danger-600">{{ $message }}</span>@enderror
             </label>
             <div class="md:col-span-3">
-                <button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-500">Koppeling opslaan</button>
+                <x-filament::button type="submit">Koppeling opslaan</x-filament::button>
             </div>
         </form>
     </x-filament::section>

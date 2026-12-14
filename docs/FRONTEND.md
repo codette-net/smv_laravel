@@ -716,7 +716,7 @@ archives. Vacancy Sector and Function Area badges retain their existing typed ar
 
 SMV-118 is the coordinating UI/UX parent. SMV-118A completes the shared listing/card/filter
 polish described above, and SMV-118B completes Vacancy detail, publishing and Blog discovery
-polish. SMV-118C (Filament backoffice) and SMV-118D remain planned. SMV-118D preserves the original optional banner
+polish. SMV-118C (Filament backoffice) and SMV-118D are implemented with manual acceptance outstanding; SMV-124 extends the backoffice work. SMV-118D preserves the original optional banner
 contract for an existing Vacancy: full container/grid width where supported, `col-span-2` on
 suitable desktop grids, a responsive mobile layout, optional banner-specific image and short
 text, and admin-controlled placement/scheduling. It keeps the normal Vacancy detail link,
@@ -796,3 +796,33 @@ Commercieel (Handmatige bestellingen, Credits, Bestellingen, Pakketten, Vacature
 (Importbronnen, Importmapping, Werkgeverkoppelingen, Importhistorie), Rapportage, Beheer (Gebruikers, Rollen via the existing Shield plugin).
 Only navigation labels/group/sort changed; permissions and URLs retain their identities.
 SMV-123H adds operational manual Order mail through the existing commercial outbox; see PAYMENTS.md for verified recipients and staging acceptance.
+
+### Bulk publication and backoffice presentation (SMV-124 — REVIEW)
+
+The Vacancy list offers **Geselecteerde vacatures publiceren** only to admins/super-admins.
+Selection is capped at 100. The confirmation shows eligible/blocked totals and reasons;
+only the reviewed eligible set is attempted, with fresh checks and one transaction per
+Vacancy. Results distinguish published, skipped and failed records and refresh the table.
+Imported editorial approval needs no manual commercial credit and never enables automatic
+feed publication. Manual drafts still require released, allocated, matching credits;
+employer moderation, expiry, filled/missing/source-offline and archive safeguards remain.
+There is no new bulk return-to-draft/archive/delete shortcut.
+
+The dashboard registers `resources/css/filament/dashboard/theme.css` through Vite. This
+extends the installed Filament theme and scans the existing Filament Blade/PHP classes,
+so preview cards, table bounds and JSON containers actually receive their utility styles.
+Build assets after checkout. Public layouts/components and SMV-123F navigation stay intact.
+Preview filters/buttons and badges use Filament primitives; title/reference values clamp
+to two lines with complete detail/tooltip values. Normalized/source/provenance JSON stays
+escaped, formatted and bounded in collapsible details. Mobile preview rows stack within the screen width; larger tables keep overflow
+inside a keyboard-focusable region. Location remains available in record detail.
+
+Import history defaults newest first with source/outcome filters, applied = created +
+updated, separate skipped/failed counts and optional snapshot/raw diagnostics. Extra
+provenance columns remain available in the column selector and full detail. Dashboard
+`StatsOverviewWidget`/`TableWidget` sections show operational attention, seven-day run
+totals/recent runs and current save totals/sortable rankings. Queries aggregate in SQL and
+tables paginate five rows; polling is disabled. Saves are current pivot state, never
+historical events. Repeat imports count again in run totals. Financial/import totals are
+admin-only; editors keep editorial and aggregate engagement information without saver identities.
+See [the publication audit](SMV_124_BACKOFFICE_REVIEW.md) and BROWSER_SMOKE.md for checks.
