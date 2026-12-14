@@ -2,6 +2,8 @@
 
 use App\Enums\CompanyStatus;
 use App\Filament\Widgets\SavedContentStatisticsWidget;
+use App\Filament\Widgets\TopSavedCompanies;
+use App\Filament\Widgets\TopSavedVacancies;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -111,10 +113,12 @@ test('the staff widget renders aggregate rankings without saver identities', fun
     $this->actingAs($admin);
     Livewire::test(SavedContentStatisticsWidget::class)
         ->assertSee('Actuele bewaarstatistieken')
-        ->assertSee('Bewaarde functie')
-        ->assertSee('Bewaarde organisatie')
+        ->assertSee('Bewaarde vacatures')
+        ->assertSee('Bewaarde bedrijven')
         ->assertDontSee($saver->name)
         ->assertDontSee($saver->email);
+    Livewire::test(TopSavedVacancies::class)->assertSee('Bewaarde functie')->assertDontSee($saver->email);
+    Livewire::test(TopSavedCompanies::class)->assertSee('Bewaarde organisatie')->assertDontSee($saver->email);
 });
 
 test('save counts and saver identities are not added to public cards', function () {

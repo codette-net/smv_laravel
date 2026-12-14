@@ -22,6 +22,11 @@ class VacancyPolicy
         return $user->hasRole('editor');
     }
 
+    public function bulkPublish(User $user): bool
+    {
+        return $user->hasAnyRole(['super-admin', 'admin']);
+    }
+
     public function view(User $user, Vacancy $vacancy): bool
     {
         return $user->hasRole('editor') || $vacancy->company()->where('user_id', $user->id)->exists();

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Vacancies\Tables;
 
 use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Actions\MakeManualCopyAction;
+use App\Filament\Resources\Vacancies\Actions\PublishSelectedVacanciesAction;
 use App\Models\Company;
 use App\Models\Vacancy;
 use Filament\Actions\ActionGroup;
@@ -29,6 +30,8 @@ class VacanciesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->maxSelectableRecords(100)
+            ->emptyStateHeading('Geen vacatures gevonden')
             ->modifyQueryUsing(function (Builder $query): Builder {
                 $query->with(['company', 'importSource']);
                 $request = request();
@@ -65,6 +68,8 @@ class VacanciesTable
                     ->searchable()
                     ->sortable()
                     ->wrap()
+                    ->width('22rem')
+                    ->lineClamp(2)
                     ->limit(80)
                     ->tooltip(fn (Vacancy $record): string => $record->title),
                 TextColumn::make('company.name')
@@ -91,7 +96,7 @@ class VacanciesTable
                     ->label('Banner')
                     ->boolean()
                     ->tooltip(fn (Vacancy $record): string => $record->isPromotionalBannerActive() ? 'Banner is nu actief' : 'Banner is niet actief')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_filled')
                     ->label('Vervuld')
                     ->boolean()
@@ -99,44 +104,47 @@ class VacanciesTable
                 TextColumn::make('location')
                     ->label('Locatie')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->limit(35)
+                    ->tooltip(fn (Vacancy $record): ?string => $record->location)
+                    ->toggleable(),
                 TextColumn::make('published_at')
                     ->label('Publicatie')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('deadline_at')
                     ->label('Deadline')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('expires_at')
                     ->label('Verloopt')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('importSource.name')
                     ->label('Importbron')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('missing_since')
                     ->label('Ontbreekt sinds')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->placeholder('-')
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('deleted_at')
                     ->label('Verwijderd op')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->label('Aangemaakt op')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Gewijzigd op')
-                    ->dateTime()
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -172,6 +180,7 @@ class VacanciesTable
             ], position: RecordActionsPosition::BeforeColumns)
             ->toolbarActions([
                 BulkActionGroup::make([
+                    PublishSelectedVacanciesAction::make(),
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),

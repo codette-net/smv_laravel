@@ -3,32 +3,37 @@
 namespace App\Filament\Widgets;
 
 use App\Support\Analytics\SavedContentStatistics;
-use Filament\Widgets\Widget;
+use Filament\Widgets\StatsOverviewWidget;
+use Filament\Widgets\StatsOverviewWidget\Stat;
 
-class SavedContentStatisticsWidget extends Widget
+class SavedContentStatisticsWidget extends StatsOverviewWidget
 {
     protected static bool $isLazy = false;
 
     protected static ?int $sort = 10;
 
-    protected int|string|array $columnSpan = 'full';
+    protected ?string $heading = 'Actuele bewaarstatistieken';
 
-    protected string $view = 'filament.widgets.saved-content-statistics-widget';
+    protected ?string $description = 'Huidige saves van bestaande vacatures en bedrijven. Dit zijn geen historische totalen.';
+
+    protected ?string $pollingInterval = null;
 
     public static function canView(): bool
     {
         return auth()->user()?->hasAnyRole(['super-admin', 'admin', 'editor']) === true;
     }
 
-    protected function getViewData(): array
+    protected function getStats(): array
     {
+        if (! static::canView()) {
+            return [];
+        }
+
         $statistics = app(SavedContentStatistics::class);
 
         return [
-            'currentVacancySaves' => $statistics->currentVacancySaves(),
-            'currentCompanySaves' => $statistics->currentCompanySaves(),
-            'topVacancies' => $statistics->topVacancies(),
-            'topCompanies' => $statistics->topCompanies(),
+            Stat::make('Bewaarde vacatures', $statistics->currentVacancySaves()),
+            Stat::make('Bewaarde bedrijven', $statistics->currentCompanySaves()),
         ];
     }
 }

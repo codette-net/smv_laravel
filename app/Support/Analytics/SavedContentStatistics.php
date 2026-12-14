@@ -4,6 +4,7 @@ namespace App\Support\Analytics;
 
 use App\Models\Company;
 use App\Models\Vacancy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -28,10 +29,7 @@ class SavedContentStatistics
     /** @return Collection<int, Vacancy> */
     public function topVacancies(int $limit = 5): Collection
     {
-        return Vacancy::query()
-            ->with('company:id,name')
-            ->has('savedByUsers')
-            ->withCount('savedByUsers')
+        return $this->vacancyRankingQuery()
             ->orderByDesc('saved_by_users_count')
             ->orderBy('title')
             ->orderBy('id')
@@ -42,13 +40,21 @@ class SavedContentStatistics
     /** @return Collection<int, Company> */
     public function topCompanies(int $limit = 5): Collection
     {
-        return Company::query()
-            ->has('savedByUsers')
-            ->withCount('savedByUsers')
+        return $this->companyRankingQuery()
             ->orderByDesc('saved_by_users_count')
             ->orderBy('name')
             ->orderBy('id')
             ->limit($limit)
             ->get();
+    }
+
+    public function vacancyRankingQuery(): Builder
+    {
+        return Vacancy::query()->with('company:id,name')->has('savedByUsers')->withCount('savedByUsers');
+    }
+
+    public function companyRankingQuery(): Builder
+    {
+        return Company::query()->has('savedByUsers')->withCount('savedByUsers');
     }
 }

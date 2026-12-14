@@ -1,0 +1,8 @@
+{
+  "jobs": [
+    {"id":"SMV124-ready","title":"SMV-124 browser lange vacaturetitel voor een ervaren sales en marketing adviseur met een uitgebreide verantwoordelijkheid voor nieuwe relaties en landelijke campagnes","location":"Utrecht","description":"Een uitgebreide vacaturebeschrijving met voldoende informatie over de functie en verantwoordelijkheden."},
+    {"id":"SMV124-warning","title":"SMV-124 browser salariscontrole","location":"Amsterdam","salary":3000},
+    {"id":"SMV124-resolution","title":"SMV-124 browser taxonomiecontrole","location":"Rotterdam","function":"Nog te koppelen SMV124 functie"},
+    {"title":"SMV-124 browser ongeldig record","location":"Den Haag","description":"<script>alert('unsafe-source')</script>"}
+  ]
+}

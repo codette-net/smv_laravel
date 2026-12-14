@@ -229,3 +229,27 @@ test('preview renders Dutch summaries safe record details and contextual taxonom
         ->assertSee('&lt;script&gt;alert', false)
         ->assertDontSee('<script>alert', false);
 });
+
+test('preview summary counts represent four exclusive record outcomes and remain unchanged by filtering', function () {
+    $source = ImportSource::factory()->create([
+        'transport' => ImportTransport::Upload, 'format' => ImportFormat::Json, 'record_path' => 'jobs.*', 'selection_rules' => null,
+        'configuration' => ['sample_path' => base_path('tests/Fixtures/Imports/smv124-preview.json')],
+    ]);
+    $mapping = ImportMapping::factory()->create(['import_source_id' => $source->id]);
+    foreach ([
+        ['source_reference', 'id'], ['vacancy.title', 'title'], ['vacancy.location', 'location'],
+        ['vacancy.description', 'description'], ['vacancy.salary_min', 'salary'], ['taxonomy.function_area', 'function'],
+    ] as $position => [$destination, $path]) {
+        ImportMappingField::factory()->create(['import_mapping_id' => $mapping->id, 'destination_key' => $destination, 'source_paths' => [$path], 'operation' => 'direct', 'position' => $position]);
+    }
+    Role::findOrCreate('admin', 'web');
+    $admin = User::factory()->create()->assignRole('admin');
+    $counts = ['previewed' => 4, 'ready' => 1, 'warnings' => 1, 'needs_resolution' => 1, 'errors' => 1];
+    Livewire::actingAs($admin)->test(PreviewImportMapping::class, ['record' => $mapping->id])
+        ->assertSet('preview.counts', $counts)
+        ->set('filter', 'Fout')
+        ->assertSet('preview.counts', $counts)
+        ->assertSee('SMV-124 browser ongeldig record')
+        ->assertDontSee('SMV-124 browser salariscontrole');
+    expect(DB::table('vacancies')->count())->toBe(0)->and(DB::table('imports')->count())->toBe(0);
+});

@@ -5,6 +5,7 @@ use App\Enums\ImportStatus;
 use App\Filament\Resources\ImportMappings\ImportMappingResource;
 use App\Filament\Resources\ImportMappings\Pages\EditImportMapping;
 use App\Filament\Resources\Imports\ImportResource;
+use App\Filament\Resources\Imports\Pages\ListImports;
 use App\Filament\Resources\ImportSources\ImportSourceResource;
 use App\Models\Import;
 use App\Models\ImportLog;
@@ -87,14 +88,15 @@ test('only administrators can list and view safe read-only import history', func
         $this->actingAs($users[$role])->get(ImportResource::getUrl())
             ->assertSuccessful()
             ->assertSee('Veilige bron')
-            ->assertSee('Historisch bedrijf')
             ->assertSee('Overgeslagen')
             ->assertSee('Mislukt')
-            ->assertSee('Nieuw ontbrekend')
-            ->assertSee('Teruggekeerd');
+            ->assertSee('Toegepast');
 
         $this->actingAs($users[$role])->get(ImportResource::getUrl('view', ['record' => $run]))
             ->assertSuccessful()
+            ->assertSee('Historisch bedrijf')
+            ->assertSee('Nieuw ontbrekend')
+            ->assertSee('Teruggekeerd')
             ->assertSee('Record veilig overgeslagen.')
             ->assertSee('safe-3')
             ->assertSee('validation_or_resolution')
@@ -126,9 +128,9 @@ test('import navigation has one ordered group with sources mappings and history'
         ->and(ImportSourceResource::getNavigationLabel())->toBe('Importbronnen')
         ->and(ImportMappingResource::getNavigationGroup())->toBe('Imports')
         ->and(ImportMappingResource::getNavigationSort())->toBe(2)
-        ->and(ImportMappingResource::getNavigationLabel())->toBe('Importmappings')
+        ->and(ImportMappingResource::getNavigationLabel())->toBe('Importmapping')
         ->and(ImportResource::getNavigationGroup())->toBe('Imports')
-        ->and(ImportResource::getNavigationSort())->toBe(3)
+        ->and(ImportResource::getNavigationSort())->toBe(4)
         ->and(ImportResource::getNavigationLabel())->toBe('Importhistorie');
 });
 
@@ -146,4 +148,27 @@ test('old processing runs show a non-mutating duration warning', function () {
         ->assertSee('Deze import lijkt langer te duren dan verwacht.');
 
     expect($run->fresh()->status)->toBe(ImportStatus::Processing);
+});
+
+test('history orders newest first with stable ties and filters actual source and outcome', function () {
+    $this->actingAs(importHistoryUser('admin'));
+    $old = recordedImportRun();
+    $old->update(['started_at' => now()->subDays(2)]);
+    $failed = recordedImportRun();
+    $failed->update(['status' => ImportStatus::Failed, 'started_at' => now()->subDay()]);
+    $new = recordedImportRun();
+    $new->update(['started_at' => $failed->started_at]);
+
+    Livewire::test(ListImports::class)
+        ->assertCanSeeTableRecords([$new, $failed, $old], inOrder: true)
+        ->assertTableColumnStateSet('accepted_rows', 3, $new)
+        ->assertTableColumnStateSet('rejected_rows', 2, $new)
+        ->assertTableColumnStateSet('total_rows', 5, $new)
+        ->assertTableColumnStateSet('imported_rows', 2, $new)
+        ->assertTableColumnStateSet('updated_rows', 1, $new)
+        ->filterTable('status', ImportStatus::Failed->value)
+        ->assertCanSeeTableRecords([$failed])->assertCanNotSeeTableRecords([$old, $new])
+        ->removeTableFilter('status')
+        ->filterTable('import_source_id', $new->import_source_id)
+        ->assertCanSeeTableRecords([$new])->assertCanNotSeeTableRecords([$old, $failed]);
 });
