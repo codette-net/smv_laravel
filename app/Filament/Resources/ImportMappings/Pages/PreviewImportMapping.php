@@ -46,7 +46,7 @@ class PreviewImportMapping extends ViewRecord
                 'records' => collect($preview['records'])->map(fn ($record): array => [
                     'position' => $record->position,
                     'status' => $record->status(),
-                    'can_import' => $record->outcome->canImport(),
+                    'can_import' => $record->result->canContinue() && $record->outcome->canImport(),
                     'data' => $record->result->data->toArray(),
                     'warnings' => $record->result->warnings,
                     'errors' => $record->result->errors,
