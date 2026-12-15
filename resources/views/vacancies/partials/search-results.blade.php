@@ -10,15 +10,7 @@
     <x-vacancy.active-filters :filters="$activeFilters" />
 
     @if ($vacancies->isNotEmpty())
-        <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(16rem,18rem))] sm:justify-start" data-vacancy-card-grid>
-            @foreach ($vacancies as $vacancy)
-                @if ($vacancy->isPromotionalBannerActive())
-                    <x-vacancy.promotional-banner :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
-                @else
-                    <x-vacancy.card :vacancy="$vacancy" :detail-url="route('vacancies.show', $vacancy)" />
-                @endif
-            @endforeach
-        </div>
+        <x-vacancy.result-list :vacancies="$vacancies" class="mt-6" />
 
         @if ($vacancies->hasPages())
             <div class="mt-10">{{ $vacancies->links('pagination::tailwind') }}</div>

@@ -31,14 +31,7 @@ class VacancySearch
 
         return is_string($sort) && array_key_exists($sort, VacancyFilterOptions::SORTS)
             ? $sort
-            : 'nieuwste';
-    }
-
-    public function hasExplicitSort(Request $request): bool
-    {
-        $sort = $request->query('sort');
-
-        return is_string($sort) && array_key_exists($sort, VacancyFilterOptions::SORTS);
+            : 'aanbevolen';
     }
 
     /** @param array<string, string> $filters */
@@ -83,12 +76,13 @@ class VacancySearch
     }
 
     /** @param array<string, string> $filters */
-    public function query(array $filters, string $sort, bool $applyCommercialPriority = true): Builder
+    public function query(array $filters, string $sort): Builder
     {
         $vacancies = Vacancy::query()
             ->publiclyVisible()
             ->whereHas('company', fn (Builder $query): Builder => $query->publiclyVisible())
             ->withSavedStateFor(auth()->user())
+            ->withFeaturedBenefit()
             ->with(['media', 'company.media', 'categories'])
             ->when($filters['zoek'] !== '', function (Builder $query) use ($filters): Builder {
                 $search = '%'.$filters['zoek'].'%';
@@ -120,16 +114,18 @@ class VacancySearch
             $this->applyCompensationFilter($vacancies, $filters);
         }
 
-        if ($applyCommercialPriority) {
-            $vacancies->withCommercialPriority();
-        }
+        // Public/Company eligibility and filters are already applied above.
+        $vacancies->selectRaw('CASE WHEN promotional_banner_enabled = 1
+            AND (promotional_banner_starts_at IS NULL OR promotional_banner_starts_at <= ?)
+            AND (promotional_banner_ends_at IS NULL OR promotional_banner_ends_at >= ?)
+            THEN 1 ELSE 0 END AS is_active_promotional_banner', [now(), now()]);
 
-        $this->applySort($vacancies, $sort, $applyCommercialPriority);
+        $this->applySort($vacancies, $sort);
 
         return $vacancies;
     }
 
-    private function applySort(Builder $query, string $sort, bool $applyCommercialPriority): void
+    private function applySort(Builder $query, string $sort): void
     {
         match ($sort) {
             'deadline' => $query
@@ -138,8 +134,14 @@ class VacancySearch
                 ->orderByDesc('published_at')
                 ->orderByDesc('id'),
             'az' => $query->orderBy('title')->orderByDesc('id'),
+            'nieuwste' => $query
+                ->orderByDesc('published_at')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id'),
             default => $query
-                ->when($applyCommercialPriority, fn (Builder $query): Builder => $query->orderByDesc('effective_priority'))
+                ->withCommercialPriority()
+                ->orderByDesc('is_active_promotional_banner')
+                ->orderByDesc('effective_priority')
                 ->orderByDesc('published_at')
                 ->orderByDesc('created_at')
                 ->orderByDesc('id'),

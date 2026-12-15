@@ -151,7 +151,7 @@ test('filters run before ranking and pagination remains deterministic', function
     ]));
     $filters = app(VacancyFilterOptions::class)->emptyFilters();
     $filters['zoek'] = 'Deterministische ranking';
-    $query = app(VacancySearch::class)->query($filters, 'nieuwste');
+    $query = app(VacancySearch::class)->query($filters, 'aanbevolen');
     $firstPage = (clone $query)->forPage(1, 6)->pluck('vacancies.id');
     $secondPage = (clone $query)->forPage(2, 6)->pluck('vacancies.id');
 
@@ -262,4 +262,20 @@ test('Company priority is inline editable and ranking authorization excludes emp
     $this->actingAs($employer)
         ->get(VacancyRanking::getUrl())
         ->assertForbidden();
+});
+
+test('editor adjustments stay explicit and bounded while employers cannot invoke ranking actions', function (): void {
+    $editor = rankingUser('editor');
+    $vacancy = rankingVacancy(Company::factory()->create(), ['commercial_priority_adjustment' => 999]);
+    $component = Livewire::actingAs($editor)->test(VacancyRanking::class)
+        ->callTableBulkAction('addPriority', [$vacancy], ['value' => 2])
+        ->assertHasErrors();
+    expect($vacancy->fresh()->commercial_priority_adjustment)->toBe(999);
+    $component->call('unmountAction');
+    $component->callTableBulkAction('setPriority', [$vacancy], ['value' => -1000])->assertHasNoErrors();
+    expect($vacancy->fresh()->commercial_priority_adjustment)->toBe(-1000);
+    $component->call('updateTableColumnState', 'commercial_priority_adjustment', (string) $vacancy->id, 1001);
+    expect($vacancy->fresh()->commercial_priority_adjustment)->toBe(-1000);
+
+    Livewire::actingAs(rankingUser('employer'))->test(VacancyRanking::class)->assertForbidden();
 });

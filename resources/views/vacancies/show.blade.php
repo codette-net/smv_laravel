@@ -79,7 +79,7 @@
                 {{-- Header --}}
                 <header class="mb-4">
 
-                    @if ($vacancy->is_featured)
+                    @if ($vacancy->isEffectivelyFeatured())
                         <div class="mb-2">
                             <x-ui.badge variant="featured">Uitgelichte vacature</x-ui.badge>
                         </div>

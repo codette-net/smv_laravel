@@ -429,3 +429,63 @@ run/deployed-SHA evidence, inspect light/dark/mobile/keyboard behavior on Window
 check shared-cache locking on the actual database/queue configuration. Do not execute
 these mutating browser fixtures against shared staging. SMV-091 remains open for its
 separate commercial, mail, SEO, hosting and domain-cutover checks.
+
+### Commercial exposure and banner layout (SMV-125 — REVIEW)
+
+[Audit and implementation contract](SMV_125_COMMERCIAL_RANKING_REVIEW.md). The ticket ID was
+unused in the fetched repository backlog/branches; no external issue reservation is claimed.
+
+`tests/Browser/smv-125-ranking.spec.mjs` has three local-only checks using the existing disposable
+AcceptanceDemoSeeder database:
+
+- Active Superior has featured styling and outranks a newer ordinary card in Aanbevolen.
+  Explicit Nieuwste restores chronological ordering; Deadline/A–Z/Aanbevolen AJAX results agree
+  with full reloads and the selected sort remains visible.
+- Active banner is the first result and spans the whole result width at 375/768/1440 px. The
+  following ordinary grid starts 16 px below it, with no preceding empty cells or overflow.
+  Banner DOM order agrees with keyboard focus order. Existing image fallback, links and save
+  controls remain intact. Mixed explicit orders have no banner inside a card grid.
+- Homepage/directory filters exclude non-matching banners, preserve explicit sort, and reset
+  returns to Aanbevolen; invalid sort selects Aanbevolen.
+
+The ordinary pagination fixture copies previously inherited the source's banner/cosmetic flags.
+Preparation now clears those fields and the commercial adjustment; fixture 8 is explicitly newer
+than the active Superior. Only guarded disposable testing data is changed. Existing delayed-search
+abort expectations now use the real default key `aanbevolen`.
+
+Prepared normal command:
+
+```bash
+SMV_PHP_BINARY=/usr/bin/php8.3 npm run test:browser -- tests/Browser/smv-125-ranking.spec.mjs
+```
+
+Local evidence, 15 December 2026: **3 scenarios passed**, Chromium build 1248 through temporary
+`/tmp/smv125-playwright.config.mjs`, video disabled, PHP 8.3. The workstation's installed browser
+is newer than the pinned build; no browser/dependency was installed. Sandbox localhost restrictions
+required an authorized run outside the sandbox. Screenshots at the three widths are in
+`test-results/smv-125-results-{375,768,1440}.png`; desktop/mobile images were inspected. Runtime
+guards block cross-origin requests. No staging browser, SMTP, Stripe or feed operation was run.
+
+Six existing public-browser scenarios also pass across focused local runs: directory
+search/disclosure/reset/history/pagination, typed archive/detail links/empty state, desktop/mobile
+homepage scroll/focus/history, stale-response rejection, and banner links/bookmarks/live filtering.
+Their checks now target the enhanced Sector button, the actual detail taxonomy label and URL,
+absolute route output, and completed history result replacements before moving forward. These
+repairs retain behavioral assertions and do not whitelist additional request failures. Together
+with the three new scenarios, **9 local browser scenarios pass**; the whole browser suite was
+not run. The build used Node 24.18.0; pinned Windows/Node/browser acceptance remains separate.
+
+Automated verification: **841 Pest tests / 5,581 assertions passed** on PHP 8.3 with a 1 GB
+process-only memory limit (the unqualified PHP defaults to 8.5/128 MB and one combined run hit
+that limit). The suite includes ranking, all payment/manual-order/credit/publication guards,
+filters, pagination, visibility, archives, SEO and admin permissions. New tests also verify missing
+benefit snapshots, Company mismatch, no double bonus/equal-score date fallback and zero per-card
+benefit/banner queries. PHP syntax, JS syntax, route listing, Pint, Vite build and diff checks pass.
+
+Remaining acceptance: operator-approved staging deployment and read-only review of the original
+problem Vacancy's credit/snapshots/adjustments, canonical/noindex output, real MySQL query plans and
+latency, Windows/pinned-browser/mobile behavior, actual banner images, bookmarks, keyboard and
+screen-reader reading order. Superior snapshots already configured at +20 retain that value;
+no historical purchase, credit or cosmetic flag is rewritten. Staff banners have editorial
+configuration authority, not a modeled paid banner entitlement. Do not execute mutating fixture
+preparation against shared staging. SMV-091 remains the separate release gate.

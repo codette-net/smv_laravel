@@ -652,9 +652,14 @@ offers the one Company priority in its form and list; Package administration off
 priority. Administrators and editors are authorized through policies, while employer/candidate
 accounts cannot use these controls.
 
-The public homepage and `/vacatures` keep the existing cards and filters. Their general default
-Vacancy result ordering applies effective commercial priority only after eligibility, followed
-by stable date/ID tie-breakers. Explicit user sorting remains unchanged. Current free-text
+The public homepage and `/vacatures` keep the existing cards and filters.
+SMV-125 makes **Aanbevolen** (`aanbevolen`) the visible/canonical default on the homepage,
+Vacancy directory and typed archives. Missing/invalid sort values resolve to it in PHP and
+live-search history/reset. Active eligible banners precede effective commercial score, then
+publication/creation/ID descending. Explicit Nieuwste, Deadline eerst and A–Z retain their
+chronological/deadline/alphabetical SQL ordering without commercial/banner overrides. Sort state
+survives filter removal and pagination; explicit non-default sorts remain noindex/canonicalized.
+The default key is equivalent to an absent sort for canonical unfiltered pagination. Current free-text
 matching is boolean, so ranking cannot introduce a non-matching result. SMV-087 keeps detail-page
 discovery deliberately separate from this commercial directory ranking: Company detail shows a
 six-item featured-first preview, while Vacancy detail ranks same Company, exact shared typed
@@ -720,8 +725,8 @@ polish. SMV-118C (Filament backoffice) and SMV-118D are implemented with manual 
 contract for an existing Vacancy: full container/grid width where supported, `col-span-2` on
 suitable desktop grids, a responsive mobile layout, optional banner-specific image and short
 text, and admin-controlled placement/scheduling. It keeps the normal Vacancy detail link,
-lifecycle and application tracking. Banner state is independent from `is_featured`, SMV-050B
-ranking and Superior entitlement, and must reuse existing Blade, Tailwind, accessibility and
+lifecycle and application tracking. Banner state is independent from `is_featured` and
+Superior entitlement, and must reuse existing Blade, Tailwind, accessibility and
 image-handling conventions.
 
 Open copy, commercial and asset approvals are maintained in `CONTENT_STATUS.md`. The
@@ -826,3 +831,28 @@ tables paginate five rows; polling is disabled. Saves are current pivot state, n
 historical events. Repeat imports count again in run totals. Financial/import totals are
 admin-only; editors keep editorial and aggregate engagement information without saver identities.
 See [the publication audit](SMV_124_BACKOFFICE_REVIEW.md) and BROWSER_SMOKE.md for checks.
+
+
+## SMV-125 — commercial exposure and banner layout (REVIEW)
+
+See [the audit and review contract](SMV_125_COMMERCIAL_RANKING_REVIEW.md). Public featured card
+and detail styling now resolves a valid active credit's includes_featured snapshot as well as
+the independent historical/manual cosmetic flag. Superior keeps exactly its snapshotted +20;
+no extra points or featured tie-break are added. Current Package edits do not change purchased
+benefits. Invalid credits supply neither package score nor package styling. Manual cosmetic
+styling remains possible without any score advantage; explicit bounded staff adjustments keep
+their existing authorization. Detail relevance order remains its existing separate contract.
+
+The shared `x-vacancy.result-list` renders consecutive ordinary cards in their existing responsive
+grid and full-width banners as siblings between those grids. Grouping preserves the already
+paginated SQL sequence; it never sorts the collection. Default banners appear before normal
+grids; mixed explicit orders remain in DOM/keyboard/reading order with no skipped grid cells,
+dense placement or duplicate Vacancy. Existing banner image fallback, links and save button
+markup are preserved. No new imagery or CSS framework is introduced.
+
+Filament labels distinguish handmatige opmaak, the snapshotted uitgelicht recht, Package catalogue
+recommendation, Company/Vacancy score components and scheduled editorial banners. Package admins
+can configure includes_featured for future purchases; existing snapshots remain immutable. The
+ranking page's read-only benefit/banner columns do not grant rights or change existing policy.
+Editors already have explicit manageRanking and Vacancy edit authority; employers, candidates
+and import operators gain no commercial configuration surface. No paid banner product exists.

@@ -18,13 +18,13 @@ class HomeController extends Controller
         $sort = $vacancySearch->sort($request);
         $sortOptions = VacancyFilterOptions::SORTS;
         $hasFilters = collect($filters)->contains(fn (string $value): bool => filled($value))
-            || $sort !== 'nieuwste';
+            || $sort !== 'aanbevolen';
         $secondaryFilterCount = $vacancySearch->secondaryFilterCount($filters);
         $hasAdditionalFilters = $secondaryFilterCount > 0
-            || $sort !== 'nieuwste'
+            || $sort !== 'aanbevolen'
             || $request->boolean('meer_filters');
         $vacancies = $vacancySearch
-            ->query($filters, $sort, ! $vacancySearch->hasExplicitSort($request))
+            ->query($filters, $sort)
             ->paginate(6)
             ->withQueryString();
 

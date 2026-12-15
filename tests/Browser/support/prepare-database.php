@@ -135,6 +135,17 @@ foreach (range(1, 8) as $number) {
     $fixture->slug = $key;
     $fixture->reference = $key;
     $fixture->title = "Browser pagination fixture {$number}";
+    // These are ordinary pagination cards, not copies of the source's promotion.
+    $fixture->is_featured = false;
+    $fixture->commercial_priority_adjustment = 0;
+    $fixture->promotional_banner_enabled = false;
+    $fixture->promotional_banner_starts_at = null;
+    $fixture->promotional_banner_ends_at = null;
+    $fixture->promotional_banner_text = null;
+    if ($number === 8) {
+        // A newer ordinary card for the SMV-125 commercial-versus-date comparison.
+        $fixture->published_at = now()->subDay();
+    }
 
     if ($number === 1) {
         $fixture->salary_basis = null;

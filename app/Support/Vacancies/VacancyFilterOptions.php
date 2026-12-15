@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 class VacancyFilterOptions
 {
     public const SORTS = [
+        'aanbevolen' => 'Aanbevolen',
         'nieuwste' => 'Nieuwste',
         'deadline' => 'Deadline eerst',
         'az' => 'A–Z',

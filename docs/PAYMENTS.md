@@ -558,3 +558,21 @@ Voor de operationele workflow van handmatige bestellingen,
 inclusief screenshots en instructies voor Sales, Editor en Admin:
 
 [Handmatige bestellingen — gebruikershandleiding](guides/HANDMATIGE_BESTELLINGEN.md)
+
+
+## SMV-125 — entitled featured presentation
+
+OrderItem.entitlement_snapshot.includes_featured is copied unchanged to the issued credit's
+benefits_snapshot. It is now consumed by public card/detail presentation through the same active,
+public, matching-Company credit eligibility as package ranking. Superior supplies its purchased
+commercial_priority_snapshot (configured +20) exactly once, with no additional featured bonus or
+tie-break. Standard supplies 0 and no featured package benefit. Missing historical benefit keys
+fail closed; no purchase, credit, snapshot or Vacancy flag is rewritten.
+
+Unactivated/future, expired, reversed and review-required credits supply neither package score
+nor package-derived featured presentation. Manual Vacancy.is_featured is a separately labelled
+cosmetic override with no general ranking effect and may persist independently. Package.is_featured
+only recommends a catalogue product. Current package edits affect future snapshots, not past
+purchases. Payment confirmation, manual release, allocation, activation and publication guards
+remain unchanged. Banners remain separately authorized editorial settings with optional schedules;
+no banner benefit is inferred from payment or Superior selection.

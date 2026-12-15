@@ -5,7 +5,7 @@
 
 @php
     /* The dormant premium presentation remains available until the banner work is implemented. */
-    $tier = $vacancy->listing_tier ?? ($vacancy->is_featured ? 'featured' : 'standard');
+    $tier = $vacancy->listing_tier ?? ($vacancy->isEffectivelyFeatured() ? 'featured' : 'standard');
     $isFeatured = $tier === 'featured';
     $isPremium = $tier === 'premium';
     $coverUrl = $vacancy->company->publicCoverUrl();
