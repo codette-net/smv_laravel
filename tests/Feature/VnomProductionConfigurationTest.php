@@ -121,7 +121,7 @@ function vnomProductionFixture(?string $excludedIdentifier = null, ?string $firs
 test('generic compensation text parsing supports bounded ranges and warns instead of guessing', function () {
     $parser = app(CompensationTextParser::class);
 
-    expect($parser->parse('€2.900 - €3.500 Month'))->toMatchArray([
+    expect($parser->parse('€2.900 - €3.500 Month', 'decimal_comma'))->toMatchArray([
         'min' => 2900,
         'max' => 3500,
         'currency' => 'EUR',

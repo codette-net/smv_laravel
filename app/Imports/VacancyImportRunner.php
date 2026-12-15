@@ -57,6 +57,15 @@ class VacancyImportRunner
             $persistedVacancies = [];
             foreach ($records as $entry) {
                 $outcome = $entry['outcome'];
+                if ($entry['mapping_errors'] !== []) {
+                    $run->increment('skipped_rows');
+                    $this->log($run, ImportLogLevel::Warning, 'Record overgeslagen wegens ongeldige mapping; controleer de preview.', $entry['position'], $outcome, 'validation_or_resolution', ['reason' => 'mapping_invalid']);
+
+                    continue;
+                }
+                if ($entry['mapping_warnings'] !== []) {
+                    $this->log($run, ImportLogLevel::Warning, 'Mapping bevat waarschuwingen; controleer de preview.', $entry['position'], $outcome, 'mapping_warning');
+                }
                 if (! $outcome->canImport()) {
                     $run->increment('skipped_rows');
                     $this->log($run, ImportLogLevel::Warning, 'Record overgeslagen.', $entry['position'], $outcome, 'validation_or_resolution');
@@ -95,7 +104,7 @@ class VacancyImportRunner
         }
     }
 
-    /** @return list<array{position: int|string, outcome: mixed, reference: string, mapping_errors: list<string>}> */
+    /** @return list<array{position: int|string, outcome: mixed, reference: string, mapping_errors: list<string>, mapping_warnings: list<string>}> */
     private function prepareRecords(Import $run, $source, ImportMapping $mapping, mixed $payload): array
     {
         $records = [];
@@ -109,13 +118,14 @@ class VacancyImportRunner
                 'outcome' => $outcome,
                 'reference' => is_scalar($reference) ? trim((string) $reference) : '',
                 'mapping_errors' => $result->errors,
+                'mapping_warnings' => $result->warnings,
             ];
         }
 
         return $records;
     }
 
-    /** @param list<array{position: int|string, outcome: mixed, reference: string, mapping_errors: list<string>}> $records */
+    /** @param list<array{position: int|string, outcome: mixed, reference: string, mapping_errors: list<string>, mapping_warnings: list<string>}> $records */
     private function snapshotSafety($source, array $records): ?string
     {
         if ($source->marksSnapshotsAsPartial()) {

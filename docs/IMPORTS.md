@@ -573,6 +573,27 @@ Potential domain gaps include:
 
 SMV-030 should classify these explicitly rather than automatically adding columns.
 
+### Orange Career current Indeed XML observation — SMV-126
+
+The owner-supplied endpoint
+`https://app.8vance.com/api/feed/indeed/?company_id=34198` returned XML on
+15 December 2026: `source/job`, `referencenumber`, `salary` text such as
+`€4000.00 - €4750.00 per month` and `€40000.00 - €85000.00 per year`.
+This differs from the provisional JSON examples above. Do not copy their period
+assumptions or annual-to-monthly test mapping into this XML source.
+
+Use the generic XML reader and discovery. The locally verified mapping is
+`referencenumber -> source_reference`, `title -> vacancy.title` and
+`salary -> salary_min/max/currency/period` through `compensation_text_*` transforms,
+with per-field `configuration.number_format=decimal_dot` for the observed representation.
+Do not infer salary basis. This is a dated source observation, not an installed or
+accepted staging/production configuration. Confirm saved provider identity and source
+contracts before enabling it. The sanitized XML fixture retains only salary/reference
+examples and synthetic titles; the full payload is not committed.
+
+See [SMV-126 investigation and correction runbook](SMV_126_COMPENSATION_REVIEW.md)
+for the source hash, all nine references, before/after values and staging release gate.
+
 ## Salary normalization
 
 Real sources encode salary differently.
@@ -619,6 +640,49 @@ contract; it does not establish salary basis and cannot make a row comparable by
 
 Future SMV-083 filtering will use only explicit EUR/month/`gross_fte` salaries and EUR/hour
 rates. Import mapping exposes `vacancy.salary_basis`, but no source default is assumed.
+
+### Strict integer amount parsing and diagnostics — SMV-126
+
+Canonical salary/rate amount columns hold **whole major currency units**, not cents.
+The shared parser no longer concatenates decimal digits: `4000.00` and `4000,00`
+normalize to 4000, as do `4000`, `4.000,00` and `4,000.00`.
+Per-field `configuration.number_format` is available in the existing mapping form:
+
+- absent/`auto`: only unambiguous supported formats;
+- `decimal_dot`: dot decimal / comma grouping (`4,000` -> 4000);
+- `decimal_comma`: comma decimal / dot grouping (`4.000` -> 4000).
+
+Single-separator three-digit strings such as `4,000` / `4.000` fail under `auto`;
+choose a format only under an explicit source agreement. For example,
+`€ 4.000 - € 8.500 per maand` needs `decimal_comma`. EUR or a Dutch period label
+alone does not establish a numeric locale. VNOM's observed ungrouped numeric salary
+ranges continue unchanged; reviewed mappings for grouped representations should state
+the format explicitly.
+
+Nonzero fractions, negatives, malformed grouping, unsupported abbreviations and
+signed-INT overflow are normalization errors. A bad endpoint invalidates the range;
+it is never discarded to shift the other endpoint into its place. Strict parsing
+also protects direct/default numeric salary/rate mappings and `integer` transforms.
+No global division by 100 or implicit annual-to-monthly conversion is performed.
+The explicitly configured annual transform retains its existing `/12` rounding for
+valid whole annual amounts. Zero-as-unknown and reversed-range validation remain.
+Conflicting/missing text currency or period yields null with a warning; salary basis
+is preserved only when explicitly mapped and is never inferred.
+
+Normalization warnings/errors now affect preview status/counts and `can_import`.
+Normal import runs skip mapping-error records as `validation_or_resolution` with
+`reason=mapping_invalid`, and retain safe `mapping_warning` history entries without
+logging source payloads. Verified snapshots reject mapping errors before upserts or
+missing reconciliation. Warnings require operator review; they are not source-contract
+approval or an automatic publication gate.
+
+Deploying this code does not repair existing rows. A normal rerun of the **same
+ImportSource ID**, using the reviewed source mapping, updates mapped feed-owned
+compensation in place. Unmapped editorial fields, manual copies and other providers
+remain independent. Normal reimport still updates all mapped fields and lifecycle
+metadata and fires normal events, so it must follow the backed-up comparison and
+ownership/lifecycle review in the [SMV-126 remediation procedure](SMV_126_COMPENSATION_REVIEW.md).
+No remediation runs automatically and no salary-only artisan command is introduced.
 
 ## Description/content normalization
 

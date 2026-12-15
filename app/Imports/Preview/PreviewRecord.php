@@ -11,6 +11,13 @@ final readonly class PreviewRecord
 
     public function status(): string
     {
+        if ($this->result->errors !== []) {
+            return 'Fout';
+        }
+        if ($this->outcome->status() === 'ready' && $this->result->warnings !== []) {
+            return 'Waarschuwing';
+        }
+
         return match ($this->outcome->status()) {
             'ready' => 'Klaar voor import', 'warning' => 'Waarschuwing', 'needs_resolution' => 'Actie vereist', default => 'Fout'
         };

@@ -80,7 +80,12 @@ class ImportMappingResource extends Resource
                         })
                         ->visible(fn (Get $get) => $get('operation') !== 'default'),
                     TextInput::make('configuration.value')->label('Standaardwaarde')->visible(fn (Get $get) => $get('operation') === 'default'),
-                    Select::make('configuration.transform')->label('Transformatie')->options(['trim' => 'Spaties verwijderen', 'string' => 'Tekst', 'integer' => 'Geheel getal', 'boolean' => 'Boolean', 'date' => 'Datum', 'annual_salary_to_monthly' => 'Jaarsalaris naar maand', 'compensation_text_min' => 'Compensatietekst: minimumbedrag', 'compensation_text_max' => 'Compensatietekst: maximumbedrag', 'compensation_text_currency' => 'Compensatietekst: valuta', 'compensation_text_period' => 'Compensatietekst: periode'])->visible(fn (Get $get) => $get('operation') === 'transform'),
+                    Select::make('configuration.transform')->label('Transformatie')->options(['trim' => 'Spaties verwijderen', 'string' => 'Tekst', 'integer' => 'Geheel getal', 'boolean' => 'Boolean', 'date' => 'Datum', 'annual_salary_to_monthly' => 'Jaarsalaris naar maand', 'compensation_text_min' => 'Compensatietekst: minimumbedrag', 'compensation_text_max' => 'Compensatietekst: maximumbedrag', 'compensation_text_currency' => 'Compensatietekst: valuta', 'compensation_text_period' => 'Compensatietekst: periode'])->live()->visible(fn (Get $get) => $get('operation') === 'transform'),
+                    Select::make('configuration.number_format')->label('Bedragformaat')
+                        ->options(['auto' => 'Alleen eenduidige bedragen', 'decimal_dot' => 'Punt als decimaal (4,000.00)', 'decimal_comma' => 'Komma als decimaal (4.000,00)'])
+                        ->default('auto')
+                        ->helperText('Kies een vast formaat alleen op basis van de bronafspraak. Bedragen worden in hele valuta-eenheden opgeslagen.')
+                        ->visible(fn (Get $get) => in_array($get('destination_key'), ['vacancy.salary_min', 'vacancy.salary_max', 'vacancy.rate_min', 'vacancy.rate_max'], true) || str_starts_with((string) $get('configuration.transform'), 'compensation_text_')),
                     TextInput::make('configuration.separator')->label('Scheidingsteken')->default("\n\n")->visible(fn (Get $get) => $get('operation') === 'combine'),
                 ])
                     ->itemLabel(function (array $state): string {

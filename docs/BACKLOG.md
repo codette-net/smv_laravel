@@ -51,6 +51,7 @@ document when current code proves otherwise.
 | SMV-037 Import persistence/update/duplicate handling | **DONE** | SMV-037A/B/C provide provider-scoped atomic upsert, run accounting/history and format parity. |
 | SMV-038 Import rerun lifecycle | **DONE** | Safe reruns plus reversible missing/still-missing/restored reporting exist without auto-deletion. |
 | SMV-039 First production partner/feed configuration | **DONE** | VNOM is validated through generic configuration and tests; automatic production activation still requires provider identity/mapping approval and operations limits. |
+| SMV-126 Import compensation normalization and data quality | **P1 — REVIEW** | [Root cause, source-to-display evidence and remediation runbook](SMV_126_COMPENSATION_REVIEW.md). Owner-supplied Orange Career Indeed XML reproduces the `.00` digit-concatenation defect and reported 100x salaries. Strict major-unit parsing, explicit numeric formats, preview/history diagnostics and mapping-error persistence guards are implemented with VNOM/import regressions. Staging source/mapping and historical rows still require backed-up comparison and separately reviewed correction; no staging data changed. **NO-GO for Orange Career public-salary acceptance pending that evidence.** |
 
 Import execution is synchronous. Queues, scheduling, automatic retries and stale-run
 recovery are deliberately not represented as completed functionality.

@@ -36,13 +36,13 @@ class ImportMapper
                 continue;
             }
             if ($field->operation === 'transform') {
-                $raw = $this->transform($raw, $field->configuration['transform'] ?? null, $field->configuration ?? [], $warnings);
+                $raw = $this->transform($raw, $field->configuration['transform'] ?? null, $field->configuration ?? [], $warnings, $errors, $definition->key);
             }
             if ($definition->key === 'vacancy.description' && $raw !== null) {
                 $raw = app(VacancyDescription::class)->sanitize((string) $raw);
             }
             if ($raw !== null && $raw !== []) {
-                data_set($values, $definition->key, $this->normalize($definition->key, $raw, $warnings));
+                data_set($values, $definition->key, $this->normalize($definition->key, $raw, $warnings, $errors, $field->configuration['number_format'] ?? 'auto'));
             }
         }
         foreach (['source_reference', 'vacancy.title'] as $required) {
@@ -51,7 +51,7 @@ class ImportMapper
             }
         }
 
-        return new NormalizationResult(new NormalizedVacancyData($values), array_values(array_unique($warnings)), $errors);
+        return new NormalizationResult(new NormalizedVacancyData($values), array_values(array_unique($warnings)), array_values(array_unique($errors)));
     }
 
     private function hasIncompatibleScalarShape(string $destination, mixed $value): bool
@@ -76,7 +76,7 @@ class ImportMapper
         return $values[0] ?? null;
     }
 
-    private function transform(mixed $value, ?string $transform, array $configuration, array &$warnings): mixed
+    private function transform(mixed $value, ?string $transform, array $configuration, array &$warnings, array &$errors, string $destination): mixed
     {
         if (str_starts_with((string) $transform, 'compensation_text_')) {
             $part = substr((string) $transform, strlen('compensation_text_'));
@@ -84,10 +84,17 @@ class ImportMapper
                 throw new InvalidArgumentException('Unknown compensation text transform.');
             }
 
-            $parsed = app(CompensationTextParser::class)->parse($value);
+            $parsed = app(CompensationTextParser::class)->parse($value, $configuration['number_format'] ?? 'auto');
             $warnings = array_merge($warnings, $parsed['warnings']);
+            $errors = array_merge($errors, $parsed['errors']);
 
             return $parsed[$part];
+        }
+
+        if ($this->isCompensationAmount($destination) && in_array($transform, ['integer', 'annual_salary_to_monthly'], true)) {
+            $amount = $this->normalize($destination, $value, $warnings, $errors, $configuration['number_format'] ?? 'auto');
+
+            return $transform === 'annual_salary_to_monthly' && $amount !== null ? (int) round($amount / 12) : $amount;
         }
 
         if ($transform === 'date_end_of_day') {
@@ -141,8 +148,24 @@ class ImportMapper
         }
     }
 
-    private function normalize(string $key, mixed $value, array &$warnings): mixed
+    private function isCompensationAmount(string $key): bool
     {
+        return in_array($key, ['vacancy.salary_min', 'vacancy.salary_max', 'vacancy.rate_min', 'vacancy.rate_max'], true);
+    }
+
+    private function normalize(string $key, mixed $value, array &$warnings, array &$errors, string $numberFormat = 'auto'): mixed
+    {
+        if ($this->isCompensationAmount($key)) {
+            if ($value === null || $value === '') {
+                return null;
+            }
+            $amount = app(CompensationTextParser::class)->amount($value, $numberFormat);
+            if ($amount === null) {
+                $errors[] = "Compensatieveld [{$key}] bevat een ongeldig, dubbelzinnig of niet-geheel bedrag. Controleer het bronformaat in de mapping.";
+            }
+
+            return $amount;
+        }
         if ($key === 'source_reference') {
             return (string) $value;
         }

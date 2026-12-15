@@ -837,3 +837,46 @@ Defect severity: P0 / P1 / P2 / none
 Assigned follow-up (named person, issue, retest deadline):
 Acceptor and explicit waiver, if any:
 ```
+
+## 11. SMV-126 — Orange Career compensation investigation, 15 December 2026
+
+This addendum preserves the original rehearsal ledger above. The owner subsequently
+reported Orange Career public salaries of EUR 4,000,000–8,500,000/year,
+400,000–475,000/month and 10,000,000–30,000,000/year; VNOM appeared normal.
+These reports are not a new automated staging acceptance run.
+
+**D10 — P1 pre-launch blocker: confirmed decimal-digit concatenation in the shared
+compensation text parser.** A read-only fetch of the owner-supplied
+[Orange Career Indeed XML feed](https://app.8vance.com/api/feed/indeed/?company_id=34198)
+at 16:40 UTC returned nine records. Its salary strings include
+`€40000.00 - €85000.00 per year`, `€4000.00 - €4750.00 per month` and
+`€100000.00 - €300000.00 per year`. The pre-fix parser reproduces the reported inflated
+values exactly. Reader/discovery preserve the text; persistence and public formatting
+add no multiplication. The older provisional JSON fixture and explicit annual-conversion
+test do not establish this current XML contract.
+
+SMV-126 now contains strict whole-major-unit parsing, an explicit mapping number-format
+choice, preview/count/history diagnostics and normal-run mapping-error guards. It does
+not change public markup, infer FTE/bonus semantics, divide existing rows by 100 or
+convert annual to monthly salaries. See [the complete root-cause table, regression
+evidence and remediation procedure](SMV_126_COMPENSATION_REVIEW.md).
+
+| Check | Expected | Actual | Result / next gate |
+| --- | --- | --- | --- |
+| OC01 source/discovery | Actual source representation established without relying on provisional fixtures | Nine XML `salary` strings with `.00` decimals and explicit month/year labels; raw response hash and sanitized references recorded | PASS for dated source observation; not a provider guarantee of future formats |
+| OC02 parser/persistence/display | No fractional-digit inflation; period/currency retained | Pre-fix parser reproduces all three symptoms; fixed local pipeline persists/displays correct values for all nine references | PASS locally; tests use disposable SQLite, not staging |
+| OC03 reruns/ownership | Stable identity; no unintended publication, editorial/manual-copy, application or commercial changes | Local regression exercises correction/repeat on published, pending, archived and draft records, protected metadata and other-provider isolation | PASS locally; actual staging mapping/manual ownership still uninspected |
+| OC04 existing staging rows | Backed-up authoritative comparison, dry-run review, controlled correction and public/JobPosting retest | No staging database access, preview/import action, publication action or correction executed | NOT TESTED — P1 blocks public-salary acceptance |
+| OC05 mapping/semantic agreement | Correct source ID/ref paths, transforms, per-record period and confirmed salary basis | Actual saved staging mapping/history not inspected; live feed supports decimal-dot text and explicit periods but not inferred gross FTE/OTE semantics | BLOCKED pending operator/provider review |
+
+**SMV-126 status: REVIEW. NO-GO for Orange Career public-salary acceptance** until OC04
+and OC05 are closed. Existing staging data remains untouched. Follow the SMV-126
+provider-scoped backup/dry-run/ownership procedure; an application deployment alone
+cannot correct previously persisted salaries. No new staging or production run is
+implicitly authorized by these local tests. Original broader SMV-091 release gates
+remain open independently.
+
+Local validation for SMV-126 on PHP 8.3.6: **301 tests passed, 1,914 assertions**
+(imports, VNOM/Joobs, compensation, manual copies, public Vacancy index/detail and SEO).
+Pint `--dirty --test` and `git diff --check` passed. No public assets or routes changed;
+no browser, MySQL or staging acceptance run is claimed.
