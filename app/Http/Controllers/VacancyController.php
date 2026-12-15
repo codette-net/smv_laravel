@@ -66,7 +66,6 @@ class VacancyController extends Controller
         $vacancies = $vacancySearch->query(
             $filters,
             $sort,
-            ! $vacancySearch->hasExplicitSort($request),
         );
         $secondaryFilterCount = $vacancySearch->secondaryFilterCount($filters);
 
@@ -74,7 +73,7 @@ class VacancyController extends Controller
             $archiveCategory !== null,
             fn (Collection $filters): Collection => $filters->except($archiveFilter),
         );
-        $hasFilters = $userFilters->contains(fn (string $value): bool => filled($value)) || $sort !== 'nieuwste';
+        $hasFilters = $userFilters->contains(fn (string $value): bool => filled($value)) || $sort !== 'aanbevolen';
         $page = max(1, $request->integer('page', 1));
         $vacancies = $vacancies->paginate(12)->withQueryString();
         $activeFilters = $this->activeFilters($filters, $sort);
@@ -93,7 +92,7 @@ class VacancyController extends Controller
             'companies' => $filterOptions->companies(),
             'activeFilters' => $activeFilters,
             'hasFilters' => $hasFilters,
-            'hasAdditionalFilters' => $secondaryFilterCount > 0 || $sort !== 'nieuwste' || $request->boolean('meer_filters'),
+            'hasAdditionalFilters' => $secondaryFilterCount > 0 || $sort !== 'aanbevolen' || $request->boolean('meer_filters'),
             'secondaryFilterCount' => $secondaryFilterCount,
             'filterErrors' => $vacancySearch->validationErrors($filters),
             'archiveCategory' => $archiveCategory,
@@ -178,7 +177,7 @@ class VacancyController extends Controller
         $compensationKeys = ['vergoeding', 'bedrag_van', 'bedrag_tot'];
         $parameters = array_filter($filters, fn (string $value): bool => $value !== '');
 
-        if ($sort !== 'nieuwste') {
+        if ($sort !== 'aanbevolen') {
             $parameters['sort'] = $sort;
         }
 

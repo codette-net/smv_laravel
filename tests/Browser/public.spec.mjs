@@ -136,6 +136,7 @@ test('vacancy search, disclosure, clear action and pagination work', async ({ pa
         return window.__smvDocumentMarker;
     });
     const search = page.getByRole('searchbox', { name: 'Zoeken' });
+    const initialResultCount = await page.locator('[data-vacancy-results]').getAttribute('data-result-count');
     await search.fill('Business developer');
     await expect(page).toHaveURL(/zoek=Business(?:\+|%20)developer/, { timeout: 30_000 });
     await expect(page.getByText('Business developer externe sollicitatielink').first()).toBeVisible({ timeout: 30_000 });
@@ -145,21 +146,24 @@ test('vacancy search, disclosure, clear action and pagination work', async ({ pa
     const disclosure = page.getByRole('button', { name: /Meer filters/ });
     await disclosure.click();
     await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByLabel('Sector')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Sector / })).toBeVisible();
 
     await page.getByRole('link', { name: 'Wis filters' }).first().click();
     await expect(page).toHaveURL(/\/vacatures$/);
     await expect(search).toHaveValue('');
 
     await page.goto('/vacatures?locatie=Utrecht&sector=saas&sort=az&page=2');
+    const filteredResultCount = await page.locator('[data-vacancy-results]').getAttribute('data-result-count');
     await page.getByRole('link', { name: 'Wis filters' }).first().click();
     await expect(page).toHaveURL(/\/vacatures$/);
     await expect(page.locator('input[name="locatie"]')).toHaveValue('');
     await expect(page.locator('input[name="sector"]')).toHaveValue('');
     await page.goBack();
     await expect(page).toHaveURL(/locatie=Utrecht/);
+    await expect(page.locator('[data-vacancy-results]')).toHaveAttribute('data-result-count', filteredResultCount);
     await page.goForward();
     await expect(page).toHaveURL(/\/vacatures$/);
+    await expect(page.locator('[data-vacancy-results]')).toHaveAttribute('data-result-count', initialResultCount);
 
     await page.goto('/');
     const pageTwo = page.getByRole('link', { name: 'Go to page 2' });
@@ -173,7 +177,9 @@ test('typed Vacancy category archives show public results and useful empty state
     await page.goto('/vacatures/sector/saas');
     await expect(page.getByRole('heading', { level: 1, name: 'SaaS vacatures' })).toBeVisible();
     await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Bekijk vacatures in Sales' }).first()).toHaveAttribute('href', /\/vacatures\/functiegebied\/sales$/);
+    // The full typed taxonomy is on detail; compact cards show only two categories.
+    await page.goto('/vacatures/acceptance-vacancy-manual-internal');
+    await expect(page.getByRole('link', { name: 'Functiegebied: Sales', exact: true })).toHaveAttribute('href', /\/vacatures\/functiegebied\/sales$/);
 
     await page.goto('/vacatures/sector/horeca');
     await expect(page.getByRole('heading', { level: 1, name: 'Horeca vacatures' })).toBeVisible();
@@ -273,8 +279,9 @@ for (const viewport of [
         await search.scrollIntoViewIfNeeded();
         await search.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 120));
         const initialScroll = await page.evaluate(() => window.scrollY);
+        const initialResultCount = await page.locator('[data-vacancy-results]').getAttribute('data-result-count');
 
-        allowAbortedRequest(page, /\?zoek=.+&sort=nieuwste/);
+        allowAbortedRequest(page, /\?zoek=.+&sort=aanbevolen/);
         await search.pressSequentially('Business developer', { delay: 60 });
         await expect(page).toHaveURL(/zoek=Business(?:\+|%20)developer/, { timeout: 30_000 });
         await expect(page.getByText('Business developer externe sollicitatielink').first()).toBeVisible({ timeout: 30_000 });
@@ -298,6 +305,7 @@ for (const viewport of [
         if (viewport.name === 'desktop') {
             await page.goBack();
             await expect(search).toHaveValue('');
+            await expect(page.locator('[data-vacancy-results]')).toHaveAttribute('data-result-count', initialResultCount);
             await page.goForward();
             await expect(search).toHaveValue('Accountmanager');
             await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible({ timeout: 30_000 });
@@ -306,7 +314,7 @@ for (const viewport of [
 }
 
 test('a newer homepage search wins when an older response is delayed', async ({ page }) => {
-    allowAbortedRequest(page, /\?zoek=Business(?:&|%26)sort=nieuwste/);
+    allowAbortedRequest(page, /\?zoek=Business(?:&|%26)sort=aanbevolen/);
     let releaseFirstRequest;
     let markFirstRequestHandled;
     const firstRequestGate = new Promise((resolve) => { releaseFirstRequest = resolve; });
@@ -359,7 +367,7 @@ test('the active promotional Vacancy banner remains one in-place public result',
     const banner = page.locator('[data-promotional-vacancy-banner]');
     await expect(banner).toHaveCount(1);
     await expect(banner.getByText('Accountmanager interne sollicitaties')).toBeVisible();
-    await expect(banner.getByRole('link', { name: /Bekijk vacature/ })).toHaveAttribute('href', '/vacatures/acceptance-vacancy-manual-internal');
+    await expect(banner.getByRole('link', { name: /Bekijk vacature/ })).toHaveAttribute('href', /\/vacatures\/acceptance-vacancy-manual-internal$/);
     await expect(banner.getByRole('button', { name: /Bewaar vacature/ })).toBeVisible();
     await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).gridColumnStart)).toBe('1');
     await expect.poll(() => banner.evaluate((element) => getComputedStyle(element).gridColumnEnd)).toBe('-1');

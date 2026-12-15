@@ -29,7 +29,7 @@ class VacancyInfolist
                             ->label('Status')
                             ->badge(),
                         IconEntry::make('is_featured')
-                            ->label('Uitgelicht')
+                            ->label('Handmatige uitgelichte opmaak')
                             ->boolean(),
                         IconEntry::make('is_filled')
                             ->label('Vervuld')

@@ -6,7 +6,7 @@
 
 @php
     $tier = $vacancy->listing_tier
-        ?? ($vacancy->is_featured ? 'featured' : 'standard');
+        ?? ($vacancy->isEffectivelyFeatured() ? 'featured' : 'standard');
 
     $isFeatured = $tier === 'featured';
     $isPremium = $tier === 'premium';

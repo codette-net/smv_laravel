@@ -14,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -55,6 +56,7 @@ class VacancyRanking extends Page implements HasTable
         return $table
             ->query(fn (): Builder => Vacancy::query()
                 ->withCommercialPriority()
+                ->withFeaturedBenefit()
                 ->with(['company', 'importSource']))
             ->columns([
                 TextColumn::make('title')
@@ -85,7 +87,7 @@ class VacancyRanking extends Page implements HasTable
                 TextColumn::make('package_priority')
                     ->label('Pakket')
                     ->numeric()
-                    ->tooltip('Alleen actief binnen een geldig betaald en gepubliceerd plaatsingsrecht.'),
+                    ->tooltip('Alleen actief binnen een geldig actief plaatsingsrecht (geverifieerde betaling of vrijgegeven handmatige bestelling).'),
                 TextColumn::make('company_priority')
                     ->label('Bedrijf')
                     ->numeric()
@@ -113,6 +115,22 @@ class VacancyRanking extends Page implements HasTable
                     ->numeric()
                     ->sortable()
                     ->weight('bold'),
+                IconColumn::make('has_entitled_featured')
+                    ->label('Uitgelicht recht')
+                    ->boolean()
+                    ->default(false)
+                    ->tooltip('Actief uitgelicht pakketvoordeel uit de creditsnapshot; geen extra score bovenop het pakket.')
+                    ->toggleable(),
+                IconColumn::make('is_featured')
+                    ->label('Handmatige opmaak')
+                    ->boolean()
+                    ->tooltip('Cosmetische vlag zonder commerciële rankingbonus.')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('promotional_banner_enabled')
+                    ->label('Banner ingesteld')
+                    ->boolean()
+                    ->tooltip('Alleen publiek en binnen het ingestelde tijdvenster bovenaan bij Aanbevolen; geen betaald pakketvoordeel.')
+                    ->toggleable(),
                 TextColumn::make('published_at')
                     ->label('Publicatie')
                     ->dateTime()

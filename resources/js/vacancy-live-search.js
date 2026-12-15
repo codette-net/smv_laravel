@@ -92,14 +92,19 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
 
                 control.value = url.searchParams.get(control.name)
                     ?? this.baselineFilters[control.name]
-                    ?? (control.name === 'sort' ? 'nieuwste' : '');
+                    ?? (control.name === 'sort' ? 'aanbevolen' : '');
+            }
+
+            const sort = this.form.elements.namedItem('sort');
+            if (sort instanceof HTMLSelectElement && sort.selectedIndex < 0) {
+                sort.value = 'aanbevolen';
             }
 
             window.dispatchEvent(new Event('select-dropdown-sync'));
 
             this.filtersOpen = url.searchParams.has('meer_filters')
                 || additionalFilters.some((name) => url.searchParams.has(name))
-                || (url.searchParams.has('sort') && url.searchParams.get('sort') !== 'nieuwste');
+                || (url.searchParams.has('sort') && url.searchParams.get('sort') !== 'aanbevolen');
         },
 
         async updateResults(url, { updateHistory = true, force = false } = {}) {

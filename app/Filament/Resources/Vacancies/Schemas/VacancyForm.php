@@ -47,7 +47,8 @@ class VacancyForm
                                 : null)
                             ->required(),
                         Toggle::make('is_featured')
-                            ->label('Uitgelicht')
+                            ->label('Uitgelichte opmaak (handmatig)')
+                            ->helperText('Alleen opmaak, geen rankingbonus. Een actief plaatsingsrecht met uitgelicht voordeel levert deze opmaak automatisch; de pakketprioriteit bepaalt de commerciële voorsprong.')
                             ->default(false),
                         Toggle::make('is_filled')
                             ->label('Vervuld')
@@ -184,7 +185,7 @@ class VacancyForm
                             ->placeholder('Niet opgegeven'),
                     ]),
                 Section::make('Promotiebanner')
-                    ->description('Optionele presentatie in publieke resultaten. Dit wijzigt geen ranking, uitgelicht-status, plaatsingsrecht of publicatie.')
+                    ->description('Redactionele promotie: een actieve banner staat bovenaan bij Aanbevolen, binnen de bestaande filters en publieke zichtbaarheid. Geen betaald bannerproduct of automatisch Superior-voordeel. Expliciete sortering blijft leidend.')
                     ->columns(2)
                     ->schema([
                         Toggle::make('promotional_banner_enabled')

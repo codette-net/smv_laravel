@@ -89,7 +89,7 @@ class VacanciesTable
                     ->badge()
                     ->color(fn (Vacancy $record): string => self::lifecycleColor($record)),
                 IconColumn::make('is_featured')
-                    ->label('Uitgelicht')
+                    ->label('Handmatige uitgelichte opmaak')
                     ->boolean()
                     ->sortable(),
                 IconColumn::make('promotional_banner_enabled')
@@ -157,7 +157,7 @@ class VacanciesTable
                     ->relationship('company', 'name')
                     ->searchable(),
                 TernaryFilter::make('is_featured')
-                    ->label('Uitgelicht'),
+                    ->label('Handmatige uitgelichte opmaak'),
                 TernaryFilter::make('is_filled')
                     ->label('Vervuld'),
                 Filter::make('publicly_visible')

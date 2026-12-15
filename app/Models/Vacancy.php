@@ -10,6 +10,7 @@ use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
+use App\Support\Commerce\VacancyFeaturedBenefit;
 use App\Support\Vacancies\VacancyCommercialPriority;
 use App\Support\Vacancies\VacancyDescription;
 use Database\Factories\VacancyFactory;
@@ -176,7 +177,21 @@ class Vacancy extends Model implements HasMedia
 
         return $this->promotional_banner_enabled
             && ($this->promotional_banner_starts_at === null || $this->promotional_banner_starts_at->lessThanOrEqualTo($now))
-            && ($this->promotional_banner_ends_at === null || $this->promotional_banner_ends_at->greaterThanOrEqualTo($now));
+            && ($this->promotional_banner_ends_at === null || $this->promotional_banner_ends_at->greaterThanOrEqualTo($now))
+            && (array_key_exists('is_active_promotional_banner', $this->getAttributes())
+                ? (bool) $this->getAttribute('is_active_promotional_banner')
+                : self::query()->publiclyVisible()->whereKey($this->getKey())
+                    ->whereHas('company', fn (Builder $query): Builder => $query->publiclyVisible())->exists());
+    }
+
+    public function scopeWithFeaturedBenefit(Builder $query): Builder
+    {
+        return app(VacancyFeaturedBenefit::class)->addSelects($query);
+    }
+
+    public function isEffectivelyFeatured(): bool
+    {
+        return app(VacancyFeaturedBenefit::class)->isFeatured($this);
     }
 
     public function promotionalBannerImageUrl(): ?string

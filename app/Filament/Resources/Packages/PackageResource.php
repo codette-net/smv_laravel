@@ -69,7 +69,8 @@ class PackageResource extends Resource
                         ->required()
                         ->columnSpanFull(),
                     TextInput::make('cta_label')->label('CTA-tekst')->required()->maxLength(100),
-                    Toggle::make('is_featured')->label('Uitgelicht in presentatie'),
+                    Toggle::make('is_featured')->label('Aanbevolen pakket in catalogus')
+                        ->helperText('Pakketpresentatie; dit geeft vacatures geen uitgelicht voordeel.'),
                 ]),
             Section::make('Prijs en plaatsingsregels')
                 ->columns(3)
@@ -109,8 +110,11 @@ class PackageResource extends Resource
                         ->integer()
                         ->minValue(CommercialPriority::MINIMUM)
                         ->maxValue(CommercialPriority::MAXIMUM)
-                        ->helperText('Wordt alleen toegepast met een geldig actief betaald plaatsingsrecht.')
+                        ->helperText('Alleen via de snapshot van een geldig actief plaatsingsrecht. Superior: +20 inclusief de uitgelichte voorsprong, zonder extra bonus.')
                         ->required(),
+                    Toggle::make('includes_featured')
+                        ->label('Inclusief uitgelichte vacatureopmaak')
+                        ->helperText('Wordt bij aankoop vastgelegd en alleen tijdens een geldig actief recht getoond. Wijzigt bestaande aankopen niet.'),
                     Toggle::make('is_quote_only')->label('Alleen offerte/contact'),
                     Toggle::make('checkout_eligible')->label('Checkout toegestaan'),
                     Toggle::make('is_active')->label('Publiek beschikbaar'),

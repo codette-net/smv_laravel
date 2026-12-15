@@ -206,18 +206,34 @@ installations. In production an inactive, expired, quote-only or VAT-incomplete 
 closed for checkout. Local/testing may explicitly retain expired fixtures without presenting
 them as newly approved production prices.
 
-The existing `Vacancy.is_featured` flag remains a presentation concern. SMV-050B provides a
-separate commercial ranking layer only after `Vacancy::publiclyVisible()` and the requested
-search/filter constraints have established the eligible set. Effective commercial score is
-the sum of a configurable package score (initially Standaard 0 and Superior +20), Company
-priority and Vacancy override; overrides may be negative. The package component applies only
-for a valid active paid placement entitlement. `VacancyPackagePriorityProvider` is bound to
-`EntitledVacancyPackagePriority`, whose correlated SQL reads the snapshotted package score only
-inside the entitlement and public-eligibility window. Company priority and Vacancy adjustment are independently
-usable. The default general Vacancy result order is effective priority, publication date,
-creation date and ID. A valid explicit user sort bypasses commercial ordering and keeps the
-existing deadline/title/date contract. Neither ranking nor deprioritization mutates publication
-timestamps or overloads `is_featured`.
+`VacancySearch` owns the general directory/homepage/typed archive order, after
+`Vacancy::publiclyVisible()`, Company visibility and all search/filter constraints. SMV-125's
+canonical default key is `aanbevolen`: active eligible promotional banners first, then effective
+commercial priority, publication date, creation date and ID (all descending). Older commercial
+placements can outrank newer ordinary Vacancies. Explicit `nieuwste`, `deadline` and `az` bypass
+banner/commercial ordering; missing or invalid values normalize to `aanbevolen`.
+
+Effective commercial score remains package snapshot + Company priority + bounded Vacancy
+adjustment, including negative values. `VacancyPackagePriorityProvider` remains bound to
+`EntitledVacancyPackagePriority`. Its SQL and direct resolver share active/public eligibility
+with `VacancyFeaturedBenefit`: activated, not future, unexpired, unreversed, no review, same
+Company, visible Vacancy and Company (including soft deletes). Paid Order/package intent alone
+provides no benefit. Released manual-invoice credits follow the same eligibility as paid credits.
+
+`Package.is_featured` is catalogue recommendation only. `Package.includes_featured` is copied into
+OrderItem.entitlement_snapshot and then PlacementCredit.benefits_snapshot. Public card/detail
+presentation uses `Vacancy::isEffectivelyFeatured()`: independent historical/manual cosmetic
+`Vacancy.is_featured` OR the active credit's includes_featured. Invalidating a credit removes
+its benefit immediately; an independently set cosmetic flag can remain. No flag, snapshot or
+purchase is backfilled. Superior's snapshotted +20 already supplies the featured ranking benefit;
+there are no extra featured points or a second featured tie-break. Equal scores use dates/ID,
+and higher legitimate ordinary scores outrank featured placements. Neither scoring nor benefit
+resolution writes lifecycle dates or `is_featured`.
+
+Featured eligibility is selected through a correlated SQL subquery on result queries; ordinary
+cards do not issue per-card credit queries. Ranking and the banner schedule expression are
+applied before SQL pagination, with unique credit Vacancy linkage avoiding joins/duplicates.
+Production MySQL plan/latency acceptance remains required; no new indexes/schema are introduced.
 
 SMV-050B administration uses the dedicated policy-protected Filament **Vacatureranking** page
 rather than the public Vacancy form. A paginated server-side table exposes component/effective
@@ -341,7 +357,9 @@ An existing Vacancy may independently opt into an optional promotional-banner pr
 The scheduling fields are stored in UTC and evaluated only while the canonical public query has
 already established visibility and matching filters. The shared homepage/directory result partial
 replaces that one card in place, preserving order, detail links, saves and tracking; it is not a
-ranking, featured, entitlement or publication mechanism.
+featured, entitlement or publication mechanism. SMV-125 adds banner-first ordering only in
+Aanbevolen; explicit sorts keep their semantic order. Banners are staff-managed editorial
+promotion, with no paid banner entitlement or automatic Superior grant.
 
 Vacancy and Company descriptions use explicit domain semantic-HTML boundaries.
 `VacancyDescription` and `CompanyDescription` share the narrowly scoped
