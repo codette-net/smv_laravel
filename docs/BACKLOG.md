@@ -114,7 +114,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-072 End-to-end smoke tests | **PARTIALLY DONE** | SMV-072B adds a guarded isolated Playwright/Chromium suite for critical public, candidate, employer, staff, analytics, responsive and keyboard paths plus a separate read-only staging command. Keep partial until manual staging, screen-reader/real-device and production browser-matrix checks are retained as release evidence. |
 | SMV-072A User roles, account types and authorization consistency | **DONE** | Company ownership/activity now defines public account context, while bounded Spatie staff roles exclusively define panel authorization. The legacy `users.role` value remains read-only compatibility data, User administration prevents arbitrary roles and admin-to-super-admin escalation, and acceptance fixtures include a dual-context account. |
 | SMV-072C Homepage live-search scroll/focus regression | **PARTIALLY DONE** | The shared homepage/directory filter now progressively fetches the existing server-rendered result region after 350 ms, preserves scroll/focus, synchronizes history and rejects stale responses. Focused desktop/mobile Playwright coverage was added after the 27 November Chrome/Windows tester report; shared-staging confirmation remains. |
-| SMV-073 Migration dry run | **NOT STARTED** | Needs the SMV-109 production-like dataset, production-like data/export inputs and deployment environment. |
+| SMV-073 Migration dry run | **REVIEW — host rehearsal BLOCKED** | [Production migration audit, strategy and SMV-074 handoff](SMV_073_PRODUCTION_MIGRATION_REVIEW.md), 15 December: current fetched main `bd2c153`; 907 local tests pass. Owner confirms staging imports/reruns, salary correction, verification and Stripe success. Separate production server identified; both SSH authentications rejected. Recommends a separate production installation with reviewed data; actual deployment ledger, approved data manifest, verified production paths, timed backup/restore and routing rollback remain blockers. NO-GO for cutover; no remote mutation. |
 | SMV-074 Production launch checklist | **NOT STARTED** | Depends on content, redirects, staging crawl, SMV-109 acceptance data, migration dry run and operational configuration. |
 | SMV-109 Production-like acceptance dataset | **DONE** | `AcceptanceDemoSeeder` provides guarded, synthetic, repeatable role/company/Vacancy/import/history/application/save/click/detail-view fixtures for SMV-072 and SMV-073 without production credentials or partner endpoints. |
 | SMV-113 Filament Vacancy application destination reactivity | **DONE** | Filament Vacancy create/edit forms now normalize enum-backed mode state, react immediately across all three modes, validate only the active destination, and restrict active external links to HTTP(S). |
@@ -749,7 +749,15 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 
 #### SMV-073 — Production-like migration dry run
 
-- **Status:** NOT STARTED
+- **Status:** REVIEW — preparation complete; actual-host rehearsal BLOCKED.
+- **Review:** [Production migration review and SMV-074 handoff](SMV_073_PRODUCTION_MIGRATION_REVIEW.md).
+  Strategy A/B, approval-dependent retention, environment/service isolation, gated
+  backup/restore/forward-migration/rollback procedures, read-only integrity SQL and
+  acceptance matrix are prepared. Current local suite: 907 passing tests. Owner-reported
+  staging success is retained separately from missing release/host evidence. Both server
+  authentications rejected. Supplementary synthetic MariaDB dump/restore, two forward
+  migrations, FK/unique checks and baseline DB recovery pass; no actual deployment
+  baseline restore, production change or GO claimed.
 - **Why now:** verifies migrations, private/public storage, seed policy and import runtime before cutover.
 - **Scope:** disposable production-like environment, backup/restore rehearsal, migrations, builds, representative feed run and rollback/incident notes.
 - **Dependencies:** hosting/staging details, SMV-044/045, approved content and the SMV-109
