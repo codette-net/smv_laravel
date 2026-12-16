@@ -89,6 +89,14 @@ Prefer repository scripts and PHP/Composer/npm commands already used by the proj
 
 ### Hostinger production Composer install
 
+For the first WordPress-to-Laravel launch, follow the
+[SMV-074 production cutover runbook](SMV_074_PRODUCTION_CUTOVER.md). It prepares a
+separate clean Laravel root/database, preserves WordPress, and gates document-root
+routing on account-specific Hostinger verification and a tested reversal. The production
+canonical is `https://www.salesenmarketingvacatures.nl`. No staging database promotion,
+general seeding, automatic live Stripe activation or production execution is authorized
+by that document. Its exact-release acceptance and restore/rollback gates remain open.
+
 Deploy the committed `composer.lock` and run Composer in install mode, not update
 mode, so production uses the reviewed dependency versions without rewriting the
 lockfile:
@@ -142,8 +150,10 @@ below `storage/framework/testing`, starts its own local Laravel server and must 
 through `npm run test:browser`; do not reproduce its `migrate:fresh` command manually against
 another database. Use `npm run test:browser:install` once per machine and `npm run build`
 before release verification. Use `npm run test:browser:staging -- tests/Browser/staging-readonly.spec.mjs`
-for the separate read-only public check with `SMV_STAGING_BASE_URL`. At release `1ffc30a`,
-the bare staging script also selects mutating specs; see the SMV-091 report before running it.
+for the separate read-only public check with `SMV_STAGING_BASE_URL`. At historical release
+`1ffc30a`, the bare staging script also selected mutating specs; SMV-124 corrected the
+selector, as recorded in SMV-073. Inspect selection with `--list` on the exact candidate
+before execution; historical browser results do not pass SMV-074's hosting acceptance.
 
 ## Authentication mail acceptance
 

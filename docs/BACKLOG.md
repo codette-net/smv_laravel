@@ -116,7 +116,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-072C Homepage live-search scroll/focus regression | **PARTIALLY DONE** | The shared homepage/directory filter now progressively fetches the existing server-rendered result region after 350 ms, preserves scroll/focus, synchronizes history and rejects stale responses. Focused desktop/mobile Playwright coverage was added after the 27 November Chrome/Windows tester report; shared-staging confirmation remains. |
 | SMV-073 Migration dry run | **REVIEW — host rehearsal BLOCKED** | [Production migration audit, strategy and SMV-074 handoff](SMV_073_PRODUCTION_MIGRATION_REVIEW.md), 15 December: current fetched main `bd2c153`; 907 local tests pass. Owner confirms staging imports/reruns, salary correction, verification and Stripe success. Separate production server identified; both SSH authentications rejected. Recommends a separate production installation with reviewed data; actual deployment ledger, approved data manifest, verified production paths, timed backup/restore and routing rollback remain blockers. NO-GO for cutover; no remote mutation. |
 | SMV-073A Selected legacy Vacancy migration | **REVIEW — draft-first prepared; real import not executed** | Exactly 11 private drafts, ownerless private Companies/placeholders, editable in Filament; incomplete publication data is warnings. Reruns preserve manual edits. Admin approves publication individually without fictitious credits. [Workflow and handoff](SMV_073A_SELECTED_LEGACY_MIGRATION_REVIEW.md). |
-| SMV-074 Production launch checklist | **NOT STARTED** | Depends on content, redirects, staging crawl, SMV-109 acceptance data, migration dry run and operational configuration. |
+| SMV-074 Production cutover and go-live preparation | **REVIEW — production NO-GO** | [Cutover runbook and acceptance matrix](SMV_074_PRODUCTION_CUTOVER.md), 16 December: local main `5789647` includes SMV-073/073A. Clean production DB/minimal bootstrap, conditional separate Laravel root/public routing, environment/integration checks, backup/restore, cutover/rollback and post-launch procedures prepared. Both SSH authentications rejected; host topology, exact-release acceptance, fresh restore/reversal and human sign-offs remain open. No live changes or import. Incomplete private legacy drafts alone do not block launch. |
 | SMV-109 Production-like acceptance dataset | **DONE** | `AcceptanceDemoSeeder` provides guarded, synthetic, repeatable role/company/Vacancy/import/history/application/save/click/detail-view fixtures for SMV-072 and SMV-073 without production credentials or partner endpoints. |
 | SMV-113 Filament Vacancy application destination reactivity | **DONE** | Filament Vacancy create/edit forms now normalize enum-backed mode state, react immediately across all three modes, validate only the active destination, and restrict active external links to HTTP(S). |
 | SMV-075 Prototype/showcase and release-cache cleanup | **DONE** | The intended showcase layout is available as `<x-app-layout>`, useful Tidy/component references remain, obsolete duplicate/onboarding prototypes and tracked conflict artefacts are removed, and `artisan view:cache` succeeds. |
@@ -780,13 +780,34 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
   manifest, warning report, recovery and redirect candidates. The supplied CSV now plans
   11 drafts with warnings and zero blockers; zero real domain/audit records were written.
 
-#### SMV-074 — Production launch checklist
+#### SMV-074 — Production cutover and go-live preparation
 
-- **Status:** NOT STARTED
-- **Why now:** final integration gate rather than another feature phase.
-- **Scope:** environment, queues if adopted, mail, storage, HTTPS, robots/sitemap, redirects, analytics/Search Console, monitoring and post-launch checks.
-- **Dependencies:** SMV-046, SMV-062/063, SMV-071–073 and SMV-109.
-- **Acceptance:** signed checklist, production smoke pass, indexability verified and rollback/monitoring responsibilities assigned.
+- **Status:** REVIEW — production cutover NO-GO pending operational evidence and approval.
+- **Review:** [Production cutover runbook](SMV_074_PRODUCTION_CUTOVER.md), 16 December 2026;
+  normal branch `release/smv-074-production-cutover` from clean local main `5789647`,
+  with SMV-073 and the draft-first SMV-073A integrated.
+- **Prepared scope:** separate clean Laravel installation/DB, selected data boundary,
+  account-safe minimal role/taxonomy/catalogue bootstrap, secure initial admin access,
+  hashed code/Vite artifacts, environment/mail/Stripe/import/queue checks, exact-release
+  acceptance matrix, backup/isolated restore, reversible cutover, post-write rollback
+  reconciliation, SEO and post-launch monitoring. No application/schema/UI changes.
+- **Planning decisions:** owner selected canonical `https://www.salesenmarketingvacatures.nl`
+  and conditional direct routing to a separate Laravel `public/`, preserving WP's tree/DB.
+  Account-specific Hostinger support and exact apply/revert steps remain unverified.
+- **Evidence:** supplied staging SHA `bd2c153`/PHP 8.5.13 and production WordPress
+  paths/PHP 8.3.37 retained as prior inspection evidence; both read-only SSH authentications
+  rejected in this review. Historical owner-reported staging success is distinguished
+  from untested exact-candidate/production checks. SMV-044/045 rules preserved; outstanding
+  high-value inventory and SMV-046 crawl evidence are tracked without rebuilding them.
+- **Acceptance:** host/path/routing sheet, approved data/media/source/catalogue manifest,
+  fresh restore proof and timed reversal, named owners/RTO/RPO, all applicable P0/P1
+  exact-release checks, production indexability and separate live-integration/cutover
+  authorization. General seeders/test commerce are excluded. Incomplete private SMV-073A
+  drafts alone do not block launch; actual import/publication remains separately authorized.
+- **Dependencies:** SMV-044–046 evidence, SMV-062/063 content approval, SMV-071–073,
+  integrated SMV-073A handoff and SMV-109 isolated acceptance support.
+- **Boundary:** stop at REVIEW; no commit/merge/push, deployment, DNS/routing change,
+  real database modification, live Stripe activation or actual import.
 
 ### I. Vacancy discovery extension
 
