@@ -115,6 +115,7 @@ recovery are deliberately not represented as completed functionality.
 | SMV-072A User roles, account types and authorization consistency | **DONE** | Company ownership/activity now defines public account context, while bounded Spatie staff roles exclusively define panel authorization. The legacy `users.role` value remains read-only compatibility data, User administration prevents arbitrary roles and admin-to-super-admin escalation, and acceptance fixtures include a dual-context account. |
 | SMV-072C Homepage live-search scroll/focus regression | **PARTIALLY DONE** | The shared homepage/directory filter now progressively fetches the existing server-rendered result region after 350 ms, preserves scroll/focus, synchronizes history and rejects stale responses. Focused desktop/mobile Playwright coverage was added after the 27 November Chrome/Windows tester report; shared-staging confirmation remains. |
 | SMV-073 Migration dry run | **REVIEW — host rehearsal BLOCKED** | [Production migration audit, strategy and SMV-074 handoff](SMV_073_PRODUCTION_MIGRATION_REVIEW.md), 15 December: current fetched main `bd2c153`; 907 local tests pass. Owner confirms staging imports/reruns, salary correction, verification and Stripe success. Separate production server identified; both SSH authentications rejected. Recommends a separate production installation with reviewed data; actual deployment ledger, approved data manifest, verified production paths, timed backup/restore and routing rollback remain blockers. NO-GO for cutover; no remote mutation. |
+| SMV-073A Selected legacy Vacancy migration | **REVIEW — draft-first prepared; real import not executed** | Exactly 11 private drafts, ownerless private Companies/placeholders, editable in Filament; incomplete publication data is warnings. Reruns preserve manual edits. Admin approves publication individually without fictitious credits. [Workflow and handoff](SMV_073A_SELECTED_LEGACY_MIGRATION_REVIEW.md). |
 | SMV-074 Production launch checklist | **NOT STARTED** | Depends on content, redirects, staging crawl, SMV-109 acceptance data, migration dry run and operational configuration. |
 | SMV-109 Production-like acceptance dataset | **DONE** | `AcceptanceDemoSeeder` provides guarded, synthetic, repeatable role/company/Vacancy/import/history/application/save/click/detail-view fixtures for SMV-072 and SMV-073 without production credentials or partner endpoints. |
 | SMV-113 Filament Vacancy application destination reactivity | **DONE** | Filament Vacancy create/edit forms now normalize enum-backed mode state, react immediately across all three modes, validate only the active destination, and restrict active external links to HTTP(S). |
@@ -763,6 +764,21 @@ SMV-114 and SMV-115 remain valuable but less launch-critical.
 - **Dependencies:** hosting/staging details, SMV-044/045, approved content and the SMV-109
   production-like acceptance dataset.
 - **Acceptance:** timed repeatable runbook with verified data/media/import integrity and named rollback owner.
+
+#### SMV-073A — Selected legacy Vacancy migration
+
+- **Priority/status:** P0; REVIEW, draft-first workflow prepared; real import NOT EXECUTED.
+- **Owner decision:** import exactly 11 selected records as drafts; complete Companies,
+  location, URLs, media, taxonomy and publication review later in Filament.
+- **Result:** default dry-run; explicit admin execution creates drafts only. New Companies
+  are private and ownerless; unresolved employer relationships use labeled private stubs.
+  No credits/accounts/commercial records, automatic publication or fabricated content.
+- **Protection:** strict CSV/identity/sanitization, durable source mappings, per-row
+  transactions, no duplicate records or overwriting manual edits on rerun. Individual
+  admin publication reuses the edit form without weakening the manual-vacancy credit guard.
+- **Handoff:** [SMV-073A workflow](SMV_073A_SELECTED_LEGACY_MIGRATION_REVIEW.md), simplified
+  manifest, warning report, recovery and redirect candidates. The supplied CSV now plans
+  11 drafts with warnings and zero blockers; zero real domain/audit records were written.
 
 #### SMV-074 — Production launch checklist
 

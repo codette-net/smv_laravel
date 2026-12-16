@@ -18,6 +18,11 @@ class CsvReader implements ImportReader
             $reader = Reader::createFromPath($payload->path());
             $reader->setHeaderOffset(0);
             $reader->setDelimiter($this->delimiter($source));
+            $escape = data_get($source->configuration, 'escape_character', '\\');
+            if (! is_string($escape) || strlen($escape) > 1) {
+                throw new InvalidSourceException('The configured CSV escape must be empty or a single byte.');
+            }
+            $reader->setEscape($escape);
             $header = $reader->getHeader();
         } catch (SyntaxError $exception) {
             throw new InvalidSourceException('The CSV import source has an invalid or duplicate header row.', previous: $exception);

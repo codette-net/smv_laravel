@@ -84,6 +84,14 @@ SMV-032 uses the already-installed `league/csv` package for CSV and OpenSpout 4.
 for streaming XLSX rows. JSON, XML, CSV and XLSX readers now converge into
 `SourceRecord`; mapping, normalization and persistence remain later work.
 
+### CSV escape configuration
+
+`configuration.escape_character` optionally selects an empty string (RFC quoting without
+backslash escapes) or one byte for the shared CSV reader. Omission retains the historical
+PHP backslash default. SMV-073A uses the empty value so strict snapshot validation and
+persistence read identical field boundaries, including quoted fields ending in a literal
+backslash. Other feeds are not silently switched to another CSV dialect.
+
 ## Transport and format are separate concepts
 
 Source transport and source format must be modeled independently.

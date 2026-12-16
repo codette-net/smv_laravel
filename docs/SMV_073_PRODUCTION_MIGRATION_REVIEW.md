@@ -675,3 +675,31 @@ Before / after counts and elapsed time where relevant:
 Defect severity / named owner / retest deadline:
 Acceptor / approval reference:
 ```
+
+
+## 10. SMV-073A — selected legacy Vacancy preparation
+
+16 December 2026: owner selected local main `fa8a62b` to preserve this report, then
+explicitly replaced the publication-gated migration with **draft-first import**. The
+[current workflow](SMV_073A_SELECTED_LEGACY_MIGRATION_REVIEW.md) prepares exactly 11
+selected drafts, private ownerless Companies/placeholders, warning-based editorial
+follow-up, direct Filament editing and individual admin publication without fabricated
+credits. No schema or customer account is needed. Reruns preserve manual edits and
+identity; generic feed synchronization remains excluded. Earlier publication-evidence
+requirements and the earlier 11-BLOCKED report are superseded for draft creation.
+
+The supplied 24-row CSV now dry-runs as 11 draft creates, zero blockers, with warnings;
+no domain, audit or commercial records were created. Only sanitized fixtures exercise
+actual persistence and publication. Historical local MariaDB evidence belongs to the
+previous safety review; current draft tests and final checks are in the linked handoff.
+No staging/production import, WordPress change or deployment was performed. SMV-073A
+stops at REVIEW. Actual execution, publication/content approval, URLs, redirects and all
+parent actual-host/backup/routing/cutover gates remain separate. Parent NO-GO is unchanged.
+
+
+Draft-first verification: 947 tests / 6,050 assertions, zero failures/errors/skips;
+40 migration-specific cases / 183 assertions cover incomplete drafts, editable Filament
+content/media/featured fields, rerun preservation and separate admin publication. Syntax,
+Pint and diff checks pass; local missing `.env` warnings remain documented. The previous
+MariaDB review is historical, not claimed as execution evidence for this new workflow.
+Real import and staging/production/WordPress state remain untouched. Stop at REVIEW.

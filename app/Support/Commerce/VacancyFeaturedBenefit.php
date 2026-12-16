@@ -2,9 +2,12 @@
 
 namespace App\Support\Commerce;
 
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\PlacementCredit;
 use App\Models\Vacancy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Throwable;
 
 class VacancyFeaturedBenefit
 {
@@ -39,6 +42,25 @@ class VacancyFeaturedBenefit
     {
         // Historical/editorial styling is independent of paid benefits and never adds score.
         if ($vacancy->is_featured) {
+            if (SelectedLegacyVacancyMigration::isDraftFirst($vacancy)) {
+                return true; // Editorial styling remains editable; it grants no paid benefit or ranking score.
+            }
+            if ($vacancy->source_product_code === SelectedLegacyVacancyMigration::CONTRACT) {
+                $provenance = data_get($vacancy->importSource?->configuration, 'legacy.records.'.$vacancy->source_reference);
+                $until = $provenance['featured_until'] ?? null;
+
+                if (! is_string($until) || ($provenance['vacancy_id'] ?? null) !== $vacancy->id || ($provenance['legacy_featured'] ?? false) !== true) {
+                    return false;
+                }
+                try {
+                    $end = Carbon::createFromFormat('!Y-m-d\TH:i:sP', $until);
+
+                    return $end !== false && $end->format('Y-m-d\TH:i:sP') === $until && $end->gte(now());
+                } catch (Throwable) {
+                    return false;
+                }
+            }
+
             return true;
         }
 

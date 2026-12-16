@@ -7,6 +7,7 @@ use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Actions\MakeManualCopyAction;
 use App\Filament\Resources\Vacancies\Pages\Concerns\SynchronizesVacancyTaxonomies;
 use App\Filament\Resources\Vacancies\VacancyResource;
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\Company;
 use App\Support\Vacancies\VacancyPublicationEligibility;
 use Filament\Actions\DeleteAction;
@@ -60,6 +61,14 @@ class EditVacancy extends EditRecord
             $candidate = clone $this->record;
             $candidate->fill($data);
             $eligibility = app(VacancyPublicationEligibility::class);
+            if (SelectedLegacyVacancyMigration::isDraftFirst($candidate)) {
+                if (! auth()->user()?->hasAnyRole(['admin', 'super-admin'])) {
+                    throw ValidationException::withMessages(['data.status' => 'Een beheerder moet deze legacyvacature afzonderlijk goedkeuren.']);
+                }
+                if (($reason = app(SelectedLegacyVacancyMigration::class)->publicationBlockReason($candidate)) !== null) {
+                    throw ValidationException::withMessages(['data.status' => $reason]);
+                }
+            }
 
             if (($candidate->source === VacancySource::Manual)
                 && ($candidate->placement_package !== null || $this->record->status === VacancyStatus::Draft)

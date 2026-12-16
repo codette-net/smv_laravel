@@ -1,0 +1,463 @@
+{
+  "ticket": "SMV-073A",
+  "mode": "dry-run",
+  "workflow": "draft_first",
+  "csv_sha256": "c57f2a1be90b771756dfa0415257642b12d23a55da7b3e39055e6ee737673e55",
+  "manifest_sha256": "2a904b52917bb542d324cd614d478ee502532c2153068ed506b1071619dfc45a",
+  "actor_id": null,
+  "source_id": null,
+  "source_rows": 24,
+  "selected": 11,
+  "excluded_ids": [
+    "60367",
+    "60947",
+    "61028",
+    "61029",
+    "61030",
+    "61031",
+    "61032",
+    "61033",
+    "61034",
+    "61035",
+    "61036",
+    "60978",
+    "60991"
+  ],
+  "errors": [],
+  "rows": [
+    {
+      "legacy_wp_id": "61079",
+      "legacy_slug": "business-development-manager-msp",
+      "target_slug": "business-development-manager-msp",
+      "vacancy_id": null,
+      "company_key": "yer",
+      "company_identity": "wp-company:15188",
+      "company_id": null,
+      "company_name": "YER",
+      "company_placeholder": false,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://vonq.io/4u2SXt5",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": 5500,
+        "salary_max": 6500,
+        "salary_period": "month",
+        "published_at": "2026-12-15T18:46:34+00:00",
+        "expires_at": "2027-02-13T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "61077",
+      "legacy_slug": "commercial-vertical-lead-high-tech-fintech-e-commerce",
+      "target_slug": "commercial-vertical-lead-high-tech-fintech-e-commerce",
+      "vacancy_id": null,
+      "company_key": "25friday",
+      "company_identity": "wp-vacancy-company:61077",
+      "company_id": null,
+      "company_name": "Legacy WordPress vacature 61077",
+      "company_placeholder": true,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "company_relationship_unconfirmed_private_placeholder",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://vonq.io/4jRdXOG",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": 7500,
+        "salary_max": 9000,
+        "salary_period": "month",
+        "published_at": "2026-12-15T18:40:07+00:00",
+        "expires_at": "2027-02-13T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "61007",
+      "legacy_slug": "sales-consultant",
+      "target_slug": "sales-consultant",
+      "vacancy_id": null,
+      "company_key": "sense-for-sales",
+      "company_identity": "wp-vacancy-company:61007",
+      "company_id": null,
+      "company_name": "Legacy WordPress vacature 61007",
+      "company_placeholder": true,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "company_relationship_unconfirmed_private_placeholder",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://www.senseforsales.nl/werken-bij/sales-consultant/",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-12-10T10:38:59+00:00",
+        "expires_at": "2027-01-08T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "60246",
+      "legacy_slug": "hcs_account-manager",
+      "target_slug": "hcs_account-manager",
+      "vacancy_id": null,
+      "company_key": "hcs",
+      "company_identity": "wp-company:60244",
+      "company_id": null,
+      "company_name": "HCS Company",
+      "company_placeholder": false,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://www.hcs-company.com/vacancy/account-manager/",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-11-26T15:50:37+00:00",
+        "expires_at": "2027-01-23T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "60975",
+      "legacy_slug": "business-development-manager-industrial-ai-automation",
+      "target_slug": "business-development-manager-industrial-ai-automation",
+      "vacancy_id": null,
+      "company_key": "yaskawa",
+      "company_identity": "wp-vacancy-company:60975",
+      "company_id": null,
+      "company_name": "Legacy WordPress vacature 60975",
+      "company_placeholder": true,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "company_relationship_unconfirmed_private_placeholder",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://vonq.io/3W4TI8c",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": 80000,
+        "salary_max": 100000,
+        "salary_period": "year",
+        "published_at": "2026-11-16T18:00:43+00:00",
+        "expires_at": "2026-12-25T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "60973",
+      "legacy_slug": "accountmanager-zuid-nederland",
+      "target_slug": "accountmanager-zuid-nederland",
+      "vacancy_id": null,
+      "company_key": "yaskawa",
+      "company_identity": "wp-vacancy-company:60973",
+      "company_id": null,
+      "company_name": "Legacy WordPress vacature 60973",
+      "company_placeholder": true,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "company_relationship_unconfirmed_private_placeholder",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://vonq.io/4iFBUZV",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-11-16T17:52:15+00:00",
+        "expires_at": "2026-12-25T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "60989",
+      "legacy_slug": "freelance-websiteverkoper-zzp",
+      "target_slug": "freelance-websiteverkoper-zzp",
+      "vacancy_id": null,
+      "company_key": "mvr",
+      "company_identity": "wp-company:60214",
+      "company_id": null,
+      "company_name": "MVR",
+      "company_placeholder": false,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "new_company_non_public_ownerless",
+        "location_missing",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://mvr-services.nl/vacatures#vacature=5",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-11-06T09:43:42+00:00",
+        "expires_at": "2027-01-05T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "60457",
+      "legacy_slug": "account-manager-technical-sales",
+      "target_slug": "account-manager-technical-sales",
+      "vacancy_id": null,
+      "company_key": "exactpi",
+      "company_identity": "wp-company:60445",
+      "company_id": null,
+      "company_name": "Exactpi",
+      "company_placeholder": false,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://www.exactpi.nl/vacature/account-manager-technical-sales-amsterdam-18104/#apply-row",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": 3000,
+        "salary_max": 4500,
+        "salary_period": "month",
+        "published_at": "2026-11-26T19:45:33+00:00",
+        "expires_at": "2027-01-25T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "61018",
+      "legacy_slug": "accountexecutivehardware",
+      "target_slug": "accountexecutivehardware",
+      "vacancy_id": null,
+      "company_key": "exactpi",
+      "company_identity": "wp-company:60445",
+      "company_id": null,
+      "company_name": "Exactpi",
+      "company_placeholder": false,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "new_company_non_public_ownerless",
+        "location_missing",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://www.exactpi.nl/vacature/account-executive-hardware-utrecht-18399/",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-11-26T14:06:50+00:00",
+        "expires_at": "2027-01-16T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "61010",
+      "legacy_slug": "sales-coordinator-binnendienst",
+      "target_slug": "sales-coordinator-binnendienst",
+      "vacancy_id": null,
+      "company_key": "exactpi",
+      "company_identity": "wp-company:60445",
+      "company_id": null,
+      "company_name": "Exactpi",
+      "company_placeholder": false,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "new_company_non_public_ownerless",
+        "application_destination_missing_or_unsafe_omitted"
+      ],
+      "application_url": null,
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-11-26T14:05:29+00:00",
+        "expires_at": "2027-01-08T22:59:59+00:00"
+      }
+    },
+    {
+      "legacy_wp_id": "61009",
+      "legacy_slug": "professionals-vacatures-strategisch-tenderconsultant-medior",
+      "target_slug": "professionals-vacatures-strategisch-tenderconsultant-medior",
+      "vacancy_id": null,
+      "company_key": "exactpi",
+      "company_identity": "wp-vacancy-company:61009",
+      "company_id": null,
+      "company_name": "Legacy WordPress vacature 61009",
+      "company_placeholder": true,
+      "action": "create",
+      "issues": [],
+      "warnings": [
+        "publication_review_required",
+        "images_and_taxonomy_not_imported",
+        "company_relationship_unconfirmed_private_placeholder",
+        "new_company_non_public_ownerless",
+        "application_destination_requires_manual_review"
+      ],
+      "application_url": "https://www.exactpi.nl/vacature/strategisch-tenderconsultant-medior-utrecht-17456/",
+      "diagnostics": {
+        "status": "draft",
+        "salary_min": null,
+        "salary_max": null,
+        "salary_period": null,
+        "published_at": "2026-11-09T19:46:18+00:00",
+        "expires_at": "2027-01-08T22:59:59+00:00"
+      }
+    }
+  ],
+  "counts": {
+    "create": 11,
+    "update": 0,
+    "skip": 0,
+    "blocked": 0
+  },
+  "companies_to_create": [
+    "wp-company:15188",
+    "wp-vacancy-company:61077",
+    "wp-vacancy-company:61007",
+    "wp-company:60244",
+    "wp-vacancy-company:60975",
+    "wp-vacancy-company:60973",
+    "wp-company:60214",
+    "wp-company:60445",
+    "wp-vacancy-company:61009"
+  ],
+  "ready": true,
+  "redirects": [
+    {
+      "legacy_wp_id": "61079",
+      "legacy_path": "/vacature/business-development-manager-msp/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "61077",
+      "legacy_path": "/vacature/commercial-vertical-lead-high-tech-fintech-e-commerce/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "61007",
+      "legacy_path": "/vacature/sales-consultant/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "60246",
+      "legacy_path": "/vacature/hcs_account-manager/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "60975",
+      "legacy_path": "/vacature/business-development-manager-industrial-ai-automation/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "60973",
+      "legacy_path": "/vacature/accountmanager-zuid-nederland/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "60989",
+      "legacy_path": "/vacature/freelance-websiteverkoper-zzp/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "60457",
+      "legacy_path": "/vacature/account-manager-technical-sales/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "61018",
+      "legacy_path": "/vacature/accountexecutivehardware/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "61010",
+      "legacy_path": "/vacature/sales-coordinator-binnendienst/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    },
+    {
+      "legacy_wp_id": "61009",
+      "legacy_path": "/vacature/professionals-vacatures-strategisch-tenderconsultant-medior/",
+      "vacancy_id": null,
+      "target_path": null,
+      "state": "not_created",
+      "legacy_path_verified": false,
+      "target_visibility_verified": false
+    }
+  ]
+}

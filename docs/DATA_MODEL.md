@@ -502,3 +502,32 @@ boundaries. Manual status is therefore not a substitute for `OrderStatus` or pro
 state: an invoice may remain open while placement rights are already released. Manual credit
 grants use existing `placement_credits` and append-only events with `grant_source=manual_invoice`;
 the unique OrderItem/sequence key and row lock make repeated release safe.
+
+
+## Selected legacy WordPress migration (SMV-073A)
+
+No new schema. `Company.user_id` is nullable; minimal internally managed Companies can
+be created as `draft` without customer accounts. Unresolved employer relationships use
+labeled private per-post placeholders; known relationships retain source Company IDs,
+and verified Laravel Company IDs/source-scoped employer mappings are reused. Existing
+Companies are not modified, including public Companies reused for a private Vacancy.
+
+The inactive upload-only source `legacy-wordpress-selected-smv-073a` uses
+`configuration.legacy.workflow=draft_first` and the existing unique
+`(import_source_id, source_reference)` pair for exactly 11 WP posts. `source_reference` is
+the WP post ID. The source's mandatory Company FK is an independent bootstrap anchor.
+Known employer mappings use `wp-company:<id>`; unresolved ones use
+`wp-vacancy-company:<post_id>` and must not be interpreted as verified employers.
+
+`configuration.legacy.records[post_id]` stores original Vacancy/Company IDs, WP slug/date,
+featured/expiry metadata, input hashes, creator and follow-up warnings. Only this CLI
+creates records; every new Vacancy is a draft. Reruns never overwrite manual Company,
+content, destination, media, taxonomy, dates, status or featured edits. Source discovery
+and generic-import exclusion also use Vacancy markers and Import history, preventing
+namespace duplication or synchronization after editable source-setting changes.
+
+Publication is separate through individual admin Filament edits: approve the Company,
+complete content/destination, and set Published. The new manual-Vacancy credit guard is
+unchanged; no fictitious entitlement or account is created. Legacy featured styling is
+editable editorial presentation, with no paid ranking or related-list bonus. See the
+[workflow/runbook](SMV_073A_SELECTED_LEGACY_MIGRATION_REVIEW.md).
