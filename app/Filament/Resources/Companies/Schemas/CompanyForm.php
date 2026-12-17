@@ -68,11 +68,13 @@ class CompanyForm
                         SpatieMediaLibraryFileUpload::make('logo_media')
                             ->label('Logo')
                             ->collection('logo')
+                            ->disk('public')
                             ->image()
                             ->maxSize(5120),
                         SpatieMediaLibraryFileUpload::make('cover_media')
                             ->label('Omslagafbeelding')
                             ->collection('cover')
+                            ->disk('public')
                             ->image()
                             ->maxSize(5120),
                     ]),
