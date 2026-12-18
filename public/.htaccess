@@ -35,6 +35,103 @@
     RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
     RewriteRule ^new-business-vs-relatiebeheer-waar-ligt-de-echte-energie-qua-sales/?$ /blog/new-business-vs-relatiebeheer [R=301,L]
 
+    # Retained legacy blogs and vacancies: exact GET/HEAD paths.
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^beste\-verkoper\-praten\-of\-luisteren/?$ /blog/beste-verkoper-praten-of-luisteren [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^denken\-in\-salesfunnels/?$ /blog/denken-in-salesfunnels [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^waarom\-echte\-kpis\-onmisbaar\-zijn\-in\-het\-moderne\-bedrijfsleven/?$ /blog/waarom-echte-kpis-onmisbaar-zijn-in-het-moderne-bedrijfsleven [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^een\-goed\-sollicitatiegesprek\-draait\-om\-meer\-dan\-alleen\-jezelf\-verkopen\-hier\-zijn\-salesmanagers\-vandaag\-de\-dag\-naar\-op\-zoek/?$ /blog/een-goed-sollicitatiegesprek-draait-om-meer-dan-alleen-jezelf-verkopen-hier-zijn-salesmanagers-vandaag-de-dag-naar-op-zoek [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^waarom\-je\-vanuit\-goeie\-sales\-zo\-ver\-mogelijk\-weg\-wilt\-blijven\-van\-het\-geven\-van\-korting/?$ /blog/waarom-je-vanuit-goeie-sales-zo-ver-mogelijk-weg-wilt-blijven-van-het-geven-van-korting [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^wat\-zijn\-vandaag\-de\-dag\-de\-meest\-succesvolle\-manieren\-om\-goeie\-leads\-toe\-te\-voegen\-aan\-je\-funnel\-pijplijn/?$ /blog/wat-zijn-vandaag-de-dag-de-meest-succesvolle-manieren-om-goeie-leads-toe-te-voegen-aan-je-funnel-pijplijn [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^marketing\-baan\-bij\-een\-topbedrijf/?$ /blog/marketing-baan-bij-een-topbedrijf [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^marketing\-manager\-worden/?$ /blog/marketing-manager-worden [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^telesales\-tips\-voor\-beginners/?$ /blog/telesales-tips-voor-beginners [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^starten\-in\-sales/?$ /blog/starten-in-sales [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^socialmediamarketing\-of\-e\-mailmarketing\-waar\-bereik\-je\-meer\-mee/?$ /blog/socialmediamarketing-of-e-mailmarketing [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^waarom\-je\-bij\-je\-sollicitatie\-er\-met\-kop\-en\-schouders\-bovenuit\-moet\-springen\-en\-hoe\-jij\-blijft\-hangen\-bij\-een\-recruiter/?$ /blog/opvallen-bij-je-sollicitatie [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^waarom\-churn\-nooit\-zomaar\-ontstaat\-en\-welke\-eerste\-stappen\-je\-vandaag\-als\-eerst\-kunt\-zetten\-om\-het\-te\-verbeteren/?$ /blog/waarom-churn-nooit-zomaar-ontstaat [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/business\-development\-manager\-msp/?$ /vacatures/business-development-manager-msp [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/commercial\-vertical\-lead\-high\-tech\-fintech\-e\-commerce/?$ /vacatures/commercial-vertical-lead-high-tech-fintech-e-commerce [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/sales\-consultant/?$ /vacatures/sales-consultant [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/hcs_account\-manager/?$ /vacatures/hcs_account-manager [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/business\-development\-manager\-industrial\-ai\-automation/?$ /vacatures/business-development-manager-industrial-ai-automation [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountmanager\-zuid\-nederland/?$ /vacatures/accountmanager-zuid-nederland [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/freelance\-websiteverkoper\-zzp/?$ /vacatures/freelance-websiteverkoper-zzp [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/account\-manager\-technical\-sales/?$ /vacatures/account-manager-technical-sales [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountexecutivehardware/?$ /vacatures/accountexecutivehardware [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/sales\-coordinator\-binnendienst/?$ /vacatures/sales-coordinator-binnendienst [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/professionals\-vacatures\-strategisch\-tenderconsultant\-medior/?$ /vacatures/professionals-vacatures-strategisch-tenderconsultant-medior [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountmanager/?$ /vacatures/accountmanager-6 [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/sales\-consultant\-tot\-e85k\-ote/?$ /vacatures/sales-consultant-tot-eur85k-ote [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/sales\-consultant\-tot\-e85k\-ote\-2/?$ /vacatures/sales-consultant-tot-eur85k-ote-1 [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountmanager\-tot\-100k\-ote/?$ /vacatures/accountmanager-tot-100k-ote [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountmanager\-tot\-100k\-ote\-2/?$ /vacatures/accountmanager-tot-100k-ote-1 [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/sales\-management\-trainer/?$ /vacatures/sales-management-trainer [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountmanager\-tot\-100k\-ote\-3/?$ /vacatures/accountmanager-tot-100k-ote-2 [R=301,L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^vacature/accountmanager\-tot\-100k\-ote\-4/?$ /vacatures/accountmanager-tot-100k-ote-3 [R=301,L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$

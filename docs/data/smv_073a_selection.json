@@ -1,0 +1,159 @@
+{
+  "ticket": "SMV-073A",
+  "csv_sha256": "c57f2a1be90b771756dfa0415257642b12d23a55da7b3e39055e6ee737673e55",
+  "timezone": "Europe/Amsterdam",
+  "companies": {
+    "yer": {
+      "name": "YER",
+      "legacy_company_id": "15188",
+      "company_id": null,
+      "slug": null,
+      "website": null
+    },
+    "hcs": {
+      "name": "HCS Company",
+      "legacy_company_id": "60244",
+      "company_id": null,
+      "slug": null,
+      "website": null
+    },
+    "mvr": {
+      "name": "MVR",
+      "legacy_company_id": "60214",
+      "company_id": null,
+      "slug": null,
+      "website": null
+    },
+    "exactpi": {
+      "name": "Exactpi",
+      "legacy_company_id": "60445",
+      "company_id": null,
+      "slug": null,
+      "website": null
+    },
+    "25friday": {
+      "name": "25Friday",
+      "legacy_company_id": null,
+      "company_id": null,
+      "slug": null,
+      "website": null
+    },
+    "sense-for-sales": {
+      "name": "Sense for Sales",
+      "legacy_company_id": null,
+      "company_id": null,
+      "slug": null,
+      "website": null
+    },
+    "yaskawa": {
+      "name": "Yaskawa",
+      "legacy_company_id": null,
+      "company_id": null,
+      "slug": null,
+      "website": null
+    }
+  },
+  "records": [
+    {
+      "legacy_wp_id": "61079",
+      "company_key": "yer",
+      "company_mapping_approved": true,
+      "salary_period": "month",
+      "salary_currency": "EUR",
+      "salary_basis": "unknown",
+      "salary_evidence": "CSV description explicitly states monthly salary; FTE basis unconfirmed."
+    },
+    {
+      "legacy_wp_id": "61077",
+      "company_key": "25friday",
+      "company_mapping_approved": false,
+      "salary_period": "month",
+      "salary_currency": "EUR",
+      "salary_basis": "unknown",
+      "salary_evidence": "CSV description explicitly states monthly salary; FTE basis unconfirmed."
+    },
+    {
+      "legacy_wp_id": "61007",
+      "company_key": "sense-for-sales",
+      "company_mapping_approved": false,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null
+    },
+    {
+      "legacy_wp_id": "60246",
+      "company_key": "hcs",
+      "company_mapping_approved": true,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null
+    },
+    {
+      "legacy_wp_id": "60975",
+      "company_key": "yaskawa",
+      "company_mapping_approved": false,
+      "salary_period": "year",
+      "salary_currency": "EUR",
+      "salary_basis": "unknown",
+      "salary_evidence": "CSV description explicitly states annual salary; FTE basis unconfirmed."
+    },
+    {
+      "legacy_wp_id": "60973",
+      "company_key": "yaskawa",
+      "company_mapping_approved": false,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null
+    },
+    {
+      "legacy_wp_id": "60989",
+      "company_key": "mvr",
+      "company_mapping_approved": true,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null
+    },
+    {
+      "legacy_wp_id": "60457",
+      "company_key": "exactpi",
+      "company_mapping_approved": true,
+      "salary_period": "month",
+      "salary_currency": "EUR",
+      "salary_basis": "unknown",
+      "salary_evidence": "CSV description explicitly states monthly salary; FTE basis unconfirmed."
+    },
+    {
+      "legacy_wp_id": "61018",
+      "company_key": "exactpi",
+      "company_mapping_approved": true,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null
+    },
+    {
+      "legacy_wp_id": "61010",
+      "company_key": "exactpi",
+      "company_mapping_approved": true,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null,
+      "application_url_candidate": "https://www.exactpi.nl/vacature/sales-coordinator-binnendienst-rotterdam-17315/#apply-row"
+    },
+    {
+      "legacy_wp_id": "61009",
+      "company_key": "exactpi",
+      "company_mapping_approved": false,
+      "salary_period": null,
+      "salary_currency": null,
+      "salary_basis": null,
+      "salary_evidence": null
+    }
+  ],
+  "source_company_key": "yer"
+}

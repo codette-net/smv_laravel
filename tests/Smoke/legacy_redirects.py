@@ -57,12 +57,16 @@ def main():
                 continue
             if row["action"] != "301":
                 continue
-            check(base, "GET", source, 301, target)
+            variants = {source}
             if source.rstrip("/") != target:
-                check(base, "HEAD", source.rstrip("/") + TRACKING_QUERY, 301, target + TRACKING_QUERY)
-                checks += 1
+                variants.add(source.rstrip("/"))
+            for variant in sorted(variants):
+                for method in ("GET", "HEAD"):
+                    check(base, method, variant, 301, target)
+                    check(base, method, variant + TRACKING_QUERY, 301, target + TRACKING_QUERY)
+                    checks += 2
             check(base, "GET", target, 200)
-            checks += 2
+            checks += 1
     for source in ("/jobs-2/unmapped", "/vacature/marketing-specialist-stage"):
         check(base, "GET", source, 404)
         checks += 1

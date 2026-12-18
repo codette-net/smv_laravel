@@ -489,3 +489,22 @@ screen-reader reading order. Superior snapshots already configured at +20 retain
 no historical purchase, credit or cosmetic flag is rewritten. Staff banners have editorial
 configuration authority, not a modeled paid banner entitlement. Do not execute mutating fixture
 preparation against shared staging. SMV-091 remains the separate release gate.
+
+
+## Selected legacy migration acceptance (SMV-073A)
+
+The owner chose draft-first. No real import or browser run was executed. Automated
+Filament tests cover saving incomplete legacy drafts, editing description/location/URL/
+Company/featured/media/taxonomy, preserved edits on reruns, individual admin publication,
+editor refusal and the unchanged manual-draft credit guard. See the
+[SMV-073A review](SMV_073A_SELECTED_LEGACY_MIGRATION_REVIEW.md).
+
+After a separately approved import into an isolated acceptance environment, verify all
+11 selected drafts and private ownerless Companies/placeholders stay absent from public
+lists, details and sitemaps. Complete each record directly in Filament. An admin approves
+Company visibility and then publication individually, without enabling the import source
+or purchasing credits. Check original slugs/dates, sanitized descriptions, annual/monthly
+salary, editable featured presentation without ranking entitlement, application journeys
+and expiry handling. Do not submit a real application during smoke. Finally verify each
+old permalink and single-hop destination to a now-public Vacancy before deploying any
+redirect. Drafts are not redirect targets. This checklist authorizes no real import or deploy.

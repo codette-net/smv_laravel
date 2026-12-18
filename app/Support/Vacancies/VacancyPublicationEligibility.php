@@ -5,6 +5,7 @@ namespace App\Support\Vacancies;
 use App\Enums\CompanyStatus;
 use App\Enums\PlacementCreditStatus;
 use App\Enums\VacancyStatus;
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\PlacementCredit;
 use App\Models\Vacancy;
 
@@ -20,6 +21,10 @@ class VacancyPublicationEligibility
     {
         if ($vacancy === null) {
             return self::MANUAL_DRAFT_GUIDANCE;
+        }
+
+        if (SelectedLegacyVacancyMigration::isDraftFirst($vacancy)) {
+            return 'Eenmalige legacyvacature: bewerk het concept en laat een beheerder bedrijf en publicatie per vacature goedkeuren. Een nieuw betaald credit is niet nodig.';
         }
 
         if ($vacancy->import_source_id !== null) {
@@ -54,6 +59,10 @@ class VacancyPublicationEligibility
 
     public function creditSummary(Vacancy $vacancy): string
     {
+        if (SelectedLegacyVacancyMigration::isDraftFirst($vacancy)) {
+            return 'Eenmalige legacyvacature: bewerk het concept en laat een beheerder bedrijf en publicatie per vacature goedkeuren. Een nieuw betaald credit is niet nodig.';
+        }
+
         if ($vacancy->import_source_id !== null) {
             return 'Importvacature: creditkoppeling verloopt via het goedgekeurde importbeleid.';
         }

@@ -40,6 +40,7 @@ class BlogPost extends Model implements HasMedia
         return [
             'status' => BlogPostStatus::class,
             'published_at' => 'datetime',
+            'legacy_import_metadata' => 'array',
         ];
     }
 

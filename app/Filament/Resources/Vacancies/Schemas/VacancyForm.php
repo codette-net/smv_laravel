@@ -8,6 +8,7 @@ use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
 use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\Category;
 use App\Models\Vacancy;
 use App\Support\Vacancies\VacancyPublicationEligibility;
@@ -99,7 +100,7 @@ class VacancyForm
                         DateTimePicker::make('deadline_at')
                             ->label('Solliciteren mogelijk tot')
                             ->helperText('Dit is een exact datum- en tijdstip in de applicatietijdzone (UTC). Vanaf dit moment kunnen kandidaten niet meer solliciteren en is de vacature niet meer publiek zichtbaar.')
-                            ->default(fn () => now()->addMonths(2)),
+                            ->default(fn (?Vacancy $record) => $record !== null && SelectedLegacyVacancyMigration::isDraftFirst($record) ? null : now()->addMonths(2)),
                     ]),
                 Section::make('Taxonomie en tags')
                     ->description('Gebruik vaste taxonomieën voor filterbare vacaturekenmerken en tags alleen voor vrije, beschrijvende onderwerpen.')
@@ -116,8 +117,8 @@ class VacancyForm
                     ->schema([
                         RichEditor::make('description')
                             ->label('Beschrijving')
-                            ->required()
-                            ->minLength(50)
+                            ->required(fn (Get $get, ?Vacancy $record): bool => ! self::incompleteLegacyDraft($get, $record))
+                            ->minLength(fn (Get $get, ?Vacancy $record): ?int => self::incompleteLegacyDraft($get, $record) ? null : 50)
                             ->maxLength(20000)
                             ->toolbarButtons([
                                 ['bold', 'italic', 'link'],
@@ -229,17 +230,19 @@ class VacancyForm
                             ->email(fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::Email))
                             ->maxLength(255)
                             ->visible(fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::Email))
-                            ->required(fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::Email)),
+                            ->required(fn (Get $get, ?Vacancy $record): bool => self::applicationModeIs($get, ApplicationMode::Email) && ! self::incompleteLegacyDraft($get, $record)),
                         TextInput::make('application_url')
                             ->label('Externe sollicitatielink')
                             ->url(fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::External))
                             ->rule('url:http,https', fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::External))
                             ->maxLength(2048)
                             ->visible(fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::External))
-                            ->required(fn (Get $get): bool => self::applicationModeIs($get, ApplicationMode::External)),
+                            ->required(fn (Get $get, ?Vacancy $record): bool => self::applicationModeIs($get, ApplicationMode::External) && ! self::incompleteLegacyDraft($get, $record)),
                     ]),
                 Section::make('Import en bron')
-                    ->description('Deze vacature wordt beheerd door een externe feed. Geïmporteerde velden kunnen bij een volgende import worden overschreven. Voor permanente redactionele controle is een afzonderlijke handmatige vacature nodig.')
+                    ->description(fn (?Vacancy $record): string => $record !== null && SelectedLegacyVacancyMigration::isDraftFirst($record)
+                        ? 'Deze vacature is eenmalig uit WordPress overgenomen. Je kunt de inhoud hier bewerken; opnieuw importeren overschrijft je wijzigingen niet.'
+                        : 'Deze vacature wordt beheerd door een externe feed. Geïmporteerde velden kunnen bij een volgende import worden overschreven. Voor permanente redactionele controle is een afzonderlijke handmatige vacature nodig.')
                     ->columns(2)
                     ->visible(fn (?Vacancy $record): bool => $record?->import_source_id !== null)
                     ->schema([
@@ -300,6 +303,12 @@ class VacancyForm
                 Rule::exists('categories', 'id')->where('type', $type->value),
             ])
             ->dehydrated(false);
+    }
+
+    private static function incompleteLegacyDraft(Get $get, ?Vacancy $record): bool
+    {
+        return $record !== null && SelectedLegacyVacancyMigration::isDraftFirst($record)
+            && in_array($get('status'), [VacancyStatus::Draft, VacancyStatus::Draft->value], true);
     }
 
     private static function applicationModeIs(Get $get, ApplicationMode $mode): bool

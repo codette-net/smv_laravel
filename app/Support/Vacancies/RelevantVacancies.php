@@ -3,6 +3,7 @@
 namespace App\Support\Vacancies;
 
 use App\Enums\CategoryType;
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\BlogPost;
 use App\Models\Company;
 use App\Models\User;
@@ -13,6 +14,9 @@ use Illuminate\Database\Eloquent\Collection;
 class RelevantVacancies
 {
     private const DEFAULT_LIMIT = 6;
+
+    // Imported legacy styling is approved presentation, not an editorial ranking grant.
+    private const EDITORIAL_FEATURED = 'CASE WHEN vacancies.source_product_code = ? THEN 0 ELSE vacancies.is_featured END';
 
     /** @return Collection<int, Vacancy> */
     public function forVacancy(Vacancy $vacancy, ?User $user = null, int $limit = self::DEFAULT_LIMIT): Collection
@@ -46,7 +50,7 @@ class RelevantVacancies
                 'CASE WHEN company_id = ? THEN 0 WHEN shares_function_area = 1 THEN 1 ELSE 2 END',
                 [$vacancy->company_id],
             )
-            ->orderByDesc('is_featured')
+            ->orderByRaw(self::EDITORIAL_FEATURED.' DESC', [SelectedLegacyVacancyMigration::CONTRACT])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit($limit)
@@ -58,7 +62,7 @@ class RelevantVacancies
     {
         return $this->publicQuery($user)
             ->whereBelongsTo($company)
-            ->orderByDesc('is_featured')
+            ->orderByRaw(self::EDITORIAL_FEATURED.' DESC', [SelectedLegacyVacancyMigration::CONTRACT])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit($limit)
@@ -91,7 +95,7 @@ class RelevantVacancies
                     ->whereKey($functionAreaIds),
             ])
             ->orderByRaw('CASE WHEN is_manual_blog_match = 1 THEN 0 WHEN shares_function_area = 1 THEN 1 ELSE 2 END')
-            ->orderByRaw('CASE WHEN is_manual_blog_match = 1 OR is_featured = 1 THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN is_manual_blog_match = 1 OR ('.self::EDITORIAL_FEATURED.') = 1 THEN 0 ELSE 1 END', [SelectedLegacyVacancyMigration::CONTRACT])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit($limit)

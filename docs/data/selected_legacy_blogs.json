@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "csv_sha256": "88362e8382db1935a63c7ad73bb98ba21056bf732ca5e6c74a32c6055860cd6e",
+  "timezone": "Europe/Amsterdam",
+  "records": [
+    {
+      "legacy_wp_id": "61080",
+      "slug": "beste-verkoper-praten-of-luisteren",
+      "categories": [
+        "Sales",
+        "Persoonlijke Ontwikkeling"
+      ],
+      "tags": [
+        "Adviserend verkopen",
+        "Salesvaardigheden",
+        "Accountmanagement"
+      ],
+      "function_areas": [
+        "Sales",
+        "Accountmanagement"
+      ]
+    },
+    {
+      "legacy_wp_id": "61071",
+      "slug": "denken-in-salesfunnels",
+      "categories": [
+        "Sales",
+        "Marketing"
+      ],
+      "tags": [
+        "Salesfunnel",
+        "CRM",
+        "Leadgeneratie",
+        "Marketing automation"
+      ],
+      "function_areas": [
+        "Sales",
+        "Marketing",
+        "Business Development"
+      ]
+    },
+    {
+      "legacy_wp_id": "61021",
+      "slug": "waarom-echte-kpis-onmisbaar-zijn-in-het-moderne-bedrijfsleven",
+      "categories": [
+        "Sales",
+        "Marketing"
+      ],
+      "tags": [
+        "KPI",
+        "CRM",
+        "Conversieoptimalisatie"
+      ],
+      "function_areas": [
+        "Sales",
+        "Marketing"
+      ]
+    },
+    {
+      "legacy_wp_id": "61012",
+      "slug": "een-goed-sollicitatiegesprek-draait-om-meer-dan-alleen-jezelf-verkopen-hier-zijn-salesmanagers-vandaag-de-dag-naar-op-zoek",
+      "categories": [
+        "Sollicitatietips",
+        "Carrière"
+      ],
+      "tags": [
+        "Solliciteren",
+        "Salescarrière"
+      ],
+      "function_areas": [
+        "Sales",
+        "Accountmanagement"
+      ]
+    },
+    {
+      "legacy_wp_id": "60981",
+      "slug": "waarom-je-vanuit-goeie-sales-zo-ver-mogelijk-weg-wilt-blijven-van-het-geven-van-korting",
+      "categories": [
+        "Sales"
+      ],
+      "tags": [
+        "Onderhandelen",
+        "Waardegericht verkopen",
+        "Salesvaardigheden"
+      ],
+      "function_areas": [
+        "Sales",
+        "Accountmanagement"
+      ]
+    },
+    {
+      "legacy_wp_id": "60936",
+      "slug": "wat-zijn-vandaag-de-dag-de-meest-succesvolle-manieren-om-goeie-leads-toe-te-voegen-aan-je-funnel-pijplijn",
+      "categories": [
+        "Sales",
+        "Marketing"
+      ],
+      "tags": [
+        "Leadgeneratie",
+        "B2B",
+        "Contentmarketing",
+        "Conversieoptimalisatie"
+      ],
+      "function_areas": [
+        "Sales",
+        "Marketing",
+        "Business Development"
+      ]
+    },
+    {
+      "legacy_wp_id": "4257",
+      "slug": "marketing-baan-bij-een-topbedrijf",
+      "categories": [
+        "Carrière",
+        "Sollicitatietips"
+      ],
+      "tags": [
+        "Solliciteren",
+        "Marketingcarrière"
+      ],
+      "function_areas": [
+        "Marketing"
+      ]
+    },
+    {
+      "legacy_wp_id": "3954",
+      "slug": "marketing-manager-worden",
+      "categories": [
+        "Carrière",
+        "Marketing"
+      ],
+      "tags": [
+        "Marketingcarrière",
+        "Doorgroeien",
+        "Leiderschap"
+      ],
+      "function_areas": [
+        "Marketing"
+      ]
+    },
+    {
+      "legacy_wp_id": "3884",
+      "slug": "telesales-tips-voor-beginners",
+      "categories": [
+        "Sales",
+        "Carrière"
+      ],
+      "tags": [
+        "Telesales",
+        "Salesvaardigheden",
+        "Salescarrière"
+      ],
+      "function_areas": [
+        "Sales"
+      ]
+    },
+    {
+      "legacy_wp_id": "3006",
+      "slug": "starten-in-sales",
+      "categories": [
+        "Sales",
+        "Carrière"
+      ],
+      "tags": [
+        "Salescarrière",
+        "Acquisitie",
+        "Salesvaardigheden"
+      ],
+      "function_areas": [
+        "Sales"
+      ]
+    }
+  ]
+}
