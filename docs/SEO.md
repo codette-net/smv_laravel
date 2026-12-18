@@ -125,7 +125,9 @@ archive. Company-category values remain separate and never create Sector archive
 
 The native Blog now uses the shared metadata, canonical, Open Graph, BlogPosting
 structured-data and sitemap foundation. Only published, non-future posts are public or
-included in the sitemap. WordPress articles are not migrated in the MVP.
+included in the sitemap. The ten selected WordPress additions can be imported as
+drafts through the [operator guide](SELECTED_LEGACY_BLOG_IMPORT.md). Their redirects
+remain candidates until actual legacy permalinks and published destinations are verified.
 
 BlogPosting JSON-LD includes non-empty `articleSection` values from `blog_category`
 Categories and `keywords` from typed `blog` tags. Category and tag archives have their

@@ -5,7 +5,9 @@
 Provide a simple content module that can be managed comfortably through Filament and used for September presentation content plus ongoing SEO/content work.
 
 Blog is part of the MVP and is implemented as a compact native Laravel/Filament module.
-Old WordPress articles are deliberately not migrated or imported.
+The original eight supplied articles remain seed content. A separately invoked,
+draft-first CLI import now supports the ten explicitly selected WordPress additions;
+it never updates existing articles. See [the operator guide](SELECTED_LEGACY_BLOG_IMPORT.md).
 
 ## Delivery priority
 
@@ -76,7 +78,8 @@ and Vacancies of non-public Companies are excluded, and unrelated Vacancies are 
 Taxonomy selectors synchronize only their own Category type.
 
 The feature deliberately does not infer from Blog category/tag names, free text or AI. WordPress Blog
-import remains a separate future migration decision.
+import uses the explicit reviewed mapping in `docs/data/selected_legacy_blogs.json`.
+It does not infer taxonomy from the imported prose.
 
 ## Explicitly out of scope
 
