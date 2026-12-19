@@ -8,9 +8,9 @@
         <p><strong>Betalingsreferentie:</strong> {{ $payload['payment_reference'] }}</p>
     @endif
     @if ($payload['placement_rights']['requires_review'] > 0)
-        <p>Een of meer gekoppelde plaatsingsrechten vereisen handmatige controle. De terugbetaling wijzigt de publicatiestatus van een vacature niet automatisch.</p>
+        <p>Een of meer gekoppelde credits vereisen handmatige controle. De terugbetaling wijzigt de publicatiestatus van een vacature niet automatisch.</p>
     @else
-        <p>Niet-gebruikte plaatsingsrechten uit deze bestelling zijn ingetrokken. Er zijn geen plaatsingsrechten hersteld.</p>
+        <p>Niet-gebruikte credits uit deze bestelling zijn ingetrokken. Er zijn geen credits hersteld.</p>
     @endif
     <p style="margin:28px 0"><a href="{{ $payload['order_url'] }}" style="background:#1d4ed8;border-radius:8px;color:#ffffff;display:inline-block;font-weight:700;padding:12px 18px;text-decoration:none">Bekijk uw bestelling</a></p>
 </x-mail.transactional-layout>

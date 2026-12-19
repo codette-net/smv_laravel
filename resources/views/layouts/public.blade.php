@@ -34,7 +34,7 @@
     <div class="h-px" id="public-nav-sentinel" aria-hidden="true"></div>
     <x-app.header :dark-at-top="$darkHeaderAtTop" />
 
-    <main class="grow">
+    <main class="grow @yield('main_spacing')">
         @yield('content')
     </main>
 

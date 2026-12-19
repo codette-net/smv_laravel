@@ -137,7 +137,7 @@ test('the homepage applies submitted vacancy filters and keeps its debounced sea
         ->assertSee('data-clear-vacancy-filters href="'.route('home').'"', false)
         ->assertSee('Wis filters')
         ->assertSee('action="'.route('home').'"', false)
-        ->assertSee('x-on:input.debounce.350ms="submitSearch()"', false)
+        ->assertSee('x-on:input="queueSearch()"', false)
         ->assertSee('x-data="vacancyLiveSearch(', false)
         ->assertDontSee('requestSubmit()', false)
         ->assertDontSee('action="'.route('vacancies.index').'"', false);
@@ -251,7 +251,7 @@ test('the vacancy index progressively enhances its shared live-search filter int
         ->assertSee('data-vacancy-sort', false)
         ->assertSee('form="vacancy-filter-form"', false)
         ->assertSee('data-vacancy-card-grid', false)
-        ->assertSee('x-on:input.debounce.350ms="submitSearch()"', false)
+        ->assertSee('x-on:input="queueSearch()"', false)
         ->assertSee('role="status" aria-live="polite"', false)
         ->assertDontSee('requestSubmit()', false)
         ->assertSee('id="aanvullende-filters"', false)

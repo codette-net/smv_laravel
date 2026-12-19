@@ -8,6 +8,8 @@
     <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @endpush
 
+@section('main_spacing', 'pt-16 md:pt-20')
+
 @section('content')
     <article class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
         <a class="inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('blog.index') }}">← Terug naar blog</a>

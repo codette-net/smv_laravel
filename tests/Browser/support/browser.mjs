@@ -5,7 +5,7 @@ import { applicationEnvironment, phpBinary, repositoryRoot } from './environment
 
 const runtimeState = new WeakMap();
 
-export async function guardBrowserRuntime(page) {
+export async function guardBrowserRuntime(page, { javaScriptDisabled = false } = {}) {
     const state = { allowedAborts: [], errors: [], failedRequests: [], serverErrors: [], missingAssets: [], viteAssets: new Set() };
     const baseOrigin = new URL(
         process.env.SMV_BROWSER_MODE === 'staging'
@@ -37,7 +37,12 @@ export async function guardBrowserRuntime(page) {
             const expectedAbort = error === 'net::ERR_ABORTED'
                 && state.allowedAborts.some((pattern) => pattern.test(request.url()));
 
-            if (! expectedAbort) {
+            const expectedDisabledScript = javaScriptDisabled
+                && error === 'csp'
+                && request.resourceType() === 'script'
+                && new URL(request.url()).pathname.startsWith('/build/');
+
+            if (! expectedAbort && ! expectedDisabledScript) {
                 state.failedRequests.push(`${request.method()} ${request.url()}: ${error}`);
             }
         }
@@ -124,10 +129,21 @@ export function authLink(type, email) {
     return result.stdout.trim();
 }
 
+export async function themeColor(page, token) {
+    return page.evaluate(token => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(' + token + ')';
+        document.body.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+    }, token);
+}
+
 export async function publicLogin(page, email, expectedDestination = /\/account(?:$|\?)/) {
     await page.goto('/inloggen');
     await page.getByLabel('E-mailadres').fill(email);
-    await page.getByLabel('Wachtwoord').fill('acceptance-demo-password');
+    await page.locator('input[name="password"]').fill('acceptance-demo-password');
     await page.getByRole('button', { name: 'Inloggen' }).click();
     await expect(page).toHaveURL(expectedDestination);
 }

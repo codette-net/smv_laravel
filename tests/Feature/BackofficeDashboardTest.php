@@ -91,7 +91,7 @@ test('dashboard visibility protects commercial and import data while retaining e
         DB::disableQueryLog();
         expect(array_keys($stats))->toBe(['Vacatures wachten op beoordeling', 'Bedrijven wachten op goedkeuring'])
             ->and($queries)->not->toContain('from "orders"', 'from "placement_credits"', 'from "imports"', 'from "order_operations"');
-        Livewire::test(OperationalAttentionOverview::class)->assertDontSee('Handmatige bestellingen: actie nodig')->assertDontSee('Plaatsingsrechten: controle vereist');
+        Livewire::test(OperationalAttentionOverview::class)->assertDontSee('Handmatige bestellingen: actie nodig')->assertDontSee('Credits: controle vereist');
     }
 })->with([
     ['super-admin', true, true], ['admin', true, true], ['editor', true, false], ['employer', false, false], ['candidate', false, false],

@@ -11,10 +11,13 @@
                 <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">Mijn account</p>
                 <h1 class="mt-2 font-playfair-display text-3xl font-bold text-slate-900">Welkom, {{ auth()->user()->name }}</h1>
                 <p class="mt-3 max-w-2xl leading-7 text-slate-600">
-                    {{ $hasEmployerContext ? 'Beheer uw bedrijven, vacatures, plaatsingsrechten en bestellingen.' : 'Bekijk uw sollicitaties en bewaarde vacatures en bedrijven.' }}
+                    {{ $hasEmployerContext ? 'Beheer uw bedrijven, vacatures, credits en bestellingen.' : 'Bekijk uw sollicitaties en bewaarde vacatures en bedrijven.' }}
                 </p>
             </div>
-            <a class="btn justify-center bg-blue-600 text-white hover:bg-blue-700" href="{{ route('vacancy-placement.index') }}">Vacature plaatsen</a>
+            <div class="flex flex-wrap gap-3">
+                <a class="btn justify-center border border-blue-300 bg-white text-blue-700 hover:bg-blue-50" href="{{ route('account.profile.edit') }}">Profielinstellingen</a>
+                <a class="btn justify-center bg-blue-600 text-white hover:bg-blue-700" href="{{ route('vacancy-placement.index') }}">Vacature plaatsen</a>
+            </div>
         </div>
 
         @if (session('account_status'))
@@ -42,7 +45,7 @@
                             @foreach ([
                                 ['label' => 'Actieve vacatures', 'value' => $employerStats['activeVacancies']],
                                 ['label' => 'In beoordeling', 'value' => $employerStats['awaitingApproval']],
-                                ['label' => 'Beschikbare rechten', 'value' => $employerStats['availableCredits']],
+                                ['label' => 'Beschikbare credits', 'value' => $employerStats['availableCredits']],
                                 ['label' => 'Open aandachtspunten', 'value' => $employerStats['attention']],
                             ] as $stat)
                                 <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -54,7 +57,7 @@
                         <div class="mt-4 flex flex-wrap gap-3">
                             <a class="btn justify-center bg-blue-600 text-white hover:bg-blue-700" href="{{ route('vacancy-placement.index') }}">Nieuwe vacature</a>
                             <a class="btn justify-center border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" href="{{ route('account.vacancies') }}">Mijn vacatures</a>
-                            <a class="btn justify-center border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" href="{{ route('account.placements') }}">Plaatsingsrechten</a>
+                            <a class="btn justify-center border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" href="{{ route('account.placements') }}">Credits</a>
                             <a class="btn justify-center border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" href="{{ route('account.orders.index') }}">Bestellingen</a>
                         </div>
                     </section>
@@ -126,11 +129,11 @@
                         <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                 <div>
-                                    <h2 class="text-xl font-bold text-slate-900" id="placements-heading">Plaatsingsrechten</h2>
+                                    <h2 class="text-xl font-bold text-slate-900" id="placements-heading">Credits</h2>
                                     <p class="mt-2 text-slate-600">{{ $creditCounts['available'] }} beschikbaar · {{ $creditCounts['assigned'] }} toegewezen · {{ $creditCounts['active'] }} actief · {{ $creditCounts['review'] }} vereist controle.</p>
-                                    <p class="mt-2 text-sm leading-6 text-slate-500">Na betaling ontvangt uw bedrijf een recht. Toewijzing publiceert niets; de looptijd start pas wanneer bedrijf en vacature openbaar zijn.</p>
+                                    <p class="mt-2 text-sm leading-6 text-slate-500">Na betaling ontvangt uw bedrijf een credit. Toewijzing publiceert niets; de looptijd start pas wanneer bedrijf en vacature openbaar zijn.</p>
                                 </div>
-                                <a class="inline-flex shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800" href="{{ route('account.placements') }}">Bekijk rechten →</a>
+                                <a class="inline-flex shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800" href="{{ route('account.placements') }}">Bekijk credits →</a>
                             </div>
                         </div>
                     </section>
@@ -188,7 +191,7 @@
                     @if ($hasEmployerContext)
                         <li>Maak conceptvacatures af en dien ze in voor beoordeling.</li>
                         <li>Een pending bedrijf of vacature blokkeert publicatie en de start van een betaalde looptijd.</li>
-                        <li>Controleer open betalingen en plaatsingsrechten met de status ‘Controle vereist’.</li>
+                        <li>Controleer open betalingen en credits met de status ‘Controle vereist’.</li>
                     @else
                         <li><a class="font-semibold text-blue-700 hover:text-blue-800" href="{{ route('vacancies.index') }}">Bekijk alle vacatures →</a></li>
                         <li>Bewaar interessante vacatures en bedrijven om ze hier terug te vinden.</li>

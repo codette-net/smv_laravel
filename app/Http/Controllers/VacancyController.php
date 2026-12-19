@@ -78,8 +78,10 @@ class VacancyController extends Controller
         $vacancies = $vacancies->paginate(12)->withQueryString();
         $activeFilters = $this->activeFilters($filters, $sort);
 
+        $filterErrors = $vacancySearch->validationErrors($filters);
+
         if ($request->header('X-SMV-Search-Results') === '1') {
-            return view('vacancies.partials.search-results', compact('vacancies', 'activeFilters', 'sort', 'sortOptions'));
+            return view('vacancies.partials.search-results', compact('vacancies', 'activeFilters', 'sort', 'sortOptions', 'filterErrors'));
         }
 
         return view('vacancies.index', [
@@ -94,7 +96,7 @@ class VacancyController extends Controller
             'hasFilters' => $hasFilters,
             'hasAdditionalFilters' => $secondaryFilterCount > 0 || $sort !== 'aanbevolen' || $request->boolean('meer_filters'),
             'secondaryFilterCount' => $secondaryFilterCount,
-            'filterErrors' => $vacancySearch->validationErrors($filters),
+            'filterErrors' => $filterErrors,
             'archiveCategory' => $archiveCategory,
             'filterAction' => $archiveCategory?->publicVacancyUrl() ?? route('vacancies.index'),
             'filterBaseline' => $archiveCategory === null ? [] : [$archiveFilter => $archiveCategory->slug],
@@ -223,6 +225,10 @@ class VacancyController extends Controller
     /** @param array<string, string> $filters */
     private function compensationFilterLabel(array $filters): string
     {
+        if (in_array('__ongeldige_invoer__', [$filters['vergoeding'], $filters['bedrag_van'], $filters['bedrag_tot']], true)) {
+            return 'Vergoeding: ongeldige invoer';
+        }
+
         $range = match (true) {
             $filters['bedrag_van'] !== '' && $filters['bedrag_tot'] !== '' => '€ '.$filters['bedrag_van'].' – € '.$filters['bedrag_tot'],
             $filters['bedrag_van'] !== '' => 'vanaf € '.$filters['bedrag_van'],

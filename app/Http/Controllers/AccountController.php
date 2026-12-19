@@ -146,7 +146,7 @@ class AccountController extends Controller
         }
 
         return to_route('account.placements')
-            ->with('account_status', 'Het plaatsingsrecht is aan de vacature toegewezen. Publicatie blijft afhankelijk van beoordeling.');
+            ->with('account_status', 'De credit is aan de vacature toegewezen. Publicatie blijft afhankelijk van beoordeling.');
     }
 
     public function orders(Request $request): View

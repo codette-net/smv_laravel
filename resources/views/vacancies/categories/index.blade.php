@@ -6,7 +6,7 @@
 @section('robots', $hasCategories ? 'index, follow' : 'noindex, follow')
 
 @section('content')
-    <section class="smv-hero-light py-16 md:py-24">
+    <section class="smv-hero-light pb-16 pt-28 md:pb-24 md:pt-36">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <x-seo.breadcrumbs :items="[['label' => 'Vacatures', 'url' => route('vacancies.index')], ['label' => 'Categorieën']]" />
             <h1 class="font-inter text-3xl font-bold text-gray-800 md:text-4xl">Vacatures per categorie</h1>

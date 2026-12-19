@@ -13,11 +13,13 @@
     @if ($featured) data-blog-featured @endif
 >
     @if ($imageUrl)
+        <a class="block overflow-hidden focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('blog.show', $post) }}" aria-label="Lees {{ $post->title }}">
         <img @class([
             'w-full object-cover',
             'h-48' => ! $featured,
             'aspect-[16/9] h-full min-h-56' => $featured,
         ]) src="{{ $imageUrl }}" alt="" loading="lazy">
+        </a>
     @endif
     <div @class(['flex grow flex-col p-6', 'justify-center sm:p-8' => $featured])>
         @if ($post->published_at)
@@ -39,6 +41,6 @@
         @if ($excerpt = \App\Support\Seo\StructuredData::plainText($post->excerpt ?: $post->content))
             <p class="mt-3 leading-6 text-slate-600">{{ Str::limit($excerpt, 180) }}</p>
         @endif
-        <a class="mt-5 inline-flex w-fit font-semibold text-blue-700 transition hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('blog.show', $post) }}">Lees artikel</a>
+        <a class="mt-5 inline-flex w-fit items-center justify-center rounded-lg border border-blue-600 px-4 py-2 font-semibold text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('blog.show', $post) }}">Lees artikel</a>
     </div>
 </article>

@@ -1,0 +1,47 @@
+<?php
+
+use App\Support\Vacancies\FilterAmount;
+
+test('public filter amounts accept only bounded whole amounts with valid thousands grouping', function (string $input, ?int $expected) {
+    expect(FilterAmount::parse($input))->toBe($expected);
+})->with([
+    'plain' => ['3100', 3100],
+    'dot grouping' => ['3.100', 3100],
+    'comma grouping' => ['3,100', 3100],
+    'euro' => ['€3100', 3100],
+    'euro grouped' => ['€ 3.100', 3100],
+    'surrounding spaces' => [' 3100 ', 3100],
+    'unicode spaces' => ["\u{00a0}€\u{202f}3.100\u{00a0}", 3100],
+    'leading zeros' => ['003100', 3100],
+    'minimum' => ['1', 1],
+    'hourly whole amount' => ['€ 85', 85],
+    'multiple groups' => ['1.234.567', 1234567],
+    'multiple comma groups' => ['1,234,567', 1234567],
+    'maximum' => ['2147483647', 2147483647],
+    'maximum grouped' => ['€ 2.147.483.647', 2147483647],
+    'overflow' => ['2147483648', null],
+    'grouped overflow' => ['2,147,483,648', null],
+    'very large' => [str_repeat('9', 100), null],
+    'zero' => ['0', null],
+    'grouped zero' => ['0.000', null],
+    'invalid UTF-8' => ["\xFF", null],
+    'empty' => ['', null],
+    'negative' => ['-3100', null],
+    'positive sign' => ['+3100', null],
+    'fraction comma' => ['31,50', null],
+    'fraction dot' => ['31.50', null],
+    'decimal zeros' => ['3100.00', null],
+    'decimal localized' => ['3.100,00', null],
+    'mixed grouping' => ['1.234,567', null],
+    'malformed grouping' => ['31.00', null],
+    'missing group' => ['3..100', null],
+    'long first group' => ['3100.000', null],
+    'inner spaces' => ['3 100', null],
+    'currency code' => ['EUR 3100', null],
+    'other currency' => ['$3100', null],
+    'suffix euro' => ['3100€', null],
+    'period' => ['3100 per maand', null],
+    'abbreviation' => ['3k', null],
+    'exponent' => ['3.1e3', null],
+    'line break in digits' => ["31\n00", null],
+]);

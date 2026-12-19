@@ -18,9 +18,17 @@ class VacancySearch
             ->map(function (string $default, string $filter) use ($request): string {
                 $value = $request->query($filter, $default);
 
-                return is_scalar($value) || $value === null
+                $value = is_scalar($value) || $value === null
                     ? trim((string) $value)
                     : '__ongeldige_invoer__';
+
+                if (in_array($filter, ['bedrag_van', 'bedrag_tot'], true) && $value !== '') {
+                    $amount = FilterAmount::parse($value);
+
+                    return $amount === null ? $value : (string) $amount;
+                }
+
+                return $value;
             })
             ->all();
     }
@@ -49,7 +57,7 @@ class VacancySearch
         }
 
         foreach (['bedrag_van' => 'Het minimumbedrag', 'bedrag_tot' => 'Het maximumbedrag'] as $field => $label) {
-            if ($filters[$field] !== '' && (! ctype_digit($filters[$field]) || (int) $filters[$field] <= 0)) {
+            if ($filters[$field] !== '' && FilterAmount::parse($filters[$field]) === null) {
                 $errors[$field] = $label.' moet een positief heel bedrag zijn.';
             }
         }

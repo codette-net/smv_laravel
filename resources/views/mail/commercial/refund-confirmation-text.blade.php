@@ -9,9 +9,9 @@ Betalingsreferentie: {{ $commercialNotification->payload['payment_reference'] }}
 @endif
 
 @if ($commercialNotification->payload['placement_rights']['requires_review'] > 0)
-Een of meer gekoppelde plaatsingsrechten vereisen handmatige controle. De terugbetaling wijzigt de publicatiestatus van een vacature niet automatisch.
+Een of meer gekoppelde credits vereisen handmatige controle. De terugbetaling wijzigt de publicatiestatus van een vacature niet automatisch.
 @else
-Niet-gebruikte plaatsingsrechten uit deze bestelling zijn ingetrokken. Er zijn geen plaatsingsrechten hersteld.
+Niet-gebruikte credits uit deze bestelling zijn ingetrokken. Er zijn geen credits hersteld.
 @endif
 
 Bestelling: {{ $commercialNotification->payload['order_url'] }}

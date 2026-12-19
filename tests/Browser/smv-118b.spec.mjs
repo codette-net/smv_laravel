@@ -22,7 +22,7 @@ test('vacancy detail and shared related cards expose the polished accessible pre
         origin: new URL(page.url()).origin,
     });
     await page.getByRole('button', { name: 'Link kopiëren' }).click();
-    await expect(page.getByRole('status')).toHaveText('Link gekopieerd');
+    await expect(page.locator('[data-vacancy-share-controls]').getByRole('status')).toHaveText('Link gekopieerd');
     await expect(page.getByRole('link', { name: 'Delen op LinkedIn' })).toHaveAttribute('href', /linkedin\.com\/sharing/);
 
     const relatedCard = page.locator('[data-related-vacancy-card]').first();

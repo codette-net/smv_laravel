@@ -1,6 +1,7 @@
 @props([
     'vacancy',
     'detailUrl' => null,
+    'imageFit' => null,
 ])
 
 @php
@@ -11,6 +12,8 @@
     $coverUrl = $vacancy->company->publicCoverUrl();
     $logoUrl = $vacancy->company->publicLogoUrl();
     $imageUrl = $coverUrl ?? $logoUrl;
+    $fit = in_array($imageFit, ['contain', 'cover'], true) ? $imageFit : ($coverUrl ? 'cover' : 'contain');
+    $locationLabel = Str::squish((string) $vacancy->location) ?: 'Overal';
     $compensation = $vacancy->compensationSummary();
     $metadataTypes = [
         \App\Enums\CategoryType::employment_type,
@@ -38,7 +41,7 @@
     data-vacancy-card
     data-card-tier="{{ $tier }}"
     @class([
-        'group relative flex h-full min-w-0 overflow-hidden rounded-2xl border bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md',
+        'group relative flex h-full min-w-0 rounded-2xl border bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md',
         'flex-col' => ! $isPremium,
         'flex-col sm:col-span-2 md:grid md:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.35fr)]' => $isPremium,
         'border-slate-200' => $tier === 'standard',
@@ -50,46 +53,50 @@
         <x-vacancy.save-button :vacancy="$vacancy" icon-only />
     </div>
 
-    @if ($isFeatured || $isPremium)
-        <div class="absolute left-3 top-3 z-20 max-w-[calc(100%-4.5rem)]">
-            @if ($isPremium)
-                <x-ui.badge icon="bolt" size="xs" variant="dark">Premium vacature</x-ui.badge>
-            @else
-                <x-ui.badge size="xs" variant="featured">Uitgelicht</x-ui.badge>
-            @endif
-        </div>
-    @endif
-
-    <a
-        data-vacancy-card-media
-        href="{{ $detailUrl ?? '#' }}"
-        @class([
-            'relative flex items-center justify-center overflow-hidden border-b border-slate-100 bg-slate-50',
-            'aspect-[16/9] w-full' => ! $isPremium,
-            'min-h-52 md:h-full' => $isPremium,
-        ])
-    >
-        @if ($imageUrl)
-            <img
-                @class([
-                    'h-full w-full',
-                    'object-cover' => filled($coverUrl),
-                    'object-contain p-6' => blank($coverUrl),
-                    'md:p-8' => $isPremium && blank($coverUrl),
-                ])
-                src="{{ $imageUrl }}"
-                alt="{{ filled($coverUrl) ? 'Beeld van '.$vacancy->company->name : 'Logo van '.$vacancy->company->name }}"
-                loading="lazy"
-            >
-        @else
-            <span class="text-5xl font-bold text-slate-300" aria-hidden="true">
-                {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
+    <div @class(['relative shrink-0', 'md:h-full' => $isPremium])>
+        @if ($isFeatured || $isPremium)
+            <div class="smv-featured-ribbon pointer-events-none absolute -top-1 left-4 z-20 inline-flex size-10 items-center justify-center rounded-xl rounded-tl-none bg-blue-700 text-white shadow-sm" data-featured-ribbon aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">
+                    <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245" />
+                </svg>
+            </div>
+            <span class="pointer-events-none absolute -bottom-3 left-4 z-20 rounded-full border border-blue-800 bg-blue-700 px-3 py-1.5 text-xs font-semibold leading-none text-white" data-featured-badge>
+                {{ $isPremium ? 'Premium vacature' : 'Uitgelicht' }}
             </span>
-            <span class="sr-only">Geen bedrijfsafbeelding beschikbaar</span>
         @endif
-    </a>
 
-    <div @class(['flex min-w-0 grow flex-col p-4', 'md:p-5' => $isPremium])>
+        <a
+            data-vacancy-card-media
+            href="{{ $detailUrl ?? '#' }}"
+            @class([
+                'relative flex items-center justify-center overflow-hidden border-b border-slate-100 bg-white',
+                'aspect-[16/9] w-full rounded-t-2xl' => ! $isPremium,
+                'min-h-52 rounded-t-2xl md:h-full md:rounded-l-2xl md:rounded-tr-none' => $isPremium,
+            ])
+        >
+            @if ($imageUrl)
+                <img
+                    @class([
+                        'h-full w-full',
+                        'object-cover' => $fit === 'cover',
+                        'object-contain p-6' => $fit === 'contain' && ! ($isFeatured || $isPremium),
+                        'object-contain px-14 py-6' => $fit === 'contain' && ($isFeatured || $isPremium),
+                        'md:py-8' => $isPremium && $fit === 'contain',
+                    ])
+                    src="{{ $imageUrl }}"
+                    alt="{{ filled($coverUrl) ? 'Beeld van '.$vacancy->company->name : 'Logo van '.$vacancy->company->name }}"
+                    loading="lazy"
+                >
+            @else
+                <span class="text-5xl font-bold text-slate-300" aria-hidden="true">
+                    {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
+                </span>
+                <span class="sr-only">Geen bedrijfsafbeelding beschikbaar</span>
+            @endif
+        </a>
+    </div>
+
+    <div @class(['flex min-w-0 grow flex-col p-4', 'md:p-5' => $isPremium, 'pt-7 md:pt-7' => $isFeatured || $isPremium])>
         <div class="grow">
             <h2 @class(['font-bold leading-snug tracking-tight text-slate-900 text-balance', 'text-lg' => ! $isPremium, 'text-2xl' => $isPremium])>
                 <a class="transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $detailUrl ?? '#' }}">
@@ -101,15 +108,13 @@
                 {{ $vacancy->company->name }}
             </a>
 
-            @if ($vacancy->location)
-                <p class="mt-3 flex items-center gap-1.5 text-sm text-slate-600" data-vacancy-location>
-                    <svg class="size-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-5.25 6-11a6 6 0 1 0-12 0c0 5.75 6 11 6 11Z" />
-                        <circle cx="12" cy="10" r="2" />
-                    </svg>
-                    {{ $vacancy->location }}
-                </p>
-            @endif
+            <p class="mt-3 flex items-center gap-1.5 text-sm text-slate-600" data-vacancy-location>
+                <svg class="size-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-5.25 6-11a6 6 0 1 0-12 0c0 5.75 6 11 6 11Z" />
+                    <circle cx="12" cy="10" r="2" />
+                </svg>
+                {{ $locationLabel }}
+            </p>
 
             @if ($compensation)
                 <p class="mt-3 text-sm font-semibold leading-5 text-slate-800" data-compensation-summary>

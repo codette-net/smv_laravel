@@ -11,11 +11,11 @@ use App\Models\Vacancy;
 
 class VacancyPublicationEligibility
 {
-    public const EDITOR_BLOCKED_MESSAGE = 'Deze vacature kan worden gepubliceerd zodra een vrijgegeven plaatsingsrecht van dit bedrijf is gekoppeld.';
+    public const EDITOR_BLOCKED_MESSAGE = 'Deze vacature kan worden gepubliceerd zodra een vrijgegeven credit van dit bedrijf is gekoppeld.';
 
-    public const MANUAL_DRAFT_GUIDANCE = 'Je kunt deze vacature alvast als concept opslaan. Publiceren kan zodra een beheerder de plaatsingsrechten heeft vrijgegeven en een geldig plaatsingsrecht aan deze vacature is gekoppeld.';
+    public const MANUAL_DRAFT_GUIDANCE = 'Je kunt deze vacature alvast als concept opslaan. Publiceren kan zodra een beheerder de credits heeft vrijgegeven en een geldige credit aan deze vacature is gekoppeld.';
 
-    public const MANUAL_ELIGIBLE_GUIDANCE = 'Er is een geldig plaatsingsrecht gekoppeld. Deze vacature kan nu worden gepubliceerd.';
+    public const MANUAL_ELIGIBLE_GUIDANCE = 'Er is een geldige credit gekoppeld. Deze vacature kan nu worden gepubliceerd.';
 
     public function publicationGuidance(?Vacancy $vacancy): string
     {

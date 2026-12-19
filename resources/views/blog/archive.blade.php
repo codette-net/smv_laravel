@@ -4,6 +4,8 @@
 @section('meta_description', $metaDescription)
 @section('canonical', $canonical)
 
+@section('main_spacing', 'pt-16 md:pt-20')
+
 @section('content')
     <section class="border-b border-slate-200 bg-white">
         <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">

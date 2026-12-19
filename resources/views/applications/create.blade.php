@@ -4,6 +4,8 @@
 @section('robots', 'noindex, nofollow')
 @section('canonical', route('vacancies.show', $vacancy))
 
+@section('main_spacing', 'pt-16 md:pt-20')
+
 @section('content')
     <section class="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:py-14">
         <a class="text-sm font-semibold text-blue-700 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('vacancies.show', $vacancy) }}">← Terug naar vacature</a>

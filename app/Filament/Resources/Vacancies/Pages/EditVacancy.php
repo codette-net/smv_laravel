@@ -50,7 +50,7 @@ class EditVacancy extends EditRecord
             }
 
             if ($this->record->placementCredits()->exists()) {
-                throw ValidationException::withMessages(['data.company_id' => 'Wijzig het bedrijf niet zolang een plaatsingsrecht aan deze vacature is gekoppeld.']);
+                throw ValidationException::withMessages(['data.company_id' => 'Wijzig het bedrijf niet zolang een credit aan deze vacature is gekoppeld.']);
             }
         }
 

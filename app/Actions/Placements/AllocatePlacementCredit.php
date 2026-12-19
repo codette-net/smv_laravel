@@ -29,7 +29,7 @@ class AllocatePlacementCredit
     public function executeForStaff(User $actor, PlacementCredit $credit, Vacancy $vacancy): PlacementCredit
     {
         if (! $actor->can('manual_placements.allocate')) {
-            throw new InvalidArgumentException('U mag geen handmatige plaatsingsrechten toewijzen.');
+            throw new InvalidArgumentException('U mag geen handmatige credits toewijzen.');
         }
 
         return $this->allocate($credit, $vacancy, null, allowPending: false, requireOrderLink: false);
@@ -54,23 +54,23 @@ class AllocatePlacementCredit
 
             if ($sourceOrder->channel === OrderChannel::ManualInvoice
                 && ($sourceOrder->invoice_issued_at === null || $sourceOrder->placement_credits_released_at === null)) {
-                throw new InvalidArgumentException('Dit handmatige plaatsingsrecht is nog niet vrijgegeven.');
+                throw new InvalidArgumentException('Deze handmatige credit is nog niet vrijgegeven.');
             }
 
             if ($actor !== null && $lockedCredit->company()->value('user_id') !== $actor->id) {
-                throw new InvalidArgumentException('U mag dit plaatsingsrecht niet gebruiken.');
+                throw new InvalidArgumentException('U mag deze credit niet gebruiken.');
             }
 
             if ($lockedCredit->company_id !== $lockedVacancy->company_id) {
-                throw new InvalidArgumentException('Het plaatsingsrecht en de vacature moeten bij hetzelfde bedrijf horen.');
+                throw new InvalidArgumentException('De credit en de vacature moeten bij hetzelfde bedrijf horen.');
             }
 
             if ($lockedCredit->reversed_at !== null) {
-                throw new InvalidArgumentException('Dit plaatsingsrecht is niet meer beschikbaar.');
+                throw new InvalidArgumentException('Deze credit is niet meer beschikbaar.');
             }
 
             if ($lockedCredit->review_required_at !== null) {
-                throw new InvalidArgumentException('Dit plaatsingsrecht vereist eerst handmatige controle.');
+                throw new InvalidArgumentException('Deze credit vereist eerst handmatige controle.');
             }
 
             if ($lockedCredit->vacancy_id !== null) {
@@ -78,7 +78,7 @@ class AllocatePlacementCredit
                     return $lockedCredit;
                 }
 
-                throw new InvalidArgumentException('Dit plaatsingsrecht is al gebruikt.');
+                throw new InvalidArgumentException('Deze credit is al gebruikt.');
             }
 
             $allowedStatuses = $allowPending
@@ -92,15 +92,15 @@ class AllocatePlacementCredit
                 || ! in_array($lockedVacancy->status, $allowedStatuses, true)
                 || $package === null
                 || ($lockedVacancy->placement_package !== null && $lockedVacancy->placement_package !== $package)) {
-                throw new InvalidArgumentException('Deze vacature kan dit plaatsingsrecht niet gebruiken.');
+                throw new InvalidArgumentException('Deze vacature kan deze credit niet gebruiken.');
             }
 
             if ($requireOrderLink && $lockedCredit->orderItem()->value('vacancy_id') !== $lockedVacancy->id) {
-                throw new InvalidArgumentException('Het plaatsingsrecht is niet voor deze betaalde vacature gekocht.');
+                throw new InvalidArgumentException('De credit is niet voor deze betaalde vacature gekocht.');
             }
 
             if (PlacementCredit::query()->where('vacancy_id', $lockedVacancy->id)->exists()) {
-                throw new InvalidArgumentException('Deze vacature heeft al een plaatsingsrecht.');
+                throw new InvalidArgumentException('Deze vacature heeft al een credit.');
             }
 
             $lockedCredit->update([

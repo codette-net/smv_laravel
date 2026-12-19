@@ -49,7 +49,7 @@ class CancelUnpaidOrder
             }
 
             if ($lockedOrder->placementCredits()->exists()) {
-                throw new InvalidArgumentException('Een bestelling met plaatsingsrechten kan niet als onbetaald worden geannuleerd.');
+                throw new InvalidArgumentException('Een bestelling met credits kan niet als onbetaald worden geannuleerd.');
             }
 
             if (! in_array($lockedOrder->status, [OrderStatus::Draft, OrderStatus::Pending, OrderStatus::PendingPayment], true)) {

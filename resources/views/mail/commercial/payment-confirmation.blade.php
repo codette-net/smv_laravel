@@ -25,7 +25,7 @@
         <tr style="font-weight:700"><td>Totaal</td><td align="right">{{ \App\Support\Commerce\Money::format($payload['total_cents'], $payload['currency']) }}</td></tr>
     </table>
 
-    <h2 style="margin-top:26px;font-size:20px">Uw plaatsingsrechten</h2>
+    <h2 style="margin-top:26px;font-size:20px">Uw credits</h2>
     <ul>
         <li><strong>Beschikbaar ({{ $payload['placement_rights']['available'] }}):</strong> gekocht en nog niet aan een vacature gekoppeld.</li>
         <li><strong>Toegewezen ({{ $payload['placement_rights']['assigned'] }}):</strong> gekoppeld aan een vacature; de looptijd is nog niet gestart.</li>
@@ -35,7 +35,7 @@
 
     <p style="margin:28px 0">
         <a href="{{ $orderUrl }}" style="background:#1d4ed8;border-radius:8px;color:#ffffff;display:inline-block;font-weight:700;padding:12px 18px;text-decoration:none">Bekijk bestelling</a>
-        <a href="{{ $placementsUrl }}" style="color:#1d4ed8;display:inline-block;font-weight:700;padding:12px 18px">Bekijk plaatsingsrechten</a>
+        <a href="{{ $placementsUrl }}" style="color:#1d4ed8;display:inline-block;font-weight:700;padding:12px 18px">Bekijk credits</a>
     </p>
     <p style="color:#475569;font-size:14px">Dit is een betalingsbevestiging en geen btw-factuur.</p>
 </x-mail.transactional-layout>

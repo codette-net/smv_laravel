@@ -18,7 +18,7 @@ test('editor cannot publish a commercial manual draft without allocated credit',
 
     await editVacancy(page, 'Browser SMV-123 plaatsing zonder vrijgegeven recht');
     await expect(page.getByText(
-        'Deze vacature kan worden gepubliceerd zodra een vrijgegeven plaatsingsrecht van dit bedrijf is gekoppeld.',
+        'Deze vacature kan worden gepubliceerd zodra een vrijgegeven credit van dit bedrijf is gekoppeld.',
     )).toBeVisible();
     await page.getByLabel('Status').click();
     await expect(page.getByRole('option', { name: 'Gepubliceerd', exact: true })).toHaveCount(0);
@@ -28,7 +28,7 @@ test('editor may publish after a released credit is allocated, without recording
     await staffLogin(page, 'editor@smv-acceptance.test');
     await editVacancy(page, 'Betaalde plaatsing wacht op beoordeling');
     await expect(page.getByText(
-        'Deze vacature kan worden gepubliceerd zodra een vrijgegeven plaatsingsrecht van dit bedrijf is gekoppeld.',
+        'Deze vacature kan worden gepubliceerd zodra een vrijgegeven credit van dit bedrijf is gekoppeld.',
     )).toHaveCount(0);
     await page.getByLabel('Status').click();
     await page.getByRole('option', { name: 'Publiceren', exact: true }).click();
@@ -114,7 +114,7 @@ test('editor retains import review messaging and employer moderation path', asyn
 
     await editVacancy(page, 'Marketingcoördinator per e-mail');
     await expect(page.getByText(
-        'Deze vacature kan worden gepubliceerd zodra een vrijgegeven plaatsingsrecht van dit bedrijf is gekoppeld.',
+        'Deze vacature kan worden gepubliceerd zodra een vrijgegeven credit van dit bedrijf is gekoppeld.',
     )).toHaveCount(0);
 });
 

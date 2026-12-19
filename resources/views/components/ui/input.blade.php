@@ -2,6 +2,7 @@
     'autocomplete' => null,
     'disabled' => false,
     'error' => null,
+    'id' => null,
     'label',
     'name',
     'placeholder' => null,
@@ -11,12 +12,13 @@
     'value' => null,
 ])
 
+@php($id ??= $name)
 @php($errorMessage = $error ?: $errors->first($name))
 
 @php($canReveal = $reveal ?? $type === 'password')
 
 <div @if ($canReveal) x-data="{ visible: false }" @endif>
-    <label class="block text-sm font-medium mb-1" for="{{ $name }}">
+    <label class="block text-sm font-medium mb-1" for="{{ $id }}">
         {{ $label }}
         @if ($required)
             <span class="text-red-500" aria-hidden="true">*</span>
@@ -30,7 +32,7 @@
             'border-red-300' => $errorMessage,
             'dark:disabled:placeholder:text-gray-600 disabled:border-gray-200 dark:disabled:border-gray-700 disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-400 dark:disabled:text-gray-600 disabled:cursor-not-allowed shadow-none' => $disabled,
             ]) }}
-            id="{{ $name }}"
+            id="{{ $id }}"
             name="{{ $name }}"
             type="{{ $type }}"
             @if ($canReveal) x-bind:type="visible ? 'text' : 'password'" @endif
@@ -39,7 +41,7 @@
             @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
             @if ($required) required aria-required="true" @endif
             @if ($disabled) disabled @endif
-            @if ($errorMessage) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif
+            @if ($errorMessage) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
         >
         @if ($canReveal)
             <button
@@ -61,6 +63,6 @@
         @endif
     </div>
     @if ($errorMessage)
-        <p class="text-xs mt-1 text-red-500" id="{{ $name }}-error">{{ $errorMessage }}</p>
+        <p class="text-xs mt-1 text-red-500" id="{{ $id }}-error">{{ $errorMessage }}</p>
     @endif
 </div>

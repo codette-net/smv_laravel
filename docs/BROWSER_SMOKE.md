@@ -508,3 +508,50 @@ salary, editable featured presentation without ranking entitlement, application 
 and expiry handling. Do not submit a real application during smoke. Finally verify each
 old permalink and single-hop destination to a now-public Vacancy before deploying any
 redirect. Drafts are not redirect targets. This checklist authorizes no real import or deploy.
+
+## SMV-127 — Public polish regression
+
+**39 geslaagd**, 1 overgeslagen; Chromium, lokale testdatabase. Command:
+
+    SMV_PHP_BINARY=/usr/bin/php8.3 npm run test:browser -- tests/Browser/smv-127-polish.spec.mjs tests/Browser/public.spec.mjs tests/Browser/accounts.spec.mjs
+
+Includes six new scenarios for both public salary forms, malformed input/live feedback,
+place search/keyboard/empty state/native GET fallback, responsive ribbons and 404/header
+clearance, plus a deliberately delayed response during focus transfer. Existing account
+registration/verification/reset, editor, employer/credit and public regression checks run
+against the runner's isolated SQLite database. Missing local direct-contact configuration
+causes the existing optional contact-links scenario to skip.
+
+Tests now use actual theme tokens and precise control scopes, match current Company cover
+fallback/headings and commercial pagination, and explicitly exercise native/server form
+validation. No general request/console-error exemption was added. Only the deliberately
+JavaScript-disabled context recognizes CSP-blocked local Vite script requests as expected.
+Current Playwright's
+Chromium runtime was installed through the existing test:browser:install script; no
+dependency or lockfile changed. Screenshots are in test-results/smv-127-*.png.
+Physical mobile devices, Safari, Windows and production/MySQL acceptance remain separate.
+
+## SMV-127E — Compensation, sharing and profile feedback
+
+Run the isolated local suite with the repository's existing browser harness:
+
+    SMV_PHP_BINARY=/usr/bin/php8.3 npm run test:browser -- tests/Browser/smv-127e-feedback.spec.mjs
+
+The test-only prepare-smv127e.php requires a testing SQLite database under
+storage/framework/testing. It adds separate EUR/hour wage, EUR/hour rate and missing-currency
+fixtures without changing the commercial default ranking. A dedicated employer exercises
+name/email/signed verification/password changes through the real public forms. Notifications
+use arraymail and the existing signed-link test helper; no external mail/payment is invoked.
+
+Check on homepage and /vacatures: wage 44–55 overlaps 44–100; rate stays separate; keyboard
+steps preserve exact amounts; crossed bounds move together; 777 expands the hourly slider;
+type changes clear amounts; reset and browser Back restore state. Monthly normalization and
+no-JavaScript GET remain covered by smv-127-polish.spec.mjs and feature tests.
+
+Blog-related cards exercise the shared logo resolver, focus-visible tooltip, native share and
+clipboard feedback with exactly one value for each UTM key. Cancelled sharing stays cancelled;
+denied clipboard access offers a focused selectable link. Monthly sliders also run at 375 px
+with exact formatted values and expanding bounds. Contact/advertising screenshots
+cover 375 and 1440 px, and the blog image link reaches the intended article. Existing public,
+account, SMV-118B and SMV-127 tests remain relevant regression checks. Optional production
+contact links should be checked after deployment using the existing configured destinations.

@@ -88,7 +88,7 @@ class ViewVacancy extends ViewRecord
                             ->success()
                             ->send();
                     } catch (InvalidArgumentException $exception) {
-                        Notification::make()->title('Plaatsingsrecht niet toegewezen')->body($exception->getMessage())->danger()->send();
+                        Notification::make()->title('Credit niet toegewezen')->body($exception->getMessage())->danger()->send();
                     }
                 }),
             EditAction::make(),

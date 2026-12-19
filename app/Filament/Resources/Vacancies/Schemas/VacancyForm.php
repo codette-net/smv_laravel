@@ -11,6 +11,7 @@ use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
 use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\Category;
 use App\Models\Vacancy;
+use App\Support\Vacancies\VacancyCompensationInput;
 use App\Support\Vacancies\VacancyPublicationEligibility;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
@@ -29,6 +30,27 @@ class VacancyForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $requiresMetadata = static function (string $prefix, Get $get, ?Vacancy $record): bool {
+            if (blank($get($prefix.'_min')) && blank($get($prefix.'_max'))) {
+                return false;
+            }
+            if ($record === null) {
+                return true;
+            }
+            foreach (['_min', '_max', '_currency', '_period'] as $suffix) {
+                $value = $get($prefix.$suffix);
+                $value = $value instanceof \BackedEnum ? $value->value : $value;
+                if (! is_scalar($value) && $value !== null) {
+                    return true;
+                }
+                if ((string) $value !== (string) $record->getRawOriginal($prefix.$suffix)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
         return $schema
             ->components([
                 Section::make('Algemeen')
@@ -49,7 +71,7 @@ class VacancyForm
                             ->required(),
                         Toggle::make('is_featured')
                             ->label('Uitgelichte opmaak (handmatig)')
-                            ->helperText('Alleen opmaak, geen rankingbonus. Een actief plaatsingsrecht met uitgelicht voordeel levert deze opmaak automatisch; de pakketprioriteit bepaalt de commerciële voorsprong.')
+                            ->helperText('Alleen opmaak, geen rankingbonus. Een actieve credit met uitgelicht voordeel levert deze opmaak automatisch; de pakketprioriteit bepaalt de commerciële voorsprong.')
                             ->default(false),
                         Toggle::make('is_filled')
                             ->label('Vervuld')
@@ -136,6 +158,10 @@ class VacancyForm
                             ->label('Locatie')
                             ->maxLength(255)
                             ->columnSpanFull(),
+                        Placeholder::make('compensation_searchability')
+                            ->label('Zoekbaarheid vergoeding')
+                            ->content(fn (?Vacancy $record): string => app(VacancyCompensationInput::class)->searchabilityMessage($record))
+                            ->columnSpanFull(),
                         TextInput::make('salary_min')
                             ->label('Salaris vanaf')
                             ->numeric()
@@ -148,12 +174,15 @@ class VacancyForm
                             ->minValue(1)
                             ->gte('salary_min'),
                         TextInput::make('salary_currency')
+                            ->required(fn (Get $get, ?Vacancy $record): bool => $requiresMetadata('salary', $get, $record))
+                            ->helperText('EUR is een voorbeeld, geen standaardwaarde. Vul de werkelijke valuta in; het publieke bedragfilter vergelijkt alleen expliciete EUR-bedragen.')
                             ->label('Salarisvaluta')
                             ->maxLength(3)
                             ->rules(['nullable', 'alpha:ascii', 'size:3'])
                             ->placeholder('EUR')
                             ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? strtoupper(trim($state)) : null),
                         Select::make('salary_period')
+                            ->required(fn (Get $get, ?Vacancy $record): bool => $requiresMetadata('salary', $get, $record))
                             ->label('Salarisperiode')
                             ->options(CompensationPeriod::class)
                             ->placeholder('Niet opgegeven'),
@@ -175,12 +204,15 @@ class VacancyForm
                             ->minValue(1)
                             ->gte('rate_min'),
                         TextInput::make('rate_currency')
+                            ->required(fn (Get $get, ?Vacancy $record): bool => $requiresMetadata('rate', $get, $record))
+                            ->helperText('EUR is een voorbeeld, geen standaardwaarde. Vul de werkelijke valuta in; het publieke bedragfilter vergelijkt alleen expliciete EUR-bedragen.')
                             ->label('Tariefvaluta')
                             ->maxLength(3)
                             ->rules(['nullable', 'alpha:ascii', 'size:3'])
                             ->placeholder('EUR')
                             ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? strtoupper(trim($state)) : null),
                         Select::make('rate_period')
+                            ->required(fn (Get $get, ?Vacancy $record): bool => $requiresMetadata('rate', $get, $record))
                             ->label('Tariefperiode')
                             ->options(CompensationPeriod::class)
                             ->placeholder('Niet opgegeven'),

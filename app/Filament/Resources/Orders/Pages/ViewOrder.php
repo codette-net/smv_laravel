@@ -56,7 +56,7 @@ class ViewOrder extends ViewRecord
                     'Stripe ontvangt een verzoek voor het volledige betaalde bedrag van %s, inclusief btw. De providerstatus blijft leidend.%s',
                     Money::format($this->record->total_cents, $this->record->currency),
                     $this->record->placementCredits()->whereNotNull('vacancy_id')->exists()
-                        ? ' Let op: een plaatsingsrecht is al toegewezen of gebruikt en vereist na bevestiging handmatige controle.'
+                        ? ' Let op: een credit is al toegewezen of gebruikt en vereist na bevestiging handmatige controle.'
                         : '',
                 ))
                 ->schema([
