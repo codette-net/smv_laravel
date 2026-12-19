@@ -7,7 +7,11 @@
 @section('header_theme', 'dark')
 
 @section('content')
-    <section class="relative"><div class="pointer-events-none absolute inset-0 -z-10 bg-slate-900 [clip-path:polygon(0_0,_5760px_0,_5760px_calc(100%_-_100px),_0_100%)]" aria-hidden="true"></div>
+    <section class="relative overflow-hidden">
+        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+            <div class="absolute inset-0 bottom-8 bg-slate-900 sm:bottom-12"></div>
+            <x-ui.section-wave class="absolute inset-x-0 bottom-0" />
+        </div>
         <div class="mx-auto max-w-6xl px-4 pb-24 pt-32 text-center sm:px-6 md:pt-40"><p class="text-sm font-semibold uppercase tracking-widest text-blue-300">Inzichten voor je vak</p><h1 class="mt-3 font-playfair-display text-4xl text-slate-100">Blog</h1><p class="mx-auto mt-4 max-w-2xl text-lg text-slate-400">Verdiep je in salescarrière, marketingcarrière, solliciteren, recruitment en ontwikkelingen in het vak.</p></div>
     </section>
 

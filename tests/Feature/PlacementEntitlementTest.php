@@ -354,7 +354,7 @@ test('placement preview can consume an existing credit without creating a duplic
 
     $this->actingAs($owner)->get(route('vacancy-placement.preview', $vacancy))
         ->assertOk()
-        ->assertSee('Beschikbaar plaatsingsrecht')
+        ->assertSee('Beschikbare credit')
         ->assertSee('Standaard · 60 dagen');
 
     $this->post(route('vacancy-placement.submit', $vacancy), [

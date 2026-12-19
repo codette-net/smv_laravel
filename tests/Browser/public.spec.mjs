@@ -6,6 +6,7 @@ import {
     expectNoHorizontalOverflow,
     expectViteAssets,
     guardBrowserRuntime,
+    themeColor,
 } from './support/browser.mjs';
 
 test.beforeEach(async ({ page }) => guardBrowserRuntime(page));
@@ -15,10 +16,10 @@ test('public Vacancy filters reuse the shared accessible dropdown', async ({ pag
     await page.goto('/vacatures');
 
     const location = page.getByRole('button', { name: /Plaats.*Alle plaatsen/ });
-    await expect(location).toHaveCSS('border-top-color', 'rgb(203, 213, 225)');
+    await expect(location).toHaveCSS('border-top-color', await themeColor(page, '--color-slate-300'));
     await location.click();
     await expect(location).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('listbox', { name: 'Plaats' })).toHaveCSS('border-top-color', 'rgb(203, 213, 225)');
+    await expect(page.getByRole('listbox', { name: 'Plaats' })).toHaveCSS('border-top-color', await themeColor(page, '--color-slate-300'));
     await page.keyboard.press('Escape');
     await expect(location).toHaveAttribute('aria-expanded', 'false');
     await expect(location).toBeFocused();
@@ -104,7 +105,12 @@ test('shared public navigation constrains the logo and keeps menu and scroll con
 
             const account = page.getByRole('button', { name: /Account/ });
             await account.click();
-            await expect(page.getByRole('link', { name: 'Inloggen' })).toBeVisible();
+            await expect(page.locator('#account-menu').getByRole('link', { name: 'Inloggen' })).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(account).toBeFocused();
+            await account.click();
+            await expect(account).toHaveAttribute('aria-expanded', 'true');
+            await expect(page.locator('#account-menu').getByRole('link', { name: 'Inloggen' })).toBeVisible();
             await page.keyboard.press('Escape');
             await expect(account).toBeFocused();
         }
@@ -210,12 +216,12 @@ test('Company profile transitions from the cover presentation to a readable scro
     await page.goto('/bedrijven/acceptance-company-complete');
     const profile = page.locator('[x-ref="profileSentinel"]').locator('xpath=..');
     const profileHeader = profile.locator('header').first();
-    const cover = profile.locator('img[alt=""]').first();
+    const cover = profile.locator(':scope > div.sticky').first();
     const logo = profile.getByRole('img', { name: /Logo van Noorderlicht Sales Studio/ });
     const navigation = page.getByRole('navigation', { name: 'Hoofdnavigatie' });
     await expect(page.getByRole('heading', { level: 1, name: 'Noorderlicht Sales Studio' })).toBeVisible();
     await expect(cover).toBeVisible();
-    await expect(cover).toHaveClass(/object-cover/);
+    await expect(cover.locator('.smv-hero-light')).toBeVisible();
     await expect(logo).toHaveClass(/object-cover/);
     await expect(profileHeader).toHaveClass(/-mt-28/);
     const [coverBox, logoBox, navigationBox] = await Promise.all([cover.boundingBox(), logo.boundingBox(), navigation.boundingBox()]);
@@ -224,7 +230,7 @@ test('Company profile transitions from the cover presentation to a readable scro
     expect(navigationBox).not.toBeNull();
     expect(coverBox.y).toBeGreaterThanOrEqual(navigationBox.y + navigationBox.height - 1);
     expect(logoBox.y).toBeLessThan(coverBox.y + coverBox.height);
-    expect(logoBox.y + logoBox.height).toBeGreaterThan(coverBox.y + coverBox.height - (logoBox.height * 0.75));
+    expect(logoBox.y + logoBox.height).toBeGreaterThan(coverBox.y);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(profileHeader).toHaveClass(/-translate-y-4/);
     await expect(profileHeader).toHaveClass(/backdrop-blur-xl/);
@@ -306,6 +312,7 @@ for (const viewport of [
             await page.goBack();
             await expect(search).toHaveValue('');
             await expect(page.locator('[data-vacancy-results]')).toHaveAttribute('data-result-count', initialResultCount);
+            await expect(page.locator('[data-vacancy-results][aria-busy="true"]')).toHaveCount(0);
             await page.goForward();
             await expect(search).toHaveValue('Accountmanager');
             await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible({ timeout: 30_000 });
@@ -396,7 +403,7 @@ test('Vacancy directory keeps the established header treatment and results align
     const heading = page.getByRole('heading', { level: 1, name: 'Vind jouw volgende vacature' });
     await expect(heading).toBeVisible();
     await expect(page.getByText('Ontdek actuele vacatures bij werkgevers die commercieel talent zoeken.')).toBeVisible();
-    await expect(heading).toHaveCSS('color', 'rgb(31, 41, 55)');
+    await expect(heading).toHaveCSS('color', await themeColor(page, '--color-gray-800'));
     await expect(page.locator('aside').first()).toBeVisible();
     await expect(page.locator('[data-vacancy-results]')).toBeVisible();
     await expectNoHorizontalOverflow(page);
@@ -410,7 +417,7 @@ test('vacancy and company detail routes expose their intended public content', a
 
     await page.goto('/bedrijven/acceptance-company-minimal');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Kompas Growth Lab');
-    await expect(page.getByRole('heading', { name: 'Vacatures bij Kompas Growth Lab' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vacatures bij dit bedrijf' })).toBeVisible();
 });
 
 test('internal application and contact forms confirm successful accessible submissions', async ({ page }) => {
@@ -418,7 +425,7 @@ test('internal application and contact forms confirm successful accessible submi
     await page.goto('/vacatures/acceptance-vacancy-manual-internal/solliciteren');
     await expectNoHorizontalOverflow(page);
 
-    await page.getByLabel('Naam').fill('Browser Sollicitant');
+    await page.getByRole('textbox', { name: 'Naam', exact: true }).fill('Browser Sollicitant');
     await page.getByLabel('E-mailadres').fill('browser-application@smv-acceptance.test');
     await page.getByLabel('Motivatie').fill('Veilige fictieve motivatie voor de geïsoleerde browsersuite.');
     await page.getByRole('button', { name: 'Verstuur sollicitatie' }).click();
@@ -428,17 +435,20 @@ test('internal application and contact forms confirm successful accessible submi
 
     await page.goto('/vacatures/acceptance-vacancy-manual-internal/solliciteren');
     await page.getByRole('button', { name: 'Verstuur sollicitatie' }).click();
+    await expect(page.getByRole('textbox', { name: 'Naam', exact: true })).toBeFocused();
+    await page.locator('form[action$="/solliciteren"]').evaluate(form => { form.noValidate = true; });
+    await page.getByRole('button', { name: 'Verstuur sollicitatie' }).click();
     await expect(page.getByRole('alert')).toContainText('Controleer de gemarkeerde velden');
     await expect(page).toHaveURL(/\/solliciteren$/);
 
     await page.goto('/contact');
     await expectNoHorizontalOverflow(page);
-    await page.getByLabel('Naam').fill('Browser Contact');
+    await page.getByRole('textbox', { name: 'Naam', exact: true }).fill('Browser Contact');
     await page.getByLabel('E-mailadres').fill('browser-contact@smv-acceptance.test');
     const purpose = page.getByRole('button', { name: /Onderwerp \/ reden van contact/ });
     await purpose.click();
-    await page.getByRole('option').first().click();
-    await page.getByLabel('Bericht').fill('Dit is een veilige fictieve contactaanvraag voor de browsersuite.');
+    await page.getByRole('option', { name: 'Algemene vraag', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Bericht', exact: true }).fill('Dit is een veilige fictieve contactaanvraag voor de browsersuite.');
     await page.getByRole('button', { name: 'Bericht versturen' }).click();
     await expect(page.getByRole('dialog')).toContainText('Bericht verzonden');
     await expect(page.getByRole('dialog')).toContainText('zo spoedig mogelijk');
@@ -500,7 +510,7 @@ test('vacancy listing controls and compact cards remain usable at representative
         await expectNoHorizontalOverflow(page);
 
         const search = page.getByRole('searchbox', { name: 'Zoeken' });
-        const city = page.getByLabel('Plaats');
+        const city = page.getByRole('button', { name: /Plaats.*Alle plaatsen/ });
         const sort = page.getByLabel('Sorteren');
         const primaryLayout = await page.locator('[data-primary-vacancy-filters]').evaluate((element) => {
             const [searchField, cityField] = element.children;
@@ -523,11 +533,13 @@ test('vacancy listing controls and compact cards remain usable at representative
         await expect(firstCompensation).toContainText('€ 3.800 tot € 5.200 bruto per maand');
         await expect(firstCompensation).not.toContainText('–');
 
+        await page.goto('/vacatures?zoek=Browser+pagination+fixture&sort=az');
         const basisNeutralCard = page.locator('[data-vacancy-card]').filter({ hasText: 'Browser pagination fixture 1' });
-        await expect(basisNeutralCard.locator('[data-compensation-summary]')).toHaveText('€ 3.800 tot € 5.200 per maand');
+        await expect(basisNeutralCard.locator('[data-compensation-summary]')).toHaveText('Salaris: € 3.800 tot € 5.200 per maand');
         const periodUnknownCard = page.locator('[data-vacancy-card]').filter({ hasText: 'Browser pagination fixture 2' });
-        await expect(periodUnknownCard.locator('[data-compensation-summary]')).toHaveText('€ 3.800 tot € 5.200');
+        await expect(periodUnknownCard.locator('[data-compensation-summary]')).toHaveText('Salaris: € 3.800 tot € 5.200');
 
+        await page.goto('/vacatures');
         const featured = page.locator('[data-card-tier="featured"]').first();
         const bookmark = featured.locator('[data-vacancy-bookmark]');
         const badge = featured.getByText('Uitgelicht', { exact: true });

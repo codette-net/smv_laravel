@@ -210,8 +210,8 @@ test('authoritative full refund records one confirmation with accurate credit co
         ->and(CommercialNotification::query()->where('type', CommercialNotificationType::RefundConfirmation->value)->count())->toBe(1)
         ->and((new RefundConfirmationMail($notification))->render())->toContain(
             'volledige terugbetaling',
-            'Niet-gebruikte plaatsingsrechten',
-            'geen plaatsingsrechten hersteld',
+            'Niet-gebruikte credits',
+            'geen credits hersteld',
         );
 });
 

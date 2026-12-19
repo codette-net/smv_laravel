@@ -248,7 +248,7 @@ class ManualPlacementResource extends Resource
                     TextEntry::make('orderItems')
                         ->label('Pakket en aantal besteld')
                         ->state(fn (Order $record): string => $record->orderItems->map(fn ($item): string => sprintf(
-                            '%d × %s · %s per pakket · %d plaatsingsrecht(en) per pakket',
+                            '%d × %s · %s per pakket · %d credit(s) per pakket',
                             $item->quantity,
                             $item->title_snapshot,
                             Money::format($item->price_cents, $item->currency),
@@ -456,7 +456,7 @@ class ManualPlacementResource extends Resource
             ->map(function (PlacementCredit $credit): string {
                 $creditUrl = e(PlacementCreditResource::getUrl('view', ['record' => $credit]));
                 $creditLink = sprintf(
-                    '<a href="%s">Plaatsingsrecht #%d · %s</a>',
+                    '<a href="%s">Credit #%d · %s</a>',
                     $creditUrl,
                     $credit->getKey(),
                     e($credit->status()->getLabel()),

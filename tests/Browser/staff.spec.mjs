@@ -180,7 +180,7 @@ test('staff dashboard presents operational attention', async ({ page }) => {
     await expect(page.getByText('Vacatures wachten op beoordeling')).toBeVisible();
     await expect(page.getByText('Bedrijven wachten op goedkeuring')).toBeVisible();
     await expect(page.getByText('Commerciële acties in behandeling')).toBeVisible();
-    await expect(page.getByText('Plaatsingsrechten: controle vereist')).toBeVisible();
+    await expect(page.getByText('Credits: controle vereist')).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('filament-dashboard-attention.png'), fullPage: true });
 });
 

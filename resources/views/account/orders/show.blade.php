@@ -21,14 +21,14 @@
 
         @if ($order->isManualPlacement())
             <div class="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
-                Deze handmatige plaatsing wordt buiten Stripe om door SMV en uw externe administratie afgehandeld. Factuurstatus en plaatsingsrechten zijn afzonderlijk; deze pagina biedt geen online betaal- of Stripe-herhaalactie.
+                Deze handmatige plaatsing wordt buiten Stripe om door SMV en uw externe administratie afgehandeld. Factuurstatus en credits zijn afzonderlijk; deze pagina biedt geen online betaal- of Stripe-herhaalactie.
                 @if ($order->external_invoice_reference)
                     <span class="mt-2 block">Factuur {{ $order->external_invoice_reference }} · {{ $order->manual_placement_status?->getLabel() }}</span>
                 @endif
             </div>
         @else
             <div class="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
-                Na een bevestigde betaling wordt het plaatsingsrecht veilig aan uw bedrijf toegekend. Een gekoppelde vacature blijft in beoordeling en wordt nooit door de betaling gepubliceerd.
+                Na een bevestigde betaling wordt de credit veilig aan uw bedrijf toegekend. Een gekoppelde vacature blijft in beoordeling en wordt nooit door de betaling gepubliceerd.
             </div>
         @endif
 

@@ -51,7 +51,7 @@ class BulkPublicationEligibility
             }
 
             if ($vacancy->placement_package !== null || $vacancy->placementCredits->isNotEmpty()) {
-                return 'Een importvacature mag geen handmatig commercieel plaatsingsrecht gebruiken.';
+                return 'Een importvacature mag geen handmatige commerciële credit gebruiken.';
             }
         } elseif ($vacancy->status === VacancyStatus::Draft || $vacancy->placement_package !== null || $vacancy->placementCredits->isNotEmpty()) {
             if ($vacancy->placementCredits->count() !== 1) {
@@ -60,13 +60,13 @@ class BulkPublicationEligibility
             $credit = $vacancy->placementCredits->first();
 
             if ($credit->review_required_at !== null) {
-                return 'Het gekoppelde plaatsingsrecht vereist eerst handmatige controle.';
+                return 'De gekoppelde credit vereist eerst handmatige controle.';
             }
             if ($credit->reversed_at !== null) {
-                return 'Het gekoppelde plaatsingsrecht is ingetrokken.';
+                return 'De gekoppelde credit is ingetrokken.';
             }
             if ($credit->expires_at?->lte(now())) {
-                return 'Het gekoppelde plaatsingsrecht is verlopen.';
+                return 'De gekoppelde credit is verlopen.';
             }
 
             // Reuse the existing Company/package check, then reject malformed or unreleased grants.

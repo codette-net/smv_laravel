@@ -856,3 +856,50 @@ can configure includes_featured for future purchases; existing snapshots remain 
 ranking page's read-only benefit/banner columns do not grant rights or change existing policy.
 Editors already have explicit manageRanking and Vacancy edit authority; employers, candidates
 and import operators gain no commercial configuration surface. No paid banner product exists.
+
+## SMV-127 — Public polish and filter input
+
+Public compensation fields share FilterAmount whole-unit normalization on homepage and
+Vacancy index. Dot/comma thousands groups and an optional leading euro sign are accepted;
+fractions/currency or period inference are rejected. The existing comparable compensation
+scopes remain authoritative. Live validation is included in the replaced results region.
+The shared JavaScript owns a cancellable 350 ms debounce so submit/reset/history cannot
+leave a pending input timer that rewrites navigation. Focus is captured at response time.
+
+The existing select-dropdown supports optional searchable place options with unchanged GET
+values and native no-JavaScript fallback. Opening respects focus already moved into an option.
+Vacancy-card media is white; logos contain, Company covers cover, with optional image-fit
+override. Featured ribbons/badges reserve logo/bookmark space. Missing locations show a
+presentation-only Overal fallback. Header/account navigation uses bundled inline Lucide SVGs
+with its license under resources/icons. User-facing placement terminology is Credits.
+Optional layout main_spacing clears headers only on pages that lacked their own spacing.
+The branded Laravel 404 keeps HTTP 404 and noindex. See SMV_127_PUBLIC_UI_REVIEW.md for
+file inventory, verification and the confirmed existing Hostinger app root/deployment steps.
+
+## SMV-127E — Follow-up polish
+
+The existing public compensation fieldset adds two native range inputs alongside the exact
+text inputs. FilterAmount supplies the grammar and integer limit to Alpine; no duplicate
+currency/decimal inference is introduced. Pointer steps are 100 for monthly salaries and 5
+for hourly wages/rates. Keyboard arrows add/subtract that step from the exact current amount.
+Crossing moves the opposite populated endpoint, and an exact value above the initial
+10,000/month or 250/hour range expands the slider ceiling. Unset bounds remain unset in GET.
+Switching compensation kind clears amounts rather than converting units. Reset/history
+reuse vacancyLiveSearch and its select-dropdown-sync event.
+
+Related Company vacancy cards resolve their own publicLogoUrl, including company.media
+already eager-loaded by the public queries. The logo is larger, contained on white and
+closer to the left edge. The independent lower-right share button uses the Vacancy URL,
+deduplicated smv/internal_share/vacancy_share UTM values, native share, clipboard and finally
+a selectable link when clipboard access fails. Existing main links, canonical and outbound
+apply tracking stay independent. The shared tooltip supports keyboard focus; existing
+global reduced-motion CSS also applies to its transitions.
+
+Blog images link to their article and Lees artikel is outlined. PublicContactLinks remains
+the validated source for optional Calendly/WhatsApp destinations. The compact direct-contact
+component appears near advertising hero CTAs and beside the contact form; no embed is used.
+Advertising and the Blog index share the small section-wave. Its path paints only the dark
+upper section, leaving the lower side transparent so the public page gradient continues.
+The rounded featured tab has a small dark fold above the card edge; image links keep their
+own rounded clipping while the outer card leaves the fold visible. Contact retains the
+header's long logo and removes its duplicate square logo. See SMV_127E_PUBLIC_UI_REVIEW.md.

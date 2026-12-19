@@ -2,11 +2,11 @@
 
 @php
     $navigation = [
-        ['label' => 'Home', 'route' => 'home', 'active' => ['home']],
-        ['label' => 'Vacatures', 'route' => 'vacancies.index', 'active' => ['vacancies.*']],
-        ['label' => 'Bedrijven', 'route' => 'companies.index', 'active' => ['companies.*', 'bedrijven.*']],
-        ['label' => 'Blog', 'route' => 'blog.index', 'active' => ['blog.*']],
-        ['label' => 'Adverteren', 'route' => 'advertising', 'active' => ['advertising', 'vacancy-placement.*']],
+        ['label' => 'Home', 'icon' => 'house', 'route' => 'home', 'active' => ['home']],
+        ['label' => 'Vacatures', 'icon' => 'briefcase-business', 'route' => 'vacancies.index', 'active' => ['vacancies.*']],
+        ['label' => 'Bedrijven', 'icon' => 'building-2', 'route' => 'companies.index', 'active' => ['companies.*', 'bedrijven.*']],
+        ['label' => 'Blog', 'icon' => 'newspaper', 'route' => 'blog.index', 'active' => ['blog.*']],
+        ['label' => 'Adverteren', 'icon' => 'megaphone', 'route' => 'advertising', 'active' => ['advertising', 'vacancy-placement.*']],
     ];
     $loginRoute = 'login';
     $user = auth()->user();
@@ -35,11 +35,11 @@
                         @php($isCurrent = request()->routeIs(...$item['active']))
                         <li>
                             <a @class([
-                                'flex items-center border-b-2 border-transparent px-3 py-2 font-medium text-slate-700 transition hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                                'flex items-center gap-1.5 border-b-2 border-transparent px-2 py-2 font-medium text-slate-700 transition hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
                                 'border-blue-700 font-semibold text-blue-800' => $isCurrent,
                             ])
                                href="{{ route($item['route']) }}"
-                               @if ($isCurrent) aria-current="page" @endif>{{ $item['label'] }}</a>
+                               @if ($isCurrent) aria-current="page" @endif><x-ui.icon :name="$item['icon']" />{{ $item['label'] }}</a>
                         </li>
                     @endforeach
 
@@ -48,30 +48,32 @@
             <div class="relative ml-2 hidden shrink-0 justify-end lg:flex lg:justify-self-end" x-data="{ open: false }" data-public-account-control>
                     <button x-ref="accountTrigger" class="flex max-w-44 items-center justify-end truncate rounded-lg px-2 py-2 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" type="button" aria-controls="account-menu" aria-haspopup="true" :aria-expanded="open" x-on:click.prevent="open = ! open">
                         <span class="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-700">
-                            <svg aria-hidden="true" class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6.75a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z" /></svg>
+                            <x-ui.icon name="user-round" />
                         </span>
                         <span class="truncate text-sm font-medium text-slate-700">{{ auth()->user()?->name ?? 'Account' }}</span>
                         <svg class="ml-1 h-3 w-3 shrink-0 fill-current text-slate-400" viewBox="0 0 12 12" aria-hidden="true"><path d="M5.9 11.4.5 6l1.4-1.4 4 4 4-4L11.3 6z" /></svg>
                     </button>
-                    <div class="origin-top-right z-50 absolute top-full right-0 min-w-60 bg-white border border-gray-200 py-1.5 rounded-lg shadow-lg overflow-hidden mt-1" id="account-menu" x-cloak x-show="open" x-on:click.outside="open = false" x-on:keydown.escape.window="if (open) { open = false; $nextTick(() => $refs.accountTrigger.focus()) }" x-transition:enter="transition ease-out duration-200 transform" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-out duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+                    <div class="origin-top-right z-50 absolute top-full right-0 min-w-60 bg-white border border-gray-200 py-1.5 rounded-lg shadow-lg overflow-hidden mt-1" id="account-menu" x-cloak x-show="open" x-on:click.outside="if (! $refs.accountTrigger.contains($event.target)) open = false" x-on:keydown.escape.window="if (open) { open = false; $nextTick(() => $refs.accountTrigger.focus()) }" x-transition:enter="transition ease-out duration-200 transform" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-out duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
                         @auth
                             <div class="border-b border-gray-200 px-3 py-2">
                                 <p class="truncate text-sm font-medium text-gray-800">{{ auth()->user()->name }}</p>
                                 <p class="truncate text-xs text-gray-500">{{ auth()->user()->email }}</p>
                             </div>
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.index') }}" x-on:click="open = false" x-on:focus="open = true">Mijn account</a>
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.applications') }}" x-on:click="open = false">Mijn sollicitaties</a>
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.orders.index') }}" x-on:click="open = false">Mijn bestellingen</a>
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.saved-vacancies') }}" x-on:click="open = false">Bewaarde vacatures</a>
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.saved-companies') }}" x-on:click="open = false">Bewaarde bedrijven</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.index') }}" x-on:click="open = false" x-on:focus="open = true"><x-ui.icon name="user-round" />Mijn account</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.profile.edit') }}" x-on:click="open = false" x-on:focus="open = true"><x-ui.icon name="user-round" />Profielinstellingen</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.applications') }}" x-on:click="open = false"><x-ui.icon name="file-text" />Mijn sollicitaties</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.orders.index') }}" x-on:click="open = false"><x-ui.icon name="shopping-bag" />Mijn bestellingen</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.placements') }}" x-on:click="open = false"><x-ui.icon name="coins" />Mijn credits</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.saved-vacancies') }}" x-on:click="open = false"><x-ui.icon name="bookmark" />Bewaarde vacatures</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('account.saved-companies') }}" x-on:click="open = false"><x-ui.icon name="building-2" />Bewaarde bedrijven</a>
                             @if ($canAccessDashboard)
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('filament.dashboard.pages.dashboard') }}" x-on:click="open = false" x-on:focus="open = true">Dashboard</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('filament.dashboard.pages.dashboard') }}" x-on:click="open = false" x-on:focus="open = true"><x-ui.icon name="layout-dashboard" />Dashboard</a>
                             @endif
-                            <form method="POST" action="{{ route('logout') }}" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault() } else { submitting = true }">@csrf<button class="font-medium text-sm text-gray-600 hover:text-gray-800 block w-full py-1.5 px-3 text-left hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60" type="submit" x-bind:disabled="submitting">Uitloggen</button></form>
+                            <form method="POST" action="{{ route('logout') }}" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault() } else { submitting = true }">@csrf<button class="flex items-center gap-2 font-medium text-sm text-gray-600 hover:text-gray-800 w-full py-1.5 px-3 text-left hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60" type="submit" x-bind:disabled="submitting"><x-ui.icon name="log-out" />Uitloggen</button></form>
                         @else
-                            <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route($loginRoute) }}" x-on:click="open = false" x-on:focus="open = true">Inloggen</a>
+                            <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route($loginRoute) }}" x-on:click="open = false" x-on:focus="open = true"><x-ui.icon name="log-in" />Inloggen</a>
                             @if (Route::has('register'))
-                                <a class="block px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('register') }}" x-on:click="open = false" x-on:focus="open = true">Account aanmaken</a>
+                                <a class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-600" href="{{ route('register') }}" x-on:click="open = false" x-on:focus="open = true"><x-ui.icon name="user-round-plus" />Account aanmaken</a>
                             @endif
                         @endauth
                     </div>
@@ -124,26 +126,28 @@
                         @foreach ($navigation as $item)
                             @php($isCurrent = request()->routeIs(...$item['active']))
                             <li><a @class([
-                                'flex border-b-2 border-transparent px-2 py-1.5 text-slate-700 hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                                'flex items-center gap-2 border-b-2 border-transparent px-2 py-1.5 text-slate-700 hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
                                 'border-blue-700 font-semibold text-blue-800' => $isCurrent,
-                            ]) href="{{ route($item['route']) }}" @if ($isCurrent) aria-current="page" @endif @click="expanded = false">{{ $item['label'] }}</a></li>
+                            ]) href="{{ route($item['route']) }}" @if ($isCurrent) aria-current="page" @endif @click="expanded = false"><x-ui.icon :name="$item['icon']" />{{ $item['label'] }}</a></li>
                         @endforeach
                         <li class="mt-2 border-t border-gray-100 pt-2">
                             @auth
                                 <p class="px-2 py-1.5 text-xs font-medium text-gray-500">{{ auth()->user()->name }}</p>
-                                <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.index') }}">Mijn account</a>
-                                <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.applications') }}">Mijn sollicitaties</a>
-                                <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.orders.index') }}">Mijn bestellingen</a>
-                                <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.saved-vacancies') }}">Bewaarde vacatures</a>
-                                <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.saved-companies') }}">Bewaarde bedrijven</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.index') }}"><x-ui.icon name="user-round" />Mijn account</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.profile.edit') }}"><x-ui.icon name="user-round" />Profielinstellingen</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.applications') }}"><x-ui.icon name="file-text" />Mijn sollicitaties</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.orders.index') }}"><x-ui.icon name="shopping-bag" />Mijn bestellingen</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.placements') }}"><x-ui.icon name="coins" />Mijn credits</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.saved-vacancies') }}"><x-ui.icon name="bookmark" />Bewaarde vacatures</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('account.saved-companies') }}"><x-ui.icon name="building-2" />Bewaarde bedrijven</a>
                                 @if ($canAccessDashboard)
-                                    <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('filament.dashboard.pages.dashboard') }}">Dashboard</a>
+                                    <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('filament.dashboard.pages.dashboard') }}"><x-ui.icon name="layout-dashboard" />Dashboard</a>
                                 @endif
-                                <form method="POST" action="{{ route('logout') }}" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault() } else { submitting = true }">@csrf<button class="flex w-full rounded-lg px-2 py-1.5 text-left text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60" type="submit" x-bind:disabled="submitting">Uitloggen</button></form>
+                                <form method="POST" action="{{ route('logout') }}" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault() } else { submitting = true }">@csrf<button class="flex items-center gap-2 w-full rounded-lg px-2 py-1.5 text-left text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60" type="submit" x-bind:disabled="submitting"><x-ui.icon name="log-out" />Uitloggen</button></form>
                             @else
-                                <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route($loginRoute) }}">Inloggen</a>
+                                <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route($loginRoute) }}"><x-ui.icon name="log-in" />Inloggen</a>
                                 @if (Route::has('register'))
-                                    <a class="flex rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('register') }}">Account aanmaken</a>
+                                    <a class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-gray-700 hover:bg-gray-100" href="{{ route('register') }}"><x-ui.icon name="user-round-plus" />Account aanmaken</a>
                                 @endif
                             @endauth
                         </li>

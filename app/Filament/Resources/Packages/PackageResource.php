@@ -110,7 +110,7 @@ class PackageResource extends Resource
                         ->integer()
                         ->minValue(CommercialPriority::MINIMUM)
                         ->maxValue(CommercialPriority::MAXIMUM)
-                        ->helperText('Alleen via de snapshot van een geldig actief plaatsingsrecht. Superior: +20 inclusief de uitgelichte voorsprong, zonder extra bonus.')
+                        ->helperText('Alleen via de snapshot van een geldige actieve credit. Superior: +20 inclusief de uitgelichte voorsprong, zonder extra bonus.')
                         ->required(),
                     Toggle::make('includes_featured')
                         ->label('Inclusief uitgelichte vacatureopmaak')

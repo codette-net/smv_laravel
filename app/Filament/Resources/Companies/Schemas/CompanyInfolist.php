@@ -90,7 +90,7 @@ class CompanyInfolist
                         TextEntry::make('created_at')->label('Aangemaakt op')->dateTime(),
                         TextEntry::make('updated_at')->label('Bijgewerkt op')->dateTime(),
                     ]),
-                Section::make('Plaatsingsrechten')
+                Section::make('Credits')
                     ->schema([
                         TextEntry::make('placement_credits_summary')
                             ->label('Inventaris')
@@ -105,7 +105,7 @@ class CompanyInfolist
                                     $credit->vacancy?->title ?? '-',
                                 ))
                                 ->join('; '))
-                            ->placeholder('Geen plaatsingsrechten'),
+                            ->placeholder('Geen credits'),
                     ]),
             ]);
     }

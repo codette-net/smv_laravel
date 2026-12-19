@@ -29,7 +29,7 @@ test('admin reviews mixed selection and publishes only the eligible imported vac
     const dialog = page.getByRole('dialog').filter({ hasText: 'Geselecteerde vacatures publiceren' });
     await expect(dialog).toContainText('1 geschikt');
     await expect(dialog).toContainText('2 geblokkeerd');
-    await expect(dialog).toContainText('plaatsingsrecht');
+    await expect(dialog).toContainText('credit');
     await dialog.getByRole('button', { name: 'Geschikte vacatures publiceren' }).click();
     await expect(page.getByText('1 gepubliceerd · 2 overgeslagen · 0 mislukt')).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: 'SMV-124 bulk eligible' })).toContainText('Gepubliceerd');
@@ -84,7 +84,7 @@ test('history and dashboard expose real import counters and current save tables'
 test('editor sees engagement and editorial attention without admin publication or financial import totals', async ({ page }) => {
     await staffLogin(page, 'editor@smv-acceptance.test');
     await expect(page.getByText('Actuele bewaarstatistieken')).toBeVisible();
-    for (const label of ['Handmatige bestellingen: actie nodig', 'Plaatsingsrechten: controle vereist', 'Recente importruns']) {
+    for (const label of ['Handmatige bestellingen: actie nodig', 'Credits: controle vereist', 'Recente importruns']) {
         await expect(page.getByText(label, { exact: true })).toHaveCount(0);
     }
     await page.goto('/dashboard/vacancies');

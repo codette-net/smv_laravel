@@ -79,7 +79,7 @@ class OperationalAttentionOverview extends StatsOverviewWidget
                 ->description('Annuleringen en terugbetalingen met bestaande operationele status')
                 ->url(OrderResource::getUrl('index'))
                 ->color($commercialReviews > 0 ? 'warning' : 'success'),
-            Stat::make('Plaatsingsrechten: controle vereist', $placementReviews)
+            Stat::make('Credits: controle vereist', $placementReviews)
                 ->description('Na terugbetaling of een andere bestaande controlesituatie')
                 ->url(PlacementCreditResource::getUrl('index', ['filters' => ['credit_status' => ['value' => 'requires_review']]]))
                 ->color($placementReviews > 0 ? 'warning' : 'success'),

@@ -18,7 +18,7 @@ final class PlacementCreditPresentation
         }
 
         if ($status === PlacementCreditStatus::Reversed) {
-            return 'Dit ongebruikte plaatsingsrecht is na de terugbetaling ingetrokken.';
+            return 'Deze ongebruikte credit is na de terugbetaling ingetrokken.';
         }
 
         if ($status === PlacementCreditStatus::Expired) {

@@ -13,7 +13,7 @@ Netto: {{ \App\Support\Commerce\Money::format($commercialNotification->payload['
 Btw: {{ \App\Support\Commerce\Money::format($commercialNotification->payload['vat_cents'], $commercialNotification->payload['currency']) }}
 Totaal: {{ \App\Support\Commerce\Money::format($commercialNotification->payload['total_cents'], $commercialNotification->payload['currency']) }}
 
-Plaatsingsrechten:
+Credits:
 - Beschikbaar: {{ $commercialNotification->payload['placement_rights']['available'] }} (gekocht, nog niet toegewezen)
 - Toegewezen: {{ $commercialNotification->payload['placement_rights']['assigned'] }} (gekoppeld, nog niet actief)
 - Actief: {{ $commercialNotification->payload['placement_rights']['active'] }}
@@ -22,6 +22,6 @@ Een geslaagde betaling garandeert niet dat een vacature direct wordt gepubliceer
 Dit bericht is een betalingsbevestiging en geen btw-factuur.
 
 Bestelling: {{ route('account.orders.show', $commercialNotification->order_id) }}
-Plaatsingsrechten: {{ route('account.placements') }}
+Credits: {{ route('account.placements') }}
 
 Sales en Marketing Vacatures

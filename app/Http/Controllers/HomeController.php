@@ -28,8 +28,10 @@ class HomeController extends Controller
             ->paginate(6)
             ->withQueryString();
 
+        $filterErrors = $vacancySearch->validationErrors($filters);
+
         if ($request->header('X-SMV-Search-Results') === '1') {
-            return view('home.partials.vacancy-results', compact('vacancies', 'hasFilters', 'sort', 'sortOptions'));
+            return view('home.partials.vacancy-results', compact('vacancies', 'hasFilters', 'sort', 'sortOptions', 'filterErrors'));
         }
 
         $latestBlogPosts = BlogPost::query()
@@ -82,7 +84,7 @@ class HomeController extends Controller
             'hasFilters' => $hasFilters,
             'hasAdditionalFilters' => $hasAdditionalFilters,
             'secondaryFilterCount' => $secondaryFilterCount,
-            'filterErrors' => $vacancySearch->validationErrors($filters),
+            'filterErrors' => $filterErrors,
         ]);
     }
 }

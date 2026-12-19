@@ -20,7 +20,7 @@
             <div class="relative">
                 <input class="form-input {{ $controlClasses }} pl-9" id="zoek" name="zoek" type="search"
                        value="{{ $filters['zoek'] }}" placeholder="Functie of bedrijf"
-                       @if ($autoSubmit) x-on:input="queueSearch()" x-on:input.debounce.350ms="submitSearch()" @endif>
+                       @if ($autoSubmit) x-on:input="queueSearch()" @endif>
                 <button class="absolute inset-0 right-auto group" type="submit" aria-label="Zoeken">
                     <span class="sr-only">Zoeken</span>
                     <svg class="ml-3 mr-2 shrink-0 fill-current text-gray-400 group-hover:text-gray-500" width="16"
@@ -37,6 +37,8 @@
             id="locatie"
             name="locatie"
             label="Plaats"
+            searchable
+            search-placeholder="Zoek een plaats"
             placeholder="Alle plaatsen"
             :options="collect($locations)->mapWithKeys(fn ($location) => [$location => $location])->all()"
             :value="$filters['locatie']"
@@ -95,7 +97,9 @@
                     </div>
                 @endforeach
 
-                <fieldset class="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 p-4 @min-[360px]:col-span-2">
+                <fieldset class="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 p-4 @min-[360px]:col-span-2"
+                          x-data="compensationRange({ mode: @js($filters['vergoeding']), minimum: @js($filters['bedrag_van'] === '__ongeldige_invoer__' ? '' : $filters['bedrag_van']), maximum: @js($filters['bedrag_tot'] === '__ongeldige_invoer__' ? '' : $filters['bedrag_tot']), rule: @js(['pattern' => \App\Support\Vacancies\FilterAmount::PATTERN, 'spaces' => \App\Support\Vacancies\FilterAmount::SPACES, 'maximum' => \App\Support\Vacancies\FilterAmount::MAXIMUM]) })"
+                          x-on:select-dropdown-sync.window="syncFromForm()" data-compensation-range>
                     <legend class="px-1 text-sm font-semibold text-gray-800">Salaris of tarief</legend>
                     <div class="col-span-full">
                         <x-ui.select-dropdown
@@ -105,24 +109,31 @@
                             placeholder="Kies salaris of tarief"
                             :options="['maand' => 'Bruto maandsalaris (EUR, FTE)', 'uurloon' => 'Bruto uurloon (EUR)', 'uurtarief' => 'ZZP-uurtarief (EUR)']"
                             :value="$filters['vergoeding']"
-                            :error="$filterErrors['vergoeding'] ?? null"
-                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+                            x-on:change="changeMode($event.target.value); {{ $autoSubmit ? '$nextTick(() => submitSearch())' : '' }}"
                         />
                         <p class="mt-1 text-xs text-gray-500" id="vergoeding-uitleg">Maandsalaris, uurloon en ZZP-uurtarief worden
                             nooit naar elkaar omgerekend.</p>
                     </div>
                     @foreach (['bedrag_van' => 'Vanaf', 'bedrag_tot' => 'Tot en met'] as $field => $label)
+                        @php($bound = $field === 'bedrag_van' ? 'minimum' : 'maximum')
                         <div>
                             <label class="mb-1 block text-sm font-medium" for="{{ $field }}">{{ $label }}</label>
                             <input class="form-input {{ $controlClasses }}" id="{{ $field }}" name="{{ $field }}"
-                                   type="number" min="1" step="1" inputmode="numeric" value="{{ $filters[$field] }}"
-                                   @if ($autoSubmit) x-on:change="submitSearch()"
-                                   @endif @if(isset($filterErrors[$field])) aria-invalid="true"
-                                   aria-describedby="{{ $field }}-error" @endif>
-                            @if (isset($filterErrors[$field]))
-                                <p class="mt-1 text-xs text-red-600" id="{{ $field }}-error"
-                                   role="alert">{{ $filterErrors[$field] }}</p>
-                            @endif
+                                   x-ref="{{ $bound }}" x-bind:value="{{ $bound }}"
+                                   type="text" inputmode="numeric" placeholder="3100" value="{{ $filters[$field] === '__ongeldige_invoer__' ? '' : $filters[$field] }}"
+                                   x-on:input="typed(@js($bound), $event.target.value); {{ $autoSubmit ? 'queueSearch()' : '' }}"
+                                   @if(isset($filterErrors[$field])) aria-invalid="true"
+                                   aria-describedby="filter-error-{{ $field }}" @endif>
+                            <input class="form-range mt-2 h-8 w-full accent-blue-700" type="range" min="0" step="any"
+                                   aria-label="{{ $field === 'bedrag_van' ? 'Minimum schuifregelaar' : 'Maximum schuifregelaar' }}"
+                                   x-bind:max="ceiling" x-bind:value="{{ $bound }}Value" x-bind:disabled="! enabled"
+                                   x-bind:aria-valuetext="{{ $bound }} ? '€ ' + {{ $bound }} : @js($field === 'bedrag_van' ? 'Geen minimum' : 'Geen maximum')"
+                                   x-on:input="slide(@js($bound), $event.target.value); {{ $autoSubmit ? 'queueSearch()' : '' }}"
+                                   x-on:keydown.arrow-right.prevent="adjust(@js($bound), 1); {{ $autoSubmit ? 'queueSearch()' : '' }}"
+                                   x-on:keydown.arrow-up.prevent="adjust(@js($bound), 1); {{ $autoSubmit ? 'queueSearch()' : '' }}"
+                                   x-on:keydown.arrow-left.prevent="adjust(@js($bound), -1); {{ $autoSubmit ? 'queueSearch()' : '' }}"
+                                   x-on:keydown.arrow-down.prevent="adjust(@js($bound), -1); {{ $autoSubmit ? 'queueSearch()' : '' }}"
+                                   x-cloak>
                         </div>
                     @endforeach
                 </fieldset>

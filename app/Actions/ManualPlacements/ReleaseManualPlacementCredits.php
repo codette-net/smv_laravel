@@ -23,7 +23,7 @@ class ReleaseManualPlacementCredits
     public function execute(User $actor, Order $order): Collection
     {
         if (! $actor->can('manual_placements.release_credits')) {
-            throw new InvalidArgumentException('U mag geen plaatsingsrechten vrijgeven.');
+            throw new InvalidArgumentException('U mag geen credits vrijgeven.');
         }
 
         $credits = $this->grant->execute(

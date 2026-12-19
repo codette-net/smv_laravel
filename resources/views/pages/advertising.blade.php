@@ -7,7 +7,10 @@
 
 @section('content')
     <section class="relative overflow-hidden">
-        <div class="pointer-events-none absolute inset-0 -z-10 bg-slate-900 [clip-path:polygon(0_0,_5760px_0,_5760px_calc(100%_-_120px),_0_100%)]" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+            <div class="absolute inset-0 bottom-8 bg-slate-900 sm:bottom-12"></div>
+            <x-ui.section-wave class="absolute inset-x-0 bottom-0" />
+        </div>
         <div class="mx-auto max-w-6xl px-4 pb-28 pt-32 sm:px-6 md:pb-36 md:pt-40">
             <div class="max-w-3xl">
                 <p class="text-sm font-semibold uppercase tracking-widest text-blue-300">Voor werkgevers</p>
@@ -17,6 +20,7 @@
                     <a class="btn bg-blue-600 text-white hover:bg-blue-700" href="{{ route('vacancy-placement.index') }}">Vacature plaatsen <span class="ml-1 text-blue-300">→</span></a>
                     <a class="btn border border-slate-600 bg-slate-800 text-white hover:bg-slate-700" href="{{ route('pricing') }}">Bekijk tarieven</a>
                 </div>
+                <x-ui.direct-contact dark class="mt-5" />
             </div>
         </div>
     </section>

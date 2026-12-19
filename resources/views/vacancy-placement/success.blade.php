@@ -14,9 +14,9 @@
             <p class="mt-4 leading-7 text-slate-600">De vacature <strong>{{ $vacancy->title }}</strong> staat nu in afwachting. SMV kan deze in het bestaande beheer controleren en neemt contact op over de verdere plaatsing.</p>
             <div class="mt-6 rounded-lg bg-slate-100 p-4 text-left text-sm leading-6 text-slate-600">
                 @if ($vacancy->placementCredits()->exists())
-                    Het betaalde plaatsingsrecht is toegewezen. De looptijd start pas wanneer SMV de vacature beoordeelt en publiceert; er is niets automatisch gepubliceerd of uitgelicht.
+                    De betaalde credit is toegewezen. De looptijd start pas wanneer SMV de vacature beoordeelt en publiceert; er is niets automatisch gepubliceerd of uitgelicht.
                 @else
-                    De vacature is niet gepubliceerd of uitgelicht. Rond de bestelling en betaling af om het plaatsingsrecht beschikbaar te maken.
+                    De vacature is niet gepubliceerd of uitgelicht. Rond de bestelling en betaling af om de credit beschikbaar te maken.
                 @endif
             </div>
             <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">

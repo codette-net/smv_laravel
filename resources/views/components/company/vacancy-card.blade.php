@@ -11,6 +11,7 @@
     $isFeatured = $tier === 'featured';
     $isPremium = $tier === 'premium';
 
+    $logoUrl ??= $vacancy->company->publicLogoUrl();
     $detailUrl ??= route('vacancies.show', $vacancy);
 
     $salary = $vacancy->compensationLabel();
@@ -42,10 +43,10 @@
         <div class="absolute inset-y-3 left-0 w-1 rounded-r-full bg-blue-500"></div>
     @endif
 
-    <div class="flex min-h-36 items-stretch gap-4 p-4 sm:gap-5 sm:p-5">
-        <a class="flex size-16 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:size-20" href="{{ $detailUrl }}" tabindex="-1" aria-hidden="true" data-related-vacancy-media>
+    <div class="flex min-h-36 items-stretch gap-4 p-4 pl-3 sm:gap-5 sm:p-5 sm:pl-3">
+        <a class="flex size-20 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:size-24" href="{{ $detailUrl }}" tabindex="-1" aria-hidden="true" data-related-vacancy-media>
             @if ($logoUrl)
-                <img class="h-full w-full object-contain p-2" src="{{ $logoUrl }}" alt="">
+                <img class="h-full w-full object-contain p-1" src="{{ $logoUrl }}" alt="">
             @else
                 <span class="text-2xl font-bold text-slate-300">
                     {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
@@ -97,8 +98,9 @@
             @endif
         </div>
 
-        <div class="shrink-0 self-start" data-related-vacancy-bookmark>
+        <div class="flex shrink-0 flex-col items-center justify-between gap-3" data-related-vacancy-bookmark>
             <x-vacancy.save-button :vacancy="$vacancy" icon-only />
+            <x-vacancy.share-button :vacancy="$vacancy" />
         </div>
     </div>
 </article>

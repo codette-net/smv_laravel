@@ -87,7 +87,7 @@ class VacancyRanking extends Page implements HasTable
                 TextColumn::make('package_priority')
                     ->label('Pakket')
                     ->numeric()
-                    ->tooltip('Alleen actief binnen een geldig actief plaatsingsrecht (geverifieerde betaling of vrijgegeven handmatige bestelling).'),
+                    ->tooltip('Alleen actief binnen een geldige actieve credit (geverifieerde betaling of vrijgegeven handmatige bestelling).'),
                 TextColumn::make('company_priority')
                     ->label('Bedrijf')
                     ->numeric()

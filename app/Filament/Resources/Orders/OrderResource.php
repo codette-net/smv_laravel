@@ -160,7 +160,7 @@ class OrderResource extends Resource
                 ->schema([
                     TextEntry::make('placement_review_action')
                         ->label('Volgende stap')
-                        ->state('Beoordeel het gekoppelde plaatsingsrecht en de vacature handmatig. Leg een commercieel besluit vast via de bestaande audit-/beheerprocedure; herstel of verleng niets automatisch.')
+                        ->state('Beoordeel de gekoppelde credit en de vacature handmatig. Leg een commercieel besluit vast via de bestaande audit-/beheerprocedure; herstel of verleng niets automatisch.')
                         ->color('warning'),
                 ]),
         ]);

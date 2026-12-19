@@ -1076,3 +1076,23 @@ is in `IMPORT_ARCHITECTURE_AUDIT.md`; the verified field matrix is in
 contract is complete; remaining partner confirmations gate live activation, not the
 SMV-100 architecture. Dylan's newly supplied working guide is
 assessed in `CONTENT_STATUS.md`; it is not approved copy.
+
+## SMV-127 — Public UI/UX polish and salary filter
+
+**LOCAL IMPLEMENTATION / REVIEW** — shared whole-amount compensation normalization,
+live validation and cancellable debounce/history/focus fixes; white card media with
+featured ribbon/badge and location fallback; inline navigation icons, Credits copy and
+targeted header spacing; searchable existing place options and branded HTTP 404.
+No new dependency, schema, public URL or commercial-flow change.
+See [review and Hostinger deployment instructions](SMV_127_PUBLIC_UI_REVIEW.md).
+No commit, push or deployment performed.
+
+## SMV-127E — Public UI/UX feedback round 2
+
+**LOCAL IMPLEMENTATION / REVIEW** — diagnosed missing currency on the reported local
+hourly record; Filament metadata guidance/validation; linked exact salary fields and expanding
+sliders; blog/related-card logo and sharing polish; authenticated personal profile settings;
+configured advertising/contact CTAs, integrated contact form and subtle advertising wave.
+Original uncertain compensation data is preserved pending explicit operator confirmation.
+No schema/dependency change, commit, push or deployment performed. See
+[review and active Hostinger deployment instructions](SMV_127E_PUBLIC_UI_REVIEW.md).

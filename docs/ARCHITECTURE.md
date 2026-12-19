@@ -705,3 +705,26 @@ recording payment and cancelling an unreleased agreement. Employers see their ow
 and rights through existing account pages, without Stripe checkout/retry controls. Public invoice
 checkout, PDF/accounting integration, partial payments, reminders, credit campaigns and automated
 clawbacks remain deferred.
+
+## SMV-127E — Personal account settings
+
+Authenticated account routes expose GET/PATCH /account/profiel and PUT
+/account/profiel/wachtwoord through the existing web guard. Form Requests authorize the
+current user and controllers explicitly whitelist name/email or password. No requested user
+identifier, role, permission or Company field is applied. Profile writes share a six-per-minute
+user-and-IP limit. Sensitive changes require current_password:web; password strength matches
+registration/reset and includes confirmation. The shared input component accepts an explicit
+ID so both current-password controls have distinct labels/errors.
+
+Email changes clear email_verified_at and send the existing signed verification notification.
+Old-email verification hashes cease to match. Both old/new email broker reset tokens are
+removed, remember authentication rotates and the current session ID regenerates. SMTP failure
+leaves the changed email unverified, shows existing resend guidance and logs no mail payload.
+The established non-blocking verification policy and Spatie-based panel authorization remain
+in place; email changes never grant privileges. Company contact addresses stay separate.
+
+Password changes use the existing hashed cast, consume the existing broker token, rotate
+remember authentication and regenerate the current session. password_hash_web is refreshed
+for Filament AuthenticateSession so the initiating session remains usable. Other ordinary web
+sessions retain the existing lifetime behavior described under Authentication mail boundary;
+this change does not introduce global session invalidation or a second auth system.

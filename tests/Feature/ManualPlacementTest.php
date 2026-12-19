@@ -127,7 +127,7 @@ test('invoice release is explicit, audited, idempotent and independent from paym
         ->assertSee('Credits volgens bestelling')
         ->assertSee('Credits toegekend')
         ->assertSee('Credits beschikbaar')
-        ->assertSee('Plaatsingsrecht #');
+        ->assertSee('Credit #');
 
     Livewire::actingAs($staff)
         ->test(ViewPlacementCredit::class, ['record' => $credits->first()->id])

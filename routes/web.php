@@ -2,6 +2,7 @@
 
 use App\Enums\CategoryType;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\BlogPostController;
 use App\Http\Controllers\CategoryOverviewController;
@@ -58,6 +59,9 @@ Route::middleware('auth')->group(function (): void {
 
 Route::middleware('auth')->prefix('account')->name('account.')->group(function (): void {
     Route::get('/', [AccountController::class, 'index'])->name('index');
+    Route::get('/profiel', [AccountProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profiel', [AccountProfileController::class, 'update'])->middleware('throttle:account-profile')->name('profile.update');
+    Route::put('/profiel/wachtwoord', [AccountProfileController::class, 'password'])->middleware('throttle:account-profile')->name('profile.password');
     Route::get('/vacatures', [AccountController::class, 'vacancies'])->name('vacancies');
     Route::get('/sollicitaties', [AccountController::class, 'applications'])->name('applications');
     Route::get('/bewaarde-vacatures', [AccountController::class, 'savedVacancies'])->name('saved-vacancies');

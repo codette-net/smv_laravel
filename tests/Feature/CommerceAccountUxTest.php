@@ -122,7 +122,7 @@ test('company ownership makes the account employer first while preserving candid
 
     $this->actingAs($user)->get(route('account.index'))
         ->assertOk()
-        ->assertSeeInOrder(['Werkgeversoverzicht', 'Mijn bedrijven', 'Recente vacatures', 'Plaatsingsrechten', 'Recente bestellingen', 'Ook in dit account'])
+        ->assertSeeInOrder(['Werkgeversoverzicht', 'Mijn bedrijven', 'Recente vacatures', 'Credits', 'Recente bestellingen', 'Ook in dit account'])
         ->assertSee('Dubbel Context Bedrijf')
         ->assertSee('Uw bedrijf wacht op goedkeuring')
         ->assertSee('Deze vacature wacht op goedkeuring door SMV')

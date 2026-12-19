@@ -51,7 +51,7 @@
     <section class="mx-auto max-w-[1900px] px-4 py-8 sm:px-6 lg:px-8 lg:py-14" aria-labelledby="vacature-zoeker">
         <div class="lg:flex lg:items-start lg:gap-8 xl:gap-10">
             <aside
-                class="mb-8 rounded-xl shadow-lg shadow-blue-700/20 lg:sticky lg:top-24 lg:mb-0 lg:w-80 lg:shrink-0 xl:w-96">
+                class="mb-8 rounded-xl shadow-lg shadow-blue-700/20 lg:sticky lg:top-24 lg:has-[details[open]]:static lg:mb-0 lg:w-80 lg:shrink-0 xl:w-96">
                 <div class="rounded-xl border border-blue-600/20 bg-gray-50 p-5">
                     <div class="max-w-2xl">
                         <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">Zoek vacatures</p>

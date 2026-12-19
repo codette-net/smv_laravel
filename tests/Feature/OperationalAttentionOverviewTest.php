@@ -35,7 +35,7 @@ test('the operational overview uses current canonical attention states', functio
         ->assertSee('Vacatures wachten op beoordeling')
         ->assertSee('Bedrijven wachten op goedkeuring')
         ->assertSee('Commerciële acties in behandeling')
-        ->assertSee('Plaatsingsrechten: controle vereist')
+        ->assertSee('Credits: controle vereist')
         ->assertSee('Alleen de bestaande status In afwachting');
 
     expect(VacancyResource::getNavigationBadge())->toBe('1')

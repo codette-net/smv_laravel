@@ -40,7 +40,7 @@
                         <div><dt class="text-slate-500">Status</dt><dd class="font-medium text-slate-900">Concept</dd></div>
                         <div><dt class="text-slate-500">Solliciteren</dt><dd class="font-medium text-slate-900">{{ $vacancy->application_mode->getLabel() }}</dd></div>
                     </dl>
-                    <p class="mt-4 text-xs leading-5 text-slate-500">Indienen publiceert de vacature niet. Een gekozen plaatsingsrecht wordt alleen toegewezen en wacht daarna op beoordeling.</p>
+                    <p class="mt-4 text-xs leading-5 text-slate-500">Indienen publiceert de vacature niet. Een gekozen credit wordt alleen toegewezen en wacht daarna op beoordeling.</p>
                 </div>
 
                 <a class="btn w-full justify-center border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" href="{{ route('vacancy-placement.edit', $vacancy) }}">Gegevens bewerken</a>
@@ -48,7 +48,7 @@
                     @csrf
                     @if ($availableCredits->isNotEmpty())
                         <label class="mb-4 block text-sm font-medium text-slate-700">
-                            Beschikbaar plaatsingsrecht
+                            Beschikbare credit
                             <select class="form-select mt-2 w-full" name="placement_credit_id">
                                 <option value="">Nieuw bestellen</option>
                                 @foreach ($availableCredits as $credit)

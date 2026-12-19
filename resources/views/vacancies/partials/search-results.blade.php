@@ -1,4 +1,5 @@
 <section class="min-w-0 lg:grow" aria-labelledby="vacature-resultaten" data-vacancy-results data-result-count="{{ $vacancies->total() }}">
+    <x-vacancy.filter-feedback :errors="$filterErrors" />
     <div class="mb-6 flex flex-col gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <h2 class="font-inter text-3xl font-bold text-gray-800" id="vacature-resultaten">{{ $vacancies->total() }} {{ Str::plural('vacature', $vacancies->total()) }} gevonden</h2>

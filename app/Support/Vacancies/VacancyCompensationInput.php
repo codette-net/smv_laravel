@@ -9,6 +9,30 @@ use App\Models\Vacancy;
 
 final class VacancyCompensationInput
 {
+    public function searchabilityMessage(?Vacancy $vacancy): string
+    {
+        if ($vacancy === null || ! $this->hasCompensation($vacancy)) {
+            return 'Voor zoeken op bedrag zijn een heel bedrag, werkelijke valuta en periode nodig. Maandloon vereist daarnaast een bevestigde bruto FTE-basis.';
+        }
+        if ($vacancy->hasComparableHourlyWage()) {
+            return 'De opgeslagen salarisgegevens zijn doorzoekbaar als bruto uurloon.';
+        }
+        if ($vacancy->hasComparableMonthlySalary()) {
+            return 'De opgeslagen salarisgegevens zijn doorzoekbaar als bruto FTE-maandloon.';
+        }
+        if ($vacancy->hasComparableHourlyRate()) {
+            return 'De opgeslagen tariefgegevens zijn doorzoekbaar als ZZP-uurtarief.';
+        }
+        if (($vacancy->salary_min !== null || $vacancy->salary_max !== null) && blank($vacancy->salary_currency)) {
+            return 'Salarisvaluta ontbreekt. EUR in het invoerveld is slechts een voorbeeld. Bevestig en sla de werkelijke valuta op om het salaris doorzoekbaar te maken.';
+        }
+        if (($vacancy->rate_min !== null || $vacancy->rate_max !== null) && blank($vacancy->rate_currency)) {
+            return 'Tariefvaluta ontbreekt. Bevestig en sla de werkelijke valuta op om het tarief doorzoekbaar te maken.';
+        }
+
+        return 'Deze opgeslagen vergoeding is niet vergelijkbaar met het publieke EUR-bedragfilter. Controleer valuta, periode, positieve oplopende bedragen en bij maandloon de bruto FTE-basis. Jaarloon of loon voor aangeboden uren wordt niet omgerekend.';
+    }
+
     /** @return array{type: ?string, minimum: ?int, maximum: ?int, salary_basis: ?string, preserve_legacy: bool} */
     public function forVacancy(?Vacancy $vacancy): array
     {

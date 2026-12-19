@@ -5,6 +5,7 @@ import {
     expectNoHorizontalOverflow,
     guardBrowserRuntime,
     publicLogin,
+    themeColor,
 } from './support/browser.mjs';
 
 test.beforeEach(async ({ page }) => guardBrowserRuntime(page));
@@ -84,7 +85,7 @@ test('unverified candidate can verify and complete password recovery through iso
     await expect(page.getByRole('status')).toContainText('Als dit e-mailadres bij ons bekend is');
 
     await page.goto(authLink('password-reset', email));
-    const resetPassword = page.getByLabel('Nieuw wachtwoord', { exact: true });
+    const resetPassword = page.locator('input[name="password"]');
     const resetToggle = resetPassword.locator('xpath=..').getByRole('button');
     await expect(resetPassword).toHaveAttribute('type', 'password');
     await resetToggle.click();
@@ -97,7 +98,7 @@ test('unverified candidate can verify and complete password recovery through iso
     await expect(page).toHaveURL(/\/inloggen$/);
     await expect(page.getByRole('status')).toContainText('Uw wachtwoord is gewijzigd');
     await page.getByLabel('E-mailadres').fill(email);
-    await page.getByLabel('Wachtwoord').fill('BrowserNieuw123');
+    await page.locator('input[name="password"]').fill('BrowserNieuw123');
     await page.getByRole('button', { name: 'Inloggen' }).click();
     await expect(page).toHaveURL(/\/account$/);
 });
@@ -128,7 +129,7 @@ test('expired authentication links fail closed without changing account access',
 
     await page.goto(authLink('password-reset-expired', email));
     await expectNoHorizontalOverflow(page);
-    await page.getByLabel('Nieuw wachtwoord', { exact: true }).fill('MagNietWijzigen123');
+    await page.locator('input[name="password"]').fill('MagNietWijzigen123');
     await page.getByLabel('Nieuw wachtwoord bevestigen').fill('MagNietWijzigen123');
     await page.getByRole('button', { name: 'Wachtwoord wijzigen' }).click();
     await expect(page.getByText('Deze herstel-link is ongeldig of verlopen.')).toBeVisible();
@@ -193,30 +194,34 @@ test('the rich-text toolbar reports active formatting with visible selected styl
     await editor.fill('Actieve opmaakcontrole');
     await editor.press('Control+A');
     await bold.click();
+    await page.mouse.move(0, 0);
     await expect(bold).toHaveAttribute('aria-pressed', 'true');
-    await expect(bold).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await expect(bold).toHaveCSS('background-color', await themeColor(page, '--color-blue-700'));
     const italic = page.getByRole('button', { name: 'Cursief' });
     await italic.click();
+    await page.mouse.move(0, 0);
     await expect(italic).toHaveAttribute('aria-pressed', 'true');
-    await expect(italic).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await expect(italic).toHaveCSS('background-color', await themeColor(page, '--color-blue-700'));
     await unorderedList.click();
+    await page.mouse.move(0, 0);
     await expect(unorderedList).toHaveAttribute('aria-pressed', 'true');
-    await expect(unorderedList).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await expect(unorderedList).toHaveCSS('background-color', await themeColor(page, '--color-blue-700'));
     const orderedList = page.getByRole('button', { name: 'Genummerde lijst' });
     await orderedList.click();
+    await page.mouse.move(0, 0);
     await expect(orderedList).toHaveAttribute('aria-pressed', 'true');
-    await expect(orderedList).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await expect(orderedList).toHaveCSS('background-color', await themeColor(page, '--color-blue-700'));
     await editor.press('Control+A');
     const textStyle = page.getByLabel('Tekststijl');
     await textStyle.selectOption('h2');
     await expect(textStyle).toHaveValue('h2');
-    await expect(textStyle).toHaveCSS('background-color', 'rgb(239, 246, 255)');
+    await expect(textStyle).toHaveCSS('background-color', await themeColor(page, '--color-blue-50'));
 });
 
 test('employer can inspect commerce states and create a safe local draft', async ({ page }) => {
     await publicLogin(page, 'employer@smv-acceptance.test');
     await expect(page.getByRole('heading', { name: 'Werkgeversoverzicht' })).toBeVisible();
-    await expect(page.getByText('Beschikbare rechten').first()).toBeVisible();
+    await expect(page.getByText('Beschikbare credits').first()).toBeVisible();
 
     await page.goto('/account/bestellingen');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/bestellingen/i);
@@ -230,6 +235,7 @@ test('employer can inspect commerce states and create a safe local draft', async
     const company = page.getByRole('button', { name: /Bedrijf/ });
     await company.focus();
     await page.keyboard.press('Enter');
+    await expect(company).toHaveAttribute('aria-expanded', 'true');
     const companyOption = page.getByRole('option', { name: 'Noorderlicht Sales Studio' });
     await companyOption.focus();
     await page.keyboard.press('Enter');
@@ -274,11 +280,11 @@ test('employer can inspect commerce states and create a safe local draft', async
     await expect(page.getByLabel('Maximum (€)')).toHaveValue('3500');
 
     await page.goto('/account/plaatsingsrechten');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/plaatsingsrechten/i);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/credits/i);
     await expect(page.getByText(/beschikbaar/i).first()).toBeVisible();
     await expect(page.getByText(/toegewezen/i).first()).toBeVisible();
     await expect(page.getByText(/actief/i).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Recht gebruiken' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Credit gebruiken' }).first()).toBeVisible();
 
     await page.goto('/account/vacatures');
     await expect(page.getByText('Browser smoke conceptvacature').first()).toBeVisible();
@@ -294,7 +300,7 @@ test('employer submission remains in moderation and published Vacancy has a publ
     await page.getByRole('button', { name: /Opslaan en voorbeeld/ }).click();
 
     await expect(page).toHaveURL(/\/vacature-plaatsen\/vacature\/browser-lifecycle-notificatievacature\/voorbeeld$/);
-    const credit = page.getByLabel('Beschikbaar plaatsingsrecht');
+    const credit = page.getByLabel('Beschikbare credit');
     if (await credit.count()) {
         await credit.selectOption({ index: 1 });
     }
@@ -324,11 +330,11 @@ test('the shared dropdown has an expanded border, keyboard selection and Escape 
     await trigger.focus();
     await page.keyboard.press('ArrowDown');
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(trigger).toHaveCSS('border-top-color', 'rgb(37, 99, 235)');
+    await expect(trigger).toHaveCSS('border-top-color', await themeColor(page, '--color-blue-600'));
 
     const options = page.getByRole('listbox', { name: 'Onderwerp / reden van contact' });
     await expect(options).toBeVisible();
-    await expect(options).toHaveCSS('border-top-color', 'rgb(203, 213, 225)');
+    await expect(options).toHaveCSS('border-top-color', await themeColor(page, '--color-slate-300'));
     await page.keyboard.press('Escape');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await expect(trigger).toBeFocused();
@@ -345,7 +351,7 @@ test('employer dashboard remains usable at representative account widths', async
 
         await page.goto('/account/plaatsingsrechten');
         await expectNoHorizontalOverflow(page);
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(/plaatsingsrechten/i);
+        await expect(page.getByRole('heading', { level: 1 })).toContainText(/credits/i);
 
         await page.goto('/account/bestellingen');
         await expectNoHorizontalOverflow(page);

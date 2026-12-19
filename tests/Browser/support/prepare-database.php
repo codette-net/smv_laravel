@@ -184,3 +184,5 @@ DB::table('blog_posts')->insert(array_map(function (int $number) use ($blogAttri
 }, range(1, 12)));
 
 require __DIR__.'/prepare-smv124.php';
+
+require __DIR__.'/prepare-smv127e.php';

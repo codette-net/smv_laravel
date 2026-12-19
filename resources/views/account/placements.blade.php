@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Mijn plaatsingsrechten | Sales en Marketing Vacatures')
+@section('title', 'Mijn credits | Sales en Marketing Vacatures')
 @section('canonical', route('account.placements'))
 @section('robots', 'noindex, nofollow')
 
@@ -8,8 +8,8 @@
     <section class="mx-auto max-w-5xl px-4 pb-16 pt-28 sm:px-6 md:pt-36">
         <a class="text-sm font-semibold text-blue-700 hover:text-blue-800" href="{{ route('account.index') }}">← Mijn account</a>
         <p class="mt-8 text-sm font-semibold uppercase tracking-widest text-blue-700">Werkgever</p>
-        <h1 class="mt-2 font-playfair-display text-3xl font-bold text-slate-900">Mijn plaatsingsrechten</h1>
-        <p class="mt-3 max-w-3xl leading-7 text-slate-600">Bekijk beschikbare en gebruikte plaatsingen. Betaling kent een recht toe aan uw bedrijf; toewijzing publiceert een vacature nooit automatisch. De betaalde looptijd start pas wanneer bedrijf en vacature openbaar zijn.</p>
+        <h1 class="mt-2 font-playfair-display text-3xl font-bold text-slate-900">Mijn credits</h1>
+        <p class="mt-3 max-w-3xl leading-7 text-slate-600">Bekijk beschikbare en gebruikte plaatsingen. Betaling kent een credit toe aan uw bedrijf; toewijzing publiceert een vacature nooit automatisch. De betaalde looptijd start pas wanneer bedrijf en vacature openbaar zijn.</p>
 
         @if (session('account_status'))
             <div class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="status">{{ session('account_status') }}</div>
@@ -20,7 +20,7 @@
 
         <dl class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ([
-                ['label' => 'Beschikbaar', 'value' => $creditCounts['available']],
+                ['label' => 'Beschikbare credits', 'value' => $creditCounts['available']],
                 ['label' => 'Toegewezen / wacht', 'value' => $creditCounts['assigned']],
                 ['label' => 'Actief', 'value' => $creditCounts['active']],
                 ['label' => 'Controle vereist', 'value' => $creditCounts['review']],
@@ -33,7 +33,7 @@
         </dl>
 
         <div class="mt-5 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
-            <strong>Van betaling naar publicatie:</strong> bevestigde betaling → recht toegekend → recht aan een conceptvacature toegewezen → bedrijf en vacature goedgekeurd → looptijd geactiveerd. Goedkeuring en publicatie blijven altijd aparte stappen.
+            <strong>Van betaling naar publicatie:</strong> bevestigde betaling → credit toegekend → credit aan een conceptvacature toegewezen → bedrijf en vacature goedgekeurd → looptijd geactiveerd. Goedkeuring en publicatie blijven altijd aparte stappen.
         </div>
 
         <div class="mt-8 space-y-5">
@@ -74,15 +74,15 @@
                                         @endforeach
                                     </select>
                                 </label>
-                                <x-ui.button type="submit" variant="brand">Recht gebruiken</x-ui.button>
+                                <x-ui.button type="submit" variant="brand">Credit gebruiken</x-ui.button>
                             </form>
                         @else
-                            <p class="mt-5 border-t border-slate-100 pt-5 text-sm text-slate-600">Maak eerst een concept met hetzelfde pakket om dit recht te gebruiken. <a class="font-semibold text-blue-700 hover:text-blue-800" href="{{ route('vacancy-placement.index') }}">Vacature plaatsen →</a></p>
+                            <p class="mt-5 border-t border-slate-100 pt-5 text-sm text-slate-600">Maak eerst een concept met hetzelfde pakket om deze credit te gebruiken. <a class="font-semibold text-blue-700 hover:text-blue-800" href="{{ route('vacancy-placement.index') }}">Vacature plaatsen →</a></p>
                         @endif
                     @endif
                 </article>
             @empty
-                <div class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">Er zijn nog geen betaalde plaatsingsrechten.</div>
+                <div class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">Er zijn nog geen betaalde credits.</div>
             @endforelse
         </div>
     </section>

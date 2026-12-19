@@ -1,4 +1,5 @@
 <section class="min-w-0 lg:grow" aria-labelledby="recente-vacatures" data-vacancy-results data-result-count="{{ $vacancies->total() }}">
+    <x-vacancy.filter-feedback :errors="$filterErrors" />
     <div class="flex flex-col gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">Actueel aanbod</p>
