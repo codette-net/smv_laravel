@@ -36,20 +36,31 @@ class CompaniesTable
                 ->withCount('vacancies'))
             ->defaultSort(fn (Builder $query): Builder => $query
                 ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [CompanyStatus::Pending->value])
-                ->orderByDesc('updated_at')
+                ->orderByDesc('created_at')
                 ->orderByDesc('id'))
             ->columns([
+                TextColumn::make('id')
+                    ->label('Nr.')
+                    ->formatStateUsing(fn ($state): string => 'B-'.$state)
+                    ->copyable()
+                    ->copyableState(fn ($state): string => 'B-'.$state)
+                    ->searchable()
+                    ->sortable(),
                 SpatieMediaLibraryImageColumn::make('logo_media')
                     ->label('Logo')
                     ->collection('logo')
                     ->circular(),
                 TextColumn::make('user.name')
                     ->label('Eigenaar')
+                    ->wrap()
+                    ->lineClamp(2)
+                    ->placeholder('Geen eigenaar')
                     ->searchable()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('name')
                     ->label('Naam')
+                    ->lineClamp(2)
                     ->sortable()
                     ->searchable()
                     ->wrap()
@@ -60,6 +71,8 @@ class CompaniesTable
                     ->badge(),
                 TextColumn::make('location')
                     ->label('Locatie')
+                    ->wrap()
+                    ->lineClamp(2)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('sectors.name')
@@ -72,7 +85,8 @@ class CompaniesTable
                     ->boolean()
                     ->sortable(),
                 TextInputColumn::make('commercial_priority')
-                    ->label('Commerciële prioriteit')
+                    ->label('Prioriteit')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->type('number')
                     ->step(1)
                     ->rules(['required', 'integer', 'between:'.CommercialPriority::MINIMUM.','.CommercialPriority::MAXIMUM])
@@ -92,15 +106,18 @@ class CompaniesTable
                     ->sortable(),
 
                 TextColumn::make('deleted_at')
-                    ->dateTime()
+                    ->label('Verwijderd op')
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
-                    ->dateTime()
+                    ->label('Aangemaakt op')
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(),
                 TextColumn::make('updated_at')
-                    ->dateTime()
+                    ->label('Gewijzigd op')
+                    ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

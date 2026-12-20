@@ -2,3 +2,23 @@
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+
+/* Only data rows: native hover and selection styling retain precedence. */
+.fi-ta-table > tbody > .fi-ta-row:nth-child(even):not(.fi-selected):not(:hover) {
+    @apply bg-gray-50/60 dark:bg-white/[0.025];
+}
+
+.smv-vacancy-description .fi-fo-rich-editor-content {
+    min-height: 24rem;
+}
+
+/* A compact date fits on at most two lines without changing other columns. */
+.fi-ta-cell:is(.fi-ta-cell-created-at, .fi-ta-cell-updated-at, .fi-ta-cell-published-at, .fi-ta-cell-deadline-at, .fi-ta-cell-expires-at, .fi-ta-cell-deleted-at, .fi-ta-cell-missing-since) .fi-ta-text-item {
+    white-space: normal;
+    min-width: 6rem;
+    max-width: 9rem;
+}
+
+.smv-order-history .fi-in-text {
+    overflow-wrap: anywhere;
+}

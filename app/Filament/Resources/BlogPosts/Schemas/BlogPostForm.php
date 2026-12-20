@@ -41,11 +41,8 @@ class BlogPostForm
                         ->label('Korte inleiding')
                         ->rows(3)
                         ->maxLength(1000)
-                        ->columnSpanFull(),
-                    RichEditor::make('content')
-                        ->label('Inhoud')
-                        ->required()
-                        ->columnSpanFull(),
+                        ->columnSpanFull()
+
                 ]),
             Section::make('Publicatie')
                 ->columns(2)
@@ -64,6 +61,12 @@ class BlogPostForm
                         ->helperText('Kies een toekomstig moment om het artikel in te plannen.')
                         ->required(fn (Get $get): bool => $get('status') === BlogPostStatus::Published->value),
                 ]),
+            Section::make('Inhoud')
+            ->schema([
+                RichEditor::make('content')
+                ->extraInputAttributes(['style' => 'min-height: 25rem; overflow-y: auto;'])
+
+            ])->columnSpanFull(),
             Section::make('Uitgelichte afbeelding')
                 ->description('Nieuwe uploads worden opgeslagen in de Media Library.')
                 ->schema([
