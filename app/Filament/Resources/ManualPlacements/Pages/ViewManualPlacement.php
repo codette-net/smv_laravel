@@ -40,6 +40,7 @@ class ViewManualPlacement extends ViewRecord
             'createdByStaff',
             'invoiceIssuedBy',
             'placementCreditsReleasedBy',
+            'commercialNotifications',
         ]);
     }
 
@@ -80,23 +81,28 @@ class ViewManualPlacement extends ViewRecord
     {
         $schema = parent::infolist($schema);
         $sections = $schema->getComponents();
-        $paymentFields = $sections[0]->getChildComponents();
-        $sections[0]->schema([
-            ...array_slice($paymentFields, 0, 4),
-            Section::make('Administratieve acties')
-                ->compact()
-                ->columns(1)
-                ->schema([
-                    Actions::make([$this->issueInvoiceAction()])->fullWidth(),
-                    Actions::make([$this->releaseCreditsAction()])->fullWidth(),
-                    Actions::make([$this->recordPaymentAction()])->fullWidth(),
-                    Section::make('Annuleren')->compact()->schema([
-                        Actions::make([$this->cancelAction()])->fullWidth(),
-                    ])->visible(fn (): bool => auth()->user()?->can('manual_placements.cancel') ?? false),
-                ])
-                ->visible(fn (): bool => auth()->user()?->canAny(['manual_placements.issue_invoice', 'manual_placements.release_credits', 'manual_placements.record_payment', 'manual_placements.cancel']) ?? false),
-            ...array_slice($paymentFields, 4),
-        ]);
+        foreach ($sections as $section) {
+            if ($section->getKey() !== 'manual-placement-operations') {
+                continue;
+            }
+
+            $section->schema([
+                ...$section->getChildComponents(),
+                Section::make('Administratieve acties')
+                    ->compact()
+                    ->columnSpanFull()
+                    ->columns(1)
+                    ->schema([
+                        Actions::make([$this->issueInvoiceAction()])->fullWidth(),
+                        Actions::make([$this->releaseCreditsAction()])->fullWidth(),
+                        Actions::make([$this->recordPaymentAction()])->fullWidth(),
+                        Section::make('Annuleren')->compact()->collapsible()->collapsed()->schema([
+                            Actions::make([$this->cancelAction()])->fullWidth(),
+                        ])->visible(fn (): bool => auth()->user()?->can('manual_placements.cancel') ?? false),
+                    ])
+                    ->visible(fn (): bool => auth()->user()?->canAny(['manual_placements.issue_invoice', 'manual_placements.release_credits', 'manual_placements.record_payment', 'manual_placements.cancel']) ?? false),
+            ]);
+        }
 
         return $schema->components($sections);
     }
@@ -143,7 +149,7 @@ class ViewManualPlacement extends ViewRecord
     {
         return Action::make('releaseCredits')
             ->label('Credits vrijgeven')
-            ->color('success')
+            ->color('primary')
             ->requiresConfirmation()
             ->modalHeading('Credits vrijgeven')
             ->modalDescription('Bevestig dat de externe factuur is aangemaakt en verzonden. Betaling kan later apart worden geregistreerd.')

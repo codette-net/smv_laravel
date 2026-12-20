@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Vacancies\Tables;
 use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Actions\MakeManualCopyAction;
 use App\Filament\Resources\Vacancies\Actions\PublishSelectedVacanciesAction;
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\Company;
 use App\Models\Vacancy;
 use Filament\Actions\ActionGroup;
@@ -60,11 +61,18 @@ class VacanciesTable
             })
             ->defaultSort(fn (Builder $query): Builder => $query
                 ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [VacancyStatus::Pending->value])
-                ->orderByDesc('updated_at')
+                ->orderByDesc('created_at')
                 ->orderByDesc('id'))
             ->columns([
+                TextColumn::make('id')
+                    ->label('Nr.')
+                    ->formatStateUsing(fn ($state): string => 'V-'.$state)
+                    ->copyable()
+                    ->copyableState(fn ($state): string => 'V-'.$state)
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('title')
-                    ->label('Functietitel')
+                    ->label('Vacature')
                     ->searchable()
                     ->sortable()
                     ->wrap()
@@ -84,12 +92,23 @@ class VacanciesTable
                     ->sortable()
                     ->badge(),
                 TextColumn::make('lifecycle')
-                    ->label('Huidige staat')
+                    ->label('Beschikbaarheid')
+                    ->tooltip('Combineert status, planning, vervulling, deadline en vervaldatum; geen creditstatus.')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (Vacancy $record): string => self::lifecycleLabel($record))
                     ->badge()
                     ->color(fn (Vacancy $record): string => self::lifecycleColor($record)),
+                TextColumn::make('source')
+                    ->label('Bron')
+                    ->formatStateUsing(fn (Vacancy $record): string => match (true) {
+                        SelectedLegacyVacancyMigration::isDraftFirst($record) => 'Legacy',
+                        $record->import_source_id !== null => 'Feed',
+                        default => $record->source->getLabel(),
+                    })
+                    ->badge()
+                    ->color('gray'),
                 IconColumn::make('is_featured')
-                    ->label('Handmatige uitgelichte opmaak')
+                    ->label('Uitgelicht')
                     ->boolean()
                     ->sortable(),
                 IconColumn::make('promotional_banner_enabled')
@@ -103,6 +122,8 @@ class VacanciesTable
                     ->sortable(),
                 TextColumn::make('location')
                     ->label('Locatie')
+                    ->wrap()
+                    ->lineClamp(2)
                     ->searchable()
                     ->sortable()
                     ->limit(35)
@@ -112,7 +133,7 @@ class VacanciesTable
                     ->label('Publicatie')
                     ->dateTime('d-m-Y H:i')
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('deadline_at')
                     ->label('Deadline')
                     ->dateTime('d-m-Y H:i')
@@ -141,7 +162,7 @@ class VacanciesTable
                     ->label('Aangemaakt op')
                     ->dateTime('d-m-Y H:i')
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(),
                 TextColumn::make('updated_at')
                     ->label('Gewijzigd op')
                     ->dateTime('d-m-Y H:i')
@@ -157,7 +178,7 @@ class VacanciesTable
                     ->relationship('company', 'name')
                     ->searchable(),
                 TernaryFilter::make('is_featured')
-                    ->label('Handmatige uitgelichte opmaak'),
+                    ->label('Uitgelicht'),
                 TernaryFilter::make('is_filled')
                     ->label('Vervuld'),
                 Filter::make('publicly_visible')

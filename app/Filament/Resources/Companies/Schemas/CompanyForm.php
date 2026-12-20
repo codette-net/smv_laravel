@@ -46,20 +46,10 @@ class CompanyForm
                             ->maxLength(255)
                             ->columnSpanFull(),
                         TextInput::make('tagline')
-                            ->label('Korte introductie')
+                            ->label('Korte introductie (tagline)')
                             ->maxLength(255)
-                            ->columnSpanFull(),
-                        RichEditor::make('description')
-                            ->label('Beschrijving')
-                            ->maxLength(10000)
-                            ->toolbarButtons([
-                                ['bold', 'italic', 'link'],
-                                ['h2', 'h3'],
-                                ['bulletList', 'orderedList'],
-                                ['undo', 'redo'],
-                            ])
-                            ->helperText('Toegestaan: alinea’s, tussenkoppen, vet, cursief, lijsten en veilige links.')
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+
                     ]),
                 Section::make('Media')
                     ->description('Nieuwe uploads worden opgeslagen in de Media Library.')
@@ -78,6 +68,21 @@ class CompanyForm
                             ->image()
                             ->maxSize(5120),
                     ]),
+                Section::make('Bedrijfsbeschrijving')
+                    ->schema([
+                        RichEditor::make('description')
+                            ->label('Beschrijving')
+                            ->maxLength(10000)
+                            ->toolbarButtons([
+                                ['bold', 'italic', 'link'],
+                                ['h2', 'h3'],
+                                ['bulletList', 'orderedList'],
+                                ['undo', 'redo'],
+                            ])
+                            ->helperText('Toegestaan: alinea’s, tussenkoppen, vet, cursief, lijsten en veilige links.')
+                            ->extraInputAttributes(['style' => 'min-height: 25rem; overflow-y: auto;'])
+                        ,
+                    ])->columnSpanFull(),
                 Section::make('Commerciële ranking')
                     ->description('Handmatige bedrijfsprioriteit voor in aanmerking komende vacatures. Dit wijzigt geen zichtbaarheid of publicatiestatus.')
                     ->schema([
@@ -155,17 +160,17 @@ class CompanyForm
             ->relationship(
                 $relationship,
                 'name',
-                fn (Builder $query): Builder => $query->with('parent')->orderBy('name')->orderBy('id'),
+                fn(Builder $query): Builder => $query->with('parent')->orderBy('name')->orderBy('id'),
             )
-            ->getOptionLabelFromRecordUsing(fn (Category $record): string => $record->parent === null
+            ->getOptionLabelFromRecordUsing(fn(Category $record): string => $record->parent === null
                 ? $record->name
-                : $record->parent->name.' — '.$record->name)
+                : $record->parent->name . ' — ' . $record->name)
             ->searchable()
             ->preload()
             ->nestedRecursiveRules([
                 Rule::exists('categories', 'id')->where('type', $type->value),
             ])
-            ->saveRelationshipsUsing(fn (Company $record, ?array $state) => app(SyncCompanyTaxonomy::class)($record, $type, $state))
+            ->saveRelationshipsUsing(fn(Company $record, ?array $state) => app(SyncCompanyTaxonomy::class)($record, $type, $state))
             ->helperText($helperText);
     }
 }

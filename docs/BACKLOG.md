@@ -1096,3 +1096,12 @@ configured advertising/contact CTAs, integrated contact form and subtle advertis
 Original uncertain compensation data is preserved pending explicit operator confirmation.
 No schema/dependency change, commit, push or deployment performed. See
 [review and active Hostinger deployment instructions](SMV_127E_PUBLIC_UI_REVIEW.md).
+
+## SMV-128 — Filament admin polish & vacancy lifecycle regression
+
+**REVIEW** — [Audit, wijzigingen, regressies en handmatige deployment](SMV_128_FILAMENT_REVIEW.md).
+Behoud van huidige gepubliceerde formulierstatus voor editors; verlopen credits uitgesloten
+bij nieuwe publicatiecontroles. Bestaande commerciële en individuele legacyregels blijven
+leidend. Compacte Vacancy/Company-tabellen met nummers, bron en aanmaakdatum; afzonderlijke
+salaris-/tariefsecties; operationeel geordende handmatige bestellingen en scoped thema.
+Geen schema/dependencies, commit, push, merge of deployment.

@@ -30,8 +30,7 @@ test('editor may publish after a released credit is allocated, without recording
     await expect(page.getByText(
         'Deze vacature kan worden gepubliceerd zodra een vrijgegeven credit van dit bedrijf is gekoppeld.',
     )).toHaveCount(0);
-    await page.getByLabel('Status').click();
-    await page.getByRole('option', { name: 'Publiceren', exact: true }).click();
+    await page.getByRole('combobox', { name: /^Status/ }).selectOption('published');
     await page.getByRole('button', { name: /Opslaan|Wijzigingen opslaan/ }).click();
     await expect(page.getByText(/opgeslagen|bijgewerkt/i).first()).toBeVisible();
 });
@@ -39,7 +38,7 @@ test('editor may publish after a released credit is allocated, without recording
 test('manual placement link preselects its Company and explains that credit assignment is separate', async ({ page }) => {
     await staffLogin(page, 'editor@smv-acceptance.test');
     await page.goto('/dashboard/manual-placements');
-    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONTEXT' });
+    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONT' });
     await expect(row).toBeVisible();
     await row.getByRole('link', { name: 'Bekijken' }).click();
     await expect(page.getByText('Credits volgens bestelling')).toBeVisible();
@@ -60,11 +59,11 @@ test('editor finds a durable available-credit handoff and a company-scoped Vacan
     const navigationLink = page.getByRole('link', { name: /Handmatige bestellingen/ });
     await expect(navigationLink).toContainText('1');
 
-    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-RELEASED' });
+    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-RELE' });
     await expect(row).toBeVisible();
     await row.getByRole('link', { name: 'Bekijken' }).click();
     await expect(page.getByText('Credits beschikbaar')).toBeVisible();
-    await expect(page.getByText('Credits vrijgegeven')).toBeVisible();
+    await expect(page.getByText('Credits vrijgegeven', { exact: true })).toBeVisible();
     await expect(page.getByText('SMV-BROWSER-MANUAL-INVOICE')).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Conceptvacatures bekijken' }).click();
@@ -76,7 +75,7 @@ test('admin queue surfaces invoice/release work and explains unavailable actions
     await page.goto('/dashboard/manual-placements');
 
     await expect(page.getByLabel('Overzicht')).toHaveValue('needs_admin_action');
-    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONTEXT' });
+    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONT' });
     await expect(row).toBeVisible();
     await expect(row).toContainText('Factuur registreren');
     await row.getByRole('link', { name: 'Bekijken' }).click();
@@ -84,7 +83,7 @@ test('admin queue surfaces invoice/release work and explains unavailable actions
     await expect(page.getByRole('button', { name: 'Factuur registreren' })).toBeVisible();
     const releaseAction = page.getByRole('button', { name: 'Credits vrijgeven', exact: true });
     await expect(releaseAction).toBeDisabled();
-    await expect(releaseAction).toHaveAttribute('title', 'Registreer eerst de externe factuur.');
+    await expect(releaseAction).toHaveAttribute('x-tooltip', /Registreer eerst de externe factuur/);
     await expect(page.getByRole('link', { name: 'Nieuwe vacature maken' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Conceptvacatures bekijken' })).toBeVisible();
 });
@@ -92,15 +91,15 @@ test('admin queue surfaces invoice/release work and explains unavailable actions
 test('placement credit detail identifies acceptance fixture provenance and links its source', async ({ page }) => {
     await staffLogin(page, 'admin@smv-acceptance.test');
     await page.goto('/dashboard/placement-credits');
-    await page.getByRole('searchbox').fill('SMV-ACCEPTANCE-CREDIT-STANDARD');
+    await page.getByRole('searchbox', { name: 'Zoeken', exact: true }).fill('SMV-ACCEPTANCE-CREDIT-STANDARD');
 
-    const row = page.getByRole('row').filter({ hasText: 'SMV-ACCEPTANCE-CREDIT-STANDARD' });
+    const row = page.getByRole('row').filter({ hasText: 'SMV-ACCEPTANCE-CREDIT-ST' });
     await expect(row).toBeVisible();
     await row.getByRole('link', { name: 'Bekijken' }).click();
 
     await expect(page.getByText('Acceptatie-fixture (testbetaling)')).toBeVisible();
     await expect(page.getByText('SMV-ACCEPTANCE-CREDIT-STANDARD')).toBeVisible();
-    await expect(page.getByRole('link', { name: /jobhunter/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'SMV-ACCEPTANCE-CREDIT-STANDARD', exact: true })).toHaveAttribute('href', /\/dashboard\/orders\//);
     await expect(page.getByText('Geactiveerd')).toBeVisible();
 });
 
@@ -121,7 +120,7 @@ test('editor retains import review messaging and employer moderation path', asyn
 test('commercial detail keeps money in euros and financial actions visibly stacked', async ({ page }) => {
     await staffLogin(page, 'admin@smv-acceptance.test');
     await page.goto('/dashboard/manual-placements');
-    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONTEXT' });
+    const row = page.getByRole('row').filter({ hasText: 'SMV-BROWSER-MANUAL-CONT' });
     await row.getByRole('link', { name: 'Bekijken' }).click();
     await expect(page.getByText('€ 189,00', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('€ 228,69', { exact: true })).toBeVisible();
@@ -132,6 +131,7 @@ test('commercial detail keeps money in euros and financial actions visibly stack
     await expect(invoice).toBeVisible();
     await expect(release).toBeDisabled();
     await expect(payment).toBeDisabled();
+    await page.getByText('Annuleren', { exact: true }).click();
     await expect(cancel).toBeVisible();
     const boxes = await Promise.all([invoice, release, payment, cancel].map(action => action.boundingBox()));
     expect(boxes.every(Boolean)).toBeTruthy();

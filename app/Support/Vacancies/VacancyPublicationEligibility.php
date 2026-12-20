@@ -23,6 +23,10 @@ class VacancyPublicationEligibility
             return self::MANUAL_DRAFT_GUIDANCE;
         }
 
+        if ($vacancy->status === VacancyStatus::Active) {
+            return 'Deze vacature staat op Gepubliceerd. Gewone inhoudswijzigingen behouden de status en verbruiken geen extra credit. Bedrijfsstatus, einddatums en bestaande rechten blijven de beschikbaarheid bepalen.';
+        }
+
         if (SelectedLegacyVacancyMigration::isDraftFirst($vacancy)) {
             return 'Eenmalige legacyvacature: bewerk het concept en laat een beheerder bedrijf en publicatie per vacature goedkeuren. Een nieuw betaald credit is niet nodig.';
         }
@@ -46,7 +50,8 @@ class VacancyPublicationEligibility
             ->where('vacancy_id', $vacancy->id)
             ->where('company_id', $vacancy->company_id)
             ->whereNull('reversed_at')
-            ->whereNull('review_required_at');
+            ->whereNull('review_required_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>=', now()));
 
         if ($vacancy->placement_package !== null) {
             $credits->where('product_code', $vacancy->placement_package->value);
@@ -71,7 +76,7 @@ class VacancyPublicationEligibility
             return 'Werkgeversvacature ter beoordeling. Een betaald credit is hiervoor niet vereist.';
         }
 
-        if ($vacancy->status !== VacancyStatus::Draft && $vacancy->placement_package === null) {
+        if ($vacancy->status !== VacancyStatus::Draft && $vacancy->placement_package === null && ! $vacancy->placementCredits()->exists()) {
             return 'Voor deze moderatievacature is geen betaald credit vereist.';
         }
 
