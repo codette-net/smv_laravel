@@ -107,12 +107,12 @@
                             name="vergoeding"
                             label="Type vergoeding"
                             placeholder="Kies salaris of tarief"
-                            :options="['maand' => 'Bruto maandsalaris (EUR, FTE)', 'uurloon' => 'Bruto uurloon (EUR)', 'uurtarief' => 'ZZP-uurtarief (EUR)']"
+                            :options="['maand' => 'Maandsalaris (EUR)', 'uurloon' => 'Bruto uurloon (EUR)', 'uurtarief' => 'ZZP-uurtarief (EUR)']"
                             :value="$filters['vergoeding']"
                             x-on:change="changeMode($event.target.value); {{ $autoSubmit ? '$nextTick(() => submitSearch())' : '' }}"
                         />
-                        <p class="mt-1 text-xs text-gray-500" id="vergoeding-uitleg">Maandsalaris, uurloon en ZZP-uurtarief worden
-                            nooit naar elkaar omgerekend.</p>
+                        <p class="mt-1 text-xs text-gray-500" id="vergoeding-uitleg">Bij maandsalaris telt een jaarsalaris mee voor 1/12.
+                            We rekenen deeltijd niet om naar fulltime. Uurloon en ZZP-tarief blijven apart.</p>
                     </div>
                     @foreach (['bedrag_van' => 'Vanaf', 'bedrag_tot' => 'Tot en met'] as $field => $label)
                         @php($bound = $field === 'bedrag_van' ? 'minimum' : 'maximum')

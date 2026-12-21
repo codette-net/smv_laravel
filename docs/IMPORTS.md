@@ -644,10 +644,9 @@ zero endpoints become null with a warning; negative, fractional under the curren
 precision, and reversed ranges fail validation. Do not assume one source period/code has the
 same semantics as another, and do not convert currency, assumed hours or FTE. Any existing
 annual-to-monthly transform is only valid when explicitly configured from a documented source
-contract; it does not establish salary basis and cannot make a row comparable by itself.
-
-Future SMV-083 filtering will use only explicit EUR/month/`gross_fte` salaries and EUR/hour
-rates. Import mapping exposes `vacancy.salary_basis`, but no source default is assumed.
+contract. Prefer retaining the original period. Monthly search includes EUR/month and
+EUR/year salaries regardless of basis. It scales search bounds for annual amounts.
+Employee hourly wages and freelance hourly rates remain separate EUR/hour filters. Import mapping exposes `vacancy.salary_basis`, but no source default is assumed.
 
 ### Strict integer amount parsing and diagnostics — SMV-126
 

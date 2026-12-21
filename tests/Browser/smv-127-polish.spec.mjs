@@ -9,7 +9,7 @@ for (const path of ['/', '/vacatures']) {
         await page.goto(path);
         await page.getByRole('button', { name: /Meer filters/ }).click();
         await page.getByRole('button', { name: /Type vergoeding/ }).click();
-        await page.getByRole('option', { name: 'Bruto maandsalaris (EUR, FTE)', exact: true }).click();
+        await page.getByRole('option', { name: 'Maandsalaris (EUR)', exact: true }).click();
         await expect(page).toHaveURL(/vergoeding=maand/);
         const marker = await page.evaluate(() => (window.__smv127Marker = 'same-document'));
         const amount = page.getByLabel('Vanaf', { exact: true });

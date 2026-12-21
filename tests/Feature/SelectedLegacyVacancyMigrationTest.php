@@ -149,7 +149,7 @@ test('execution creates only drafts and non-public ownerless Companies without c
         ->and(Order::count())->toBe(0)->and(Payment::count())->toBe(0)->and(PlacementCredit::count())->toBe(0);
     $vacancy = Vacancy::where('source_reference', '60975')->firstOrFail();
     expect($vacancy->salary_min)->toBe(80000)->and($vacancy->salary_max)->toBe(100000)
-        ->and($vacancy->salary_period->value)->toBe('year')->and($vacancy->hasComparableMonthlySalary())->toBeFalse()
+        ->and($vacancy->salary_period->value)->toBe('year')->and($vacancy->hasComparableMonthlySalary())->toBeTrue()
         ->and($vacancy->slug)->toBe('legacy-fixture-60975')->and($vacancy->description)->not->toContain('script', 'window.secret')
         ->and($vacancy->application_url)->toContain('?utm_source=legacy&utm_campaign=approved#apply')
         ->and($vacancy->published_at->format('Y-m-d H:i:s'))->toBe('2026-12-01 08:00:00')

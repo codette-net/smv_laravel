@@ -188,12 +188,12 @@ fields are `salary_min`, `salary_max`, `salary_currency`, `salary_period`, `sala
 currency-unit integer precision; a missing endpoint is null and is never treated as zero.
 
 `salary_basis` is nullable for backward compatibility and accepts `gross_fte`,
-`gross_offered_hours` or `unknown`. Null and `unknown` are both non-comparable. Existing rows
-were not inferred or backfilled. They can later be reviewed explicitly in Filament or through
-a documented source mapping.
+`gross_offered_hours` or `unknown`. The basis controls wording, not filter eligibility.
+Null and `unknown` imply neither gross pay nor FTE. No data backfill is required.
 
-Comparable monthly salary means explicit EUR + `month` + `gross_fte` and a valid positive
-one- or two-sided range. Comparable hourly rate means explicit EUR + `hour` and the same range
+Comparable monthly salary means explicit EUR + `month` or `year` and a valid positive
+one- or two-sided range. For yearly values both monthly search bounds are multiplied
+by 12 without rounding. Stored amounts, display periods and structured data stay unchanged. Comparable hourly rate means explicit EUR + `hour` and the same range
 rules. Zero, negative, reversed, missing or unsupported metadata is non-comparable. These
 rules are available through Vacancy helpers/scopes and remain separate from
 `publiclyVisible()`. SMV-083 composes those scopes with inclusive interval overlap in the

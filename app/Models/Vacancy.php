@@ -369,8 +369,7 @@ class Vacancy extends Model implements HasMedia
     {
         return $query
             ->where('salary_currency', 'EUR')
-            ->where('salary_period', CompensationPeriod::Month->value)
-            ->where('salary_basis', SalaryBasis::GrossFullTimeEquivalent->value)
+            ->whereIn('salary_period', [CompensationPeriod::Month->value, CompensationPeriod::Year->value])
             ->where(fn (Builder $query) => $query->where('salary_min', '>', 0)->orWhere('salary_max', '>', 0))
             ->where(fn (Builder $query) => $query->whereNull('salary_min')->orWhere('salary_min', '>', 0))
             ->where(fn (Builder $query) => $query->whereNull('salary_max')->orWhere('salary_max', '>', 0))
@@ -404,8 +403,7 @@ class Vacancy extends Model implements HasMedia
     public function hasComparableMonthlySalary(): bool
     {
         return $this->salary_currency === 'EUR'
-            && $this->salary_period === CompensationPeriod::Month
-            && $this->salary_basis === SalaryBasis::GrossFullTimeEquivalent
+            && in_array($this->salary_period, [CompensationPeriod::Month, CompensationPeriod::Year], true)
             && $this->validPositiveRange($this->salary_min, $this->salary_max);
     }
 
@@ -437,10 +435,10 @@ class Vacancy extends Model implements HasMedia
     {
         if ($this->salary_min !== null || $this->salary_max !== null) {
             $period = match ($this->salary_period) {
-                CompensationPeriod::Month => match ($this->salary_basis) {
-                    SalaryBasis::GrossFullTimeEquivalent => ' bruto per maand (o.b.v. fulltime)',
-                    SalaryBasis::GrossOfferedHours => ' bruto per maand (voor aangeboden uren)',
-                    default => ' per maand',
+                CompensationPeriod::Month, CompensationPeriod::Year => match ($this->salary_basis) {
+                    SalaryBasis::GrossFullTimeEquivalent => ' bruto'.$this->periodSuffix($this->salary_period).' (o.b.v. fulltime)',
+                    SalaryBasis::GrossOfferedHours => ' bruto'.$this->periodSuffix($this->salary_period).' (voor aangeboden uren)',
+                    default => $this->periodSuffix($this->salary_period),
                 },
                 CompensationPeriod::Hour => ' bruto per uur',
                 default => $this->periodSuffix($this->salary_period),
@@ -462,9 +460,9 @@ class Vacancy extends Model implements HasMedia
     {
         if ($this->salary_min !== null || $this->salary_max !== null) {
             $period = match ($this->salary_period) {
-                CompensationPeriod::Month => match ($this->salary_basis) {
-                    SalaryBasis::GrossFullTimeEquivalent, SalaryBasis::GrossOfferedHours => ' bruto per maand',
-                    default => ' per maand',
+                CompensationPeriod::Month, CompensationPeriod::Year => match ($this->salary_basis) {
+                    SalaryBasis::GrossFullTimeEquivalent, SalaryBasis::GrossOfferedHours => ' bruto'.$this->periodSuffix($this->salary_period),
+                    default => $this->periodSuffix($this->salary_period),
                 },
                 CompensationPeriod::Hour => ' bruto per uur',
                 default => $this->periodSuffix($this->salary_period),

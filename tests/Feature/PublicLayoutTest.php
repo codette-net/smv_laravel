@@ -314,13 +314,13 @@ test('homepage and vacancy listing share compensation filter semantics while pre
     $this->get(route('home', $parameters))
         ->assertOk()
         ->assertSee($match->title)
-        ->assertDontSee('Salaris onbekend')
+        ->assertSee('Salaris onbekend')
         ->assertSee('action="'.route('home').'"', false)
         ->assertSee('<details class="w-full min-w-0" open', false);
 
     $this->get(route('vacancies.index', $parameters))
         ->assertOk()
         ->assertSee($match->title)
-        ->assertDontSee('Salaris onbekend')
+        ->assertSee('Salaris onbekend')
         ->assertSee('action="'.route('vacancies.index').'"', false);
 });

@@ -12,13 +12,15 @@ final class VacancyCompensationInput
     public function searchabilityMessage(?Vacancy $vacancy): string
     {
         if ($vacancy === null || ! $this->hasCompensation($vacancy)) {
-            return 'Voor zoeken op bedrag zijn een heel bedrag, werkelijke valuta en periode nodig. Maandloon vereist daarnaast een bevestigde bruto FTE-basis.';
+            return 'Het salarisfilter gebruikt positieve hele bedragen in EUR per maand, jaar of uur. De salarisbasis is optioneel.';
         }
         if ($vacancy->hasComparableHourlyWage()) {
             return 'De opgeslagen salarisgegevens zijn doorzoekbaar als bruto uurloon.';
         }
         if ($vacancy->hasComparableMonthlySalary()) {
-            return 'De opgeslagen salarisgegevens zijn doorzoekbaar als bruto FTE-maandloon.';
+            return $vacancy->salary_period === CompensationPeriod::Year
+                ? 'Het maandfilter gebruikt 1/12 van het jaarsalaris. De vacature toont het jaarbedrag.'
+                : 'Het maandfilter gebruikt het opgegeven maandbedrag, ongeacht de salarisbasis.';
         }
         if ($vacancy->hasComparableHourlyRate()) {
             return 'De opgeslagen tariefgegevens zijn doorzoekbaar als ZZP-uurtarief.';
@@ -30,7 +32,7 @@ final class VacancyCompensationInput
             return 'Tariefvaluta ontbreekt. Bevestig en sla de werkelijke valuta op om het tarief doorzoekbaar te maken.';
         }
 
-        return 'Deze opgeslagen vergoeding is niet vergelijkbaar met het publieke EUR-bedragfilter. Controleer valuta, periode, positieve oplopende bedragen en bij maandloon de bruto FTE-basis. Jaarloon of loon voor aangeboden uren wordt niet omgerekend.';
+        return 'Deze opgeslagen vergoeding is niet vergelijkbaar met het publieke EUR-bedragfilter. Controleer de valuta, de periode en of de bedragen positief en oplopend zijn.';
     }
 
     /** @return array{type: ?string, minimum: ?int, maximum: ?int, salary_basis: ?string, preserve_legacy: bool} */

@@ -89,13 +89,20 @@ test('invalid live compensation input reports errors without partially applying 
 test('whole amount limits and explicit compensation types remain inclusive and independent', function (string $mode, array $attributes) {
     $match = polishVacancy(['salary_min' => null, 'salary_max' => null, ...$attributes]);
     polishVacancy(['salary_min' => 1, 'salary_max' => 2147483647, 'salary_currency' => 'USD']);
-    polishVacancy(['salary_min' => 1, 'salary_max' => 2147483647, 'salary_basis' => null]);
-    polishVacancy(['salary_min' => 1, 'salary_max' => 2147483647, 'salary_period' => CompensationPeriod::Year]);
+    $unknown = polishVacancy(['salary_min' => 1, 'salary_max' => 2147483647, 'salary_basis' => null]);
+    $annual = polishVacancy(['salary_min' => 1, 'salary_max' => 2147483647, 'salary_period' => CompensationPeriod::Year]);
     foreach (['home', 'vacancies.index'] as $route) {
         foreach (['1', '2.147.483.647'] as $boundary) {
             $response = $this->get(route($route, ['vergoeding' => $mode, 'bedrag_van' => $boundary, 'bedrag_tot' => $boundary]))
                 ->assertOk()->assertViewHas('filterErrors', []);
-            expect($response->viewData('vacancies')->pluck('id')->all())->toBe([$match->id]);
+            $expected = [$match->id];
+            if ($mode === 'maand') {
+                $expected[] = $unknown->id;
+                if ($boundary === '1') {
+                    $expected[] = $annual->id;
+                }
+            }
+            expect($response->viewData('vacancies')->pluck('id')->all())->toEqualCanonicalizing($expected);
         }
     }
 })->with([
