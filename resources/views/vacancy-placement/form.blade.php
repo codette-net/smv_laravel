@@ -19,6 +19,7 @@
                 class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9"
                 action="{{ $isEditing ? route('vacancy-placement.update', $vacancy) : route('vacancy-placement.store') }}"
                 method="POST"
+                enctype="multipart/form-data"
             >
                 @csrf
                 @if ($isEditing)
@@ -186,6 +187,32 @@
                             <x-ui.input name="application_url" label="Externe sollicitatielink" type="url" placeholder="https://" :value="$vacancy?->application_url" />
                         </div>
                         <p class="mt-4 text-sm leading-6 text-slate-600" x-show="mode === 'internal'">Kandidaten gebruiken het bestaande beveiligde sollicitatieformulier van SMV.</p>
+                    </fieldset>
+
+                    <fieldset class="space-y-4">
+                        <legend class="mb-2 text-lg font-semibold text-slate-900">Kaartafbeelding</legend>
+                        <div>
+                            <label class="mb-1 block text-sm font-medium" for="card_image_source">Afbeeldingsbron</label>
+                            <select class="form-select w-full" id="card_image_source" name="card_image_source" aria-describedby="card-image-help">
+                                @if ($isEditing && $vacancy->card_image_source === null)
+                                    <option value="">Bestaande weergave</option>
+                                @endif
+                                @foreach (\App\Enums\VacancyCardImageSource::options() as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('card_image_source', $isEditing ? $vacancy->card_image_source?->value : 'auto') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-2 text-xs text-slate-500" id="card-image-help">{{ \App\Enums\VacancyCardImageSource::HELP }}</p>
+                            @error('card_image_source')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-sm font-medium" for="vacancy_cover">Eigen vacatureafbeelding</label>
+                            <input class="form-input w-full" id="vacancy_cover" name="vacancy_cover" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="vacancy-cover-help">
+                            <p class="mt-2 text-xs text-slate-500" id="vacancy-cover-help">JPG, PNG of WebP, maximaal 5 MB. Een nieuwe upload vervangt de huidige afbeelding.</p>
+                            @if ($vacancy?->publicCoverUrl())
+                                <p class="mt-2 text-xs text-slate-500">Er is al een vacatureafbeelding opgeslagen.</p>
+                            @endif
+                            @error('vacancy_cover')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                        </div>
                     </fieldset>
                 </div>
 

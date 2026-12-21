@@ -21,6 +21,7 @@
                 <x-ui.input name="name" label="Naam" autocomplete="name" required />
                 @if ($isEmployerRegistration)
                     <x-ui.input name="company_name" label="Bedrijfsnaam" autocomplete="organization" required />
+                    <x-company.logo-display-field />
                 @endif
                 <x-ui.input name="email" label="E-mailadres" type="email" autocomplete="email" required />
                 <x-ui.input name="password" label="Wachtwoord" type="password" autocomplete="new-password" required />

@@ -6,6 +6,7 @@ use App\Actions\CommercialMail\RecordCommercialNotification;
 use App\Actions\Placements\ActivatePlacementCredit;
 use App\Enums\CategoryType;
 use App\Enums\CompanyStatus;
+use App\Enums\LogoDisplayMode;
 use App\Enums\VacancySource;
 use App\Support\Companies\CompanyDescription;
 use Database\Factories\CompanyFactory;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -59,6 +61,7 @@ class Company extends Model implements HasMedia
         'phone',
         'website',
         'logo',
+        'logo_display_mode',
         'cover_image',
         'location',
         'linkedin_url',
@@ -76,6 +79,7 @@ class Company extends Model implements HasMedia
             'is_featured' => 'boolean',
             'commercial_priority' => 'integer',
             'status' => CompanyStatus::class,
+            'logo_display_mode' => LogoDisplayMode::class,
         ];
     }
 
@@ -90,10 +94,12 @@ class Company extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('logo')
+            ->useDisk('public')
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
             ->singleFile();
 
         $this->addMediaCollection('cover')
+            ->useDisk('public')
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
             ->singleFile();
     }
@@ -140,14 +146,34 @@ class Company extends Model implements HasMedia
         });
     }
 
-    public function publicLogoUrl(): ?string
+    public function hasWideLogo(): bool
     {
-        return $this->getFirstMediaUrl('logo') ?: $this->logo;
+        return $this->logo_display_mode === LogoDisplayMode::Wide;
     }
 
-    public function publicCoverUrl(): ?string
+    public function publicLogoUrl(bool $verifyFile = false): ?string
     {
-        return $this->getFirstMediaUrl('cover') ?: $this->cover_image;
+        return $this->publicImageUrl('logo', $this->logo, $verifyFile);
+    }
+
+    public function publicCoverUrl(bool $verifyFile = false): ?string
+    {
+        return $this->publicImageUrl('cover', $this->cover_image, $verifyFile);
+    }
+
+    private function publicImageUrl(string $collection, ?string $legacyUrl, bool $verifyFile): ?string
+    {
+        if (! $verifyFile) {
+            return $this->getFirstMediaUrl($collection) ?: $legacyUrl;
+        }
+
+        $media = $this->getFirstMedia($collection);
+
+        if ($media === null || $media->disk === 'local' || ! Storage::disk($media->disk)->exists($media->getPathRelativeToRoot())) {
+            return $legacyUrl;
+        }
+
+        return $media->getUrl();
     }
 
     public function publicIntroduction(int $limit = 150): ?string

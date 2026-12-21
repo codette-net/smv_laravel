@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\LogoDisplayMode;
 use App\Models\Company;
 use App\Support\Companies\CompanyDescription;
 use Illuminate\Foundation\Http\FormRequest;
@@ -46,6 +47,7 @@ class UpdateEmployerCompanyRequest extends FormRequest
         $company = $this->route('company');
 
         return [
+            'logo_display_mode' => ['sometimes', 'required', Rule::enum(LogoDisplayMode::class)],
             'name' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],

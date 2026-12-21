@@ -186,3 +186,20 @@ test('editor can publish a reviewed employer vacancy and keep editing in the sam
     expect($vacancy->fresh()->status)->toBe(VacancyStatus::Active)
         ->and($vacancy->placementCredits()->count())->toBe(0);
 });
+
+test('a Filament image-only save does not activate a previously unactivated credit', function () {
+    $vacancy = smv128Vacancy('manual', VacancyStatus::Draft);
+    $credit = smv128Credit($vacancy);
+    $vacancy->updateQuietly(['status' => VacancyStatus::Active]);
+    $before = $vacancy->fresh()->only(['status', 'published_at', 'expires_at']);
+
+    Livewire::actingAs(smv128Staff('admin'))->test(EditVacancy::class, ['record' => $vacancy->slug])
+        ->fillForm(['card_image_source' => 'company_logo'])
+        ->call('save')->assertHasNoFormErrors()
+        ->call('save')->assertHasNoFormErrors();
+
+    expect($vacancy->fresh()->card_image_source->value)->toBe('company_logo')
+        ->and($vacancy->fresh()->only(array_keys($before)))->toEqual($before)
+        ->and($credit->fresh()->activated_at)->toBeNull()
+        ->and($credit->events()->count())->toBe(0);
+});

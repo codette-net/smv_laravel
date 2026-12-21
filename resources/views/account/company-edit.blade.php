@@ -36,8 +36,9 @@
                 <div>
                     <label class="mb-1 block text-sm font-medium" for="logo">Logo</label>
                     <input class="form-input w-full" id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
-                    <p class="mt-2 text-xs text-slate-500">JPG, PNG of WebP, maximaal 5 MB. Het logo wordt volledig passend weergegeven.</p>
+                    <p class="mt-2 text-xs text-slate-500">JPG, PNG of WebP, maximaal 5 MB.</p>
                     @error('logo')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                    <div class="mt-4"><x-company.logo-display-field :mode="$company->logo_display_mode" /></div>
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium" for="cover">Omslagafbeelding</label>

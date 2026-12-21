@@ -1,7 +1,6 @@
 @props([
     'company',
     'vacancies',
-    'logoUrl' => null,
 ])
 
 <section aria-labelledby="company-vacancies">
@@ -39,7 +38,6 @@
             @foreach ($vacancies as $vacancy)
                 <x-company.vacancy-card
                     :vacancy="$vacancy"
-                    :logo-url="$logoUrl"
                     :detail-url="route('vacancies.show', $vacancy)"
                 />
             @endforeach

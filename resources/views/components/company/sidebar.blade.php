@@ -4,6 +4,8 @@
 ])
 
 @php
+    $wideLogo = filled($logoUrl) && $company->hasWideLogo();
+
     $hasSocials = $company->linkedin_url
         || $company->facebook_url
         || $company->instagram_url
@@ -21,29 +23,35 @@
             </div>
 
             {{-- Company --}}
-            <div class="mb-6 px-10 text-center">
+            <div @class(['mb-6 text-center', 'pt-10' => $wideLogo, 'px-10' => ! $wideLogo])>
 
-                <div class="mb-2 inline-flex size-[72px] items-center justify-center overflow-hidden rounded-xl bg-white">
+                @if ($wideLogo)
+                    <div class="mb-2 flex">
+                        <x-company.logo :company="$company" :logo-url="$logoUrl" />
+                    </div>
+                @else
+                    <div class="mb-2 inline-flex size-[72px] items-center justify-center overflow-hidden rounded-xl bg-white">
 
-                    @if ($logoUrl)
+                        @if ($logoUrl)
 
-                        <img
-                            class="h-full w-full object-contain p-1"
-                            src="{{ $logoUrl }}"
-                            width="72"
-                            height="72"
-                            alt="Logo van {{ $company->name }}"
-                        >
+                            <img
+                                class="h-full w-full object-contain p-1"
+                                src="{{ $logoUrl }}"
+                                width="72"
+                                height="72"
+                                alt="Logo van {{ $company->name }}"
+                            >
 
-                    @else
+                        @else
 
-                        <span class="text-2xl font-bold text-blue-700">
-                            {{ Str::upper(Str::substr($company->name, 0, 1)) }}
-                        </span>
+                            <span class="text-2xl font-bold text-blue-700">
+                                {{ Str::upper(Str::substr($company->name, 0, 1)) }}
+                            </span>
 
-                    @endif
+                        @endif
 
-                </div>
+                    </div>
+                @endif
 
                 <h2 class="text-lg font-bold text-gray-800">
                     {{ $company->name }}

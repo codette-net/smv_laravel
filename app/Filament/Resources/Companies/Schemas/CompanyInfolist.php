@@ -16,15 +16,31 @@ class CompanyInfolist
     {
         return $schema
             ->components([
-                Section::make('Overzicht')
+                Section::make('Media')
                     ->columns(2)
                     ->schema([
                         SpatieMediaLibraryImageEntry::make('logo_media')
                             ->label('Logo')
-                            ->collection('logo'),
+                            ->collection('logo')
+                            ->visibility(fn (Company $record): string => $record->getFirstMedia('logo')?->disk === 'public' ? 'public' : 'private')
+                            ->limit(1)
+                            ->imageHeight('6rem')
+                            ->imageWidth(fn (Company $record): string => $record->hasWideLogo() ? 'min(100%, 15rem)' : '6rem')
+                            ->circular(fn (Company $record): bool => ! $record->hasWideLogo())
+                            ->extraImgAttributes(fn (Company $record): array => $record->hasWideLogo()
+                                ? ['style' => 'object-fit: contain; background: white; border-radius: 0.5rem; padding: 0.5rem;']
+                                : []),
                         SpatieMediaLibraryImageEntry::make('cover_media')
                             ->label('Omslagafbeelding')
-                            ->collection('cover'),
+                            ->collection('cover')
+                            ->visibility(fn (Company $record): string => $record->getFirstMedia('cover')?->disk === 'public' ? 'public' : 'private')
+                            ->limit(1)
+                            ->imageHeight('6rem')
+                            ->imageWidth('min(100%, 20rem)'),
+                    ]),
+                Section::make('Overzicht')
+                    ->columns(2)
+                    ->schema([
                         TextEntry::make('name')
                             ->label('Naam'),
                         TextEntry::make('status')

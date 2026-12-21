@@ -9,10 +9,8 @@
     $tier = $vacancy->listing_tier ?? ($vacancy->isEffectivelyFeatured() ? 'featured' : 'standard');
     $isFeatured = $tier === 'featured';
     $isPremium = $tier === 'premium';
-    $coverUrl = $vacancy->company->publicCoverUrl();
-    $logoUrl = $vacancy->company->publicLogoUrl();
-    $imageUrl = $coverUrl ?? $logoUrl;
-    $fit = in_array($imageFit, ['contain', 'cover'], true) ? $imageFit : ($coverUrl ? 'cover' : 'contain');
+    ['url' => $imageUrl, 'isLogo' => $imageIsLogo] = $vacancy->cardImage();
+    $fit = in_array($imageFit, ['contain', 'cover'], true) ? $imageFit : ($imageIsLogo ? 'contain' : 'cover');
     $locationLabel = Str::squish((string) $vacancy->location) ?: 'Overal';
     $compensation = $vacancy->compensationSummary();
     $metadataTypes = [
@@ -68,6 +66,7 @@
         <a
             data-vacancy-card-media
             href="{{ $detailUrl ?? '#' }}"
+            aria-label="Bekijk vacature: {{ $vacancy->title }}"
             @class([
                 'relative flex items-center justify-center overflow-hidden border-b border-slate-100 bg-white',
                 'aspect-[16/9] w-full rounded-t-2xl' => ! $isPremium,
@@ -79,12 +78,11 @@
                     @class([
                         'h-full w-full',
                         'object-cover' => $fit === 'cover',
-                        'object-contain p-6' => $fit === 'contain' && ! ($isFeatured || $isPremium),
-                        'object-contain px-14 py-6' => $fit === 'contain' && ($isFeatured || $isPremium),
+                        'object-contain p-4' => $fit === 'contain',
                         'md:py-8' => $isPremium && $fit === 'contain',
                     ])
                     src="{{ $imageUrl }}"
-                    alt="{{ filled($coverUrl) ? 'Beeld van '.$vacancy->company->name : 'Logo van '.$vacancy->company->name }}"
+                    alt="{{ $imageIsLogo ? 'Logo van '.$vacancy->company->name : '' }}"
                     loading="lazy"
                 >
             @else

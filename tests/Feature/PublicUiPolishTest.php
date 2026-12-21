@@ -117,7 +117,12 @@ test('cards present a missing location without persisting or offering the fallba
 
 test('shared cards preserve image roles and support a component fit override with solid featured decorations', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active, 'logo' => '/images/smv-logo.svg', 'cover_image' => null]);
-    $vacancy = polishVacancy(['is_featured' => true], $company);
+    $vacancy = polishVacancy(['is_featured' => true, 'card_image_source' => null], $company);
+    $vacancy->listing_tier = 'standard';
+    expect(Blade::render('<x-vacancy.card :vacancy="$vacancy" />', compact('vacancy')))
+        ->toContain('object-contain')->not->toContain('object-cover');
+
+    $vacancy->listing_tier = 'featured';
     $card = Blade::render('<x-vacancy.card :vacancy="$vacancy" />', compact('vacancy'));
     expect($card)->toContain('object-contain', 'bg-white', 'aspect-[16/9]', 'data-featured-ribbon', 'data-featured-badge', 'bg-blue-700', '-bottom-3')
         ->not->toContain('object-cover', 'bg-emerald-700/15');
