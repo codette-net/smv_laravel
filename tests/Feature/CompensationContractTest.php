@@ -29,7 +29,7 @@ function compensationVacancy(array $attributes = []): Vacancy
     ]);
 }
 
-test('only explicit valid EUR monthly gross FTE salary is comparable', function () {
+test('valid EUR monthly and annual salaries are searchable regardless of basis', function () {
     $comparable = collect([
         ['salary_min' => 3500],
         ['salary_max' => 5000],
@@ -43,13 +43,16 @@ test('only explicit valid EUR monthly gross FTE salary is comparable', function 
         'status' => VacancyStatus::Draft,
     ]));
 
-    $incomparable = collect([
+    $comparable = $comparable->concat(collect([
         ['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossOfferedHours],
         ['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::Unknown],
         ['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => null],
+        ['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Year, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
+    ])->map(fn (array $attributes): Vacancy => compensationVacancy($attributes)));
+
+    $incomparable = collect([
         ['salary_min' => 3500, 'salary_currency' => 'USD', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
         ['salary_min' => 3500, 'salary_currency' => null, 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
-        ['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Year, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
         ['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => null, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
         ['salary_min' => 0, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
         ['salary_min' => -1, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent],
@@ -126,7 +129,7 @@ test('existing compensation remains intact with unknown basis', function () {
         ->and($vacancy->salary_currency)->toBe('EUR')
         ->and($vacancy->salary_period)->toBe(CompensationPeriod::Month)
         ->and($vacancy->salary_basis)->toBeNull()
-        ->and($vacancy->hasComparableMonthlySalary())->toBeFalse();
+        ->and($vacancy->hasComparableMonthlySalary())->toBeTrue();
 });
 
 test('public labels distinguish salary basis without calling unknown salary FTE', function () {

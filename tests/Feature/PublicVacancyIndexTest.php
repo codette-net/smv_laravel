@@ -451,7 +451,7 @@ test('the index renders a Dutch empty state and handles company logos', function
         ->assertSee('Geen vacatures gevonden');
 });
 
-test('monthly salary filtering uses inclusive overlap and only comparable FTE ranges', function () {
+test('monthly salary filtering uses inclusive overlap regardless of basis', function () {
     $company = publicListingCompany();
     publicListingVacancy($company, [
         'title' => 'Passend maandsalaris',
@@ -494,10 +494,44 @@ test('monthly salary filtering uses inclusive overlap and only comparable FTE ra
         ->assertOk()
         ->assertSee('Passend maandsalaris')
         ->assertSee('Vaste grenswaarde')
-        ->assertDontSee('Onbekende salarisbasis')
+        ->assertSee('Onbekende salarisbasis')
         ->assertDontSee('Alleen uurtarief')
-        ->assertSee('Vergoeding: € 4500 – € 5000 bruto per maand (FTE)');
+        ->assertSee('Vergoeding: € 4500 – € 5000 per maand');
 });
+
+test('monthly bounds include annual salaries exactly without assuming FTE', function (string $route) {
+    $company = publicListingCompany();
+    $salary = [
+        'salary_period' => CompensationPeriod::Year,
+        'salary_currency' => 'EUR',
+        'salary_basis' => null,
+        'salary_min' => null,
+        'salary_max' => null,
+    ];
+    $annual = publicListingVacancy($company, [
+        ...$salary, 'title' => 'Exact jaarsalaris', 'salary_min' => 48000,
+    ]);
+    publicListingVacancy($company, [
+        ...$salary, 'title' => 'Aangeboden uren', 'salary_basis' => SalaryBasis::GrossOfferedHours,
+        'salary_min' => 45000, 'salary_max' => 48000,
+    ]);
+    publicListingVacancy($company, [
+        ...$salary, 'title' => 'Maand zonder basis', 'salary_basis' => SalaryBasis::Unknown,
+        'salary_period' => CompensationPeriod::Month, 'salary_min' => 4000,
+    ]);
+    publicListingVacancy($company, [...$salary, 'title' => 'Onder grens', 'salary_max' => 47999]);
+    publicListingVacancy($company, [...$salary, 'title' => 'Boven grens', 'salary_min' => 48001]);
+    publicListingVacancy($company, [...$salary, 'title' => 'Andere valuta', 'salary_min' => 48000, 'salary_currency' => 'USD']);
+    publicListingVacancy($company, [...$salary, 'title' => 'Veel lager jaarloon', 'salary_max' => 4000]);
+
+    $this->get(route($route, ['vergoeding' => 'maand', 'bedrag_van' => 4000, 'bedrag_tot' => 4000]))
+        ->assertOk()->assertSee('Exact jaarsalaris')->assertSee('Aangeboden uren')->assertSee('Maand zonder basis')
+        ->assertDontSee('Onder grens')->assertDontSee('Boven grens')->assertDontSee('Andere valuta')
+        ->assertDontSee('Veel lager jaarloon')->assertSee('48.000 per jaar');
+
+    expect($annual->fresh()->compensationLabel())->toBe('Salarisindicatie vanaf €48.000 per jaar')
+        ->and($annual->fresh()->salary_basis)->toBeNull();
+})->with(['home', 'vacancies.index']);
 
 test('hourly rate filtering supports one-sided ranges without salary conversion', function () {
     $company = publicListingCompany();
@@ -563,7 +597,7 @@ test('invalid compensation filters show Dutch feedback and are not partially app
         ->assertSee($message)
         ->assertSee('Blijft zichtbaar bij ongeldige invoer');
 })->with([
-    'missing mode' => [['bedrag_van' => '3000'], 'Kies of je op bruto maandsalaris, bruto uurloon of ZZP-uurtarief wilt filteren.'],
+    'missing mode' => [['bedrag_van' => '3000'], 'Kies of je op maandsalaris, bruto uurloon of ZZP-uurtarief wilt filteren.'],
     'negative amount' => [['vergoeding' => 'maand', 'bedrag_van' => '-1'], 'Het minimumbedrag moet een positief heel bedrag zijn.'],
     'non numeric amount' => [['vergoeding' => 'maand', 'bedrag_tot' => 'veel'], 'Het maximumbedrag moet een positief heel bedrag zijn.'],
     'array amount' => [['vergoeding' => 'maand', 'bedrag_van' => ['3000']], 'Het minimumbedrag moet een positief heel bedrag zijn.'],

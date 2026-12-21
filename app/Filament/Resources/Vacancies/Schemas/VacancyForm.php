@@ -243,7 +243,7 @@ class VacancyForm
                     ]),
 
                 Section::make('Salaris — loondienst')
-                    ->description('Bruto maandsalaris of bruto uurloon voor werknemers. Vul de werkelijke valuta, periode en grondslag in; bedragen worden niet omgerekend.')
+                    ->description('Vul het oorspronkelijke bedrag, de valuta en de periode in. Kies de salarisbasis als die bekend is. Het maandfilter neemt ook jaarsalarissen mee.')
                     ->columns(2)
                     ->schema([
                         Placeholder::make('compensation_searchability')

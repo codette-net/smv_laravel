@@ -239,7 +239,7 @@ class VacancyController extends Controller
         $mode = match ($filters['vergoeding']) {
             'uur', 'uurtarief' => ' per uur (ZZP)',
             'uurloon' => ' bruto per uur',
-            'maand' => ' bruto per maand (FTE)',
+            'maand' => ' per maand',
             default => ' (kies een geldig type)',
         };
 

@@ -3,6 +3,7 @@
 namespace App\Support\Vacancies;
 
 use App\Enums\CategoryType;
+use App\Enums\CompensationPeriod;
 use App\Models\Category;
 use App\Models\Vacancy;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,7 +54,7 @@ class VacancySearch
         }
 
         if (! in_array($filters['vergoeding'], ['maand', 'uurloon', 'uurtarief', 'uur'], true)) {
-            $errors['vergoeding'] = 'Kies of je op bruto maandsalaris, bruto uurloon of ZZP-uurtarief wilt filteren.';
+            $errors['vergoeding'] = 'Kies of je op maandsalaris, bruto uurloon of ZZP-uurtarief wilt filteren.';
         }
 
         foreach (['bedrag_van' => 'Het minimumbedrag', 'bedrag_tot' => 'Het maximumbedrag'] as $field => $label) {
@@ -169,12 +170,17 @@ class VacancySearch
             default => $query->withComparableHourlyRate(),
         };
 
+        // Compare in the stored period to avoid rounding annual salaries at the boundaries.
+        $monthly = $filters['vergoeding'] === 'maand';
+        $bound = $monthly ? '? * (CASE WHEN salary_period = ? THEN 12 ELSE 1 END)' : '?';
+        $period = $monthly ? [CompensationPeriod::Year->value] : [];
+
         if ($filters['bedrag_van'] !== '') {
-            $query->whereRaw("COALESCE({$maximumColumn}, {$minimumColumn}) >= ?", [(int) $filters['bedrag_van']]);
+            $query->whereRaw("COALESCE({$maximumColumn}, {$minimumColumn}) >= {$bound}", [(int) $filters['bedrag_van'], ...$period]);
         }
 
         if ($filters['bedrag_tot'] !== '') {
-            $query->whereRaw("COALESCE({$minimumColumn}, {$maximumColumn}) <= ?", [(int) $filters['bedrag_tot']]);
+            $query->whereRaw("COALESCE({$minimumColumn}, {$maximumColumn}) <= {$bound}", [(int) $filters['bedrag_tot'], ...$period]);
         }
     }
 
