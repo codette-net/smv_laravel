@@ -26,6 +26,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 
 class EmployerVacancyController extends Controller
 {
@@ -133,6 +135,7 @@ class EmployerVacancyController extends Controller
             ]));
 
             $this->syncTaxonomy($vacancy, $request->validated());
+            $this->saveCover($vacancy, $request);
 
             return $vacancy;
         });
@@ -161,8 +164,11 @@ class EmployerVacancyController extends Controller
         $this->authorizeOwnedDraft($vacancy);
 
         DB::transaction(function () use ($request, $vacancy): void {
+            $vacancy = Vacancy::query()->lockForUpdate()->findOrFail($vacancy->id);
+            $this->authorizeOwnedDraft($vacancy);
             $vacancy->update($this->vacancyAttributes($request));
             $this->syncTaxonomy($vacancy, $request->validated());
+            $this->saveCover($vacancy, $request);
         });
 
         return to_route('vacancy-placement.preview', $vacancy);
@@ -251,6 +257,7 @@ class EmployerVacancyController extends Controller
         $vacancy = $request->route('vacancy');
 
         return [
+            ...(isset($data['card_image_source']) ? ['card_image_source' => $data['card_image_source']] : []),
             'company_id' => $data['company_id'],
             'title' => $data['title'],
             'description' => $data['description'],
@@ -307,6 +314,25 @@ class EmployerVacancyController extends Controller
             ->map(fn (mixed $id): int => (int) $id);
 
         $vacancy->categories()->sync($uncontrolled->merge($selected)->unique()->all());
+    }
+
+    private function saveCover(Vacancy $vacancy, SaveVacancyPlacementRequest $request): void
+    {
+        if (! $request->hasFile('vacancy_cover')) {
+            return;
+        }
+
+        // Save media last so a failed copy can roll back the draft and taxonomies.
+        try {
+            $vacancy->addMediaFromRequest('vacancy_cover')
+                ->toMediaCollection(Vacancy::COVER_COLLECTION);
+        } catch (FileCannotBeAdded $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'vacancy_cover' => 'De vacatureafbeelding kon niet worden opgeslagen. Probeer het opnieuw.',
+            ]);
+        }
     }
 
     private function authorizeOwnedDraft(Vacancy $vacancy): void

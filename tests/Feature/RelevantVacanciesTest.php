@@ -184,7 +184,8 @@ test('relevance queries stay bounded and preserve eager and saved state', functi
 
     expect($results)->toHaveCount(6)
         ->and($results->modelKeys())->toBe($matches->sortByDesc('id')->take(6)->pluck('id')->values()->all())
-        ->and($queryCount)->toBeLessThanOrEqual(4)
+        ->and($queryCount)->toBeLessThanOrEqual(5)
+        ->and($results->every(fn (Vacancy $vacancy): bool => $vacancy->relationLoaded('media')))->toBeTrue()
         ->and($results->every(fn (Vacancy $vacancy): bool => $vacancy->relationLoaded('company')))->toBeTrue()
         ->and($results->every(fn (Vacancy $vacancy): bool => $vacancy->company->relationLoaded('media')))->toBeTrue()
         ->and($results->every(fn (Vacancy $vacancy): bool => $vacancy->relationLoaded('categories')))->toBeTrue()

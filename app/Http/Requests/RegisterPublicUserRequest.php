@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\LogoDisplayMode;
 use App\Enums\RegistrationContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -21,6 +22,7 @@ class RegisterPublicUserRequest extends FormRequest
         return [
             'context' => ['nullable', new Enum(RegistrationContext::class)],
             'name' => ['required', 'string', 'max:120'],
+            'logo_display_mode' => ['exclude_unless:context,employer', 'sometimes', 'required', new Enum(LogoDisplayMode::class)],
             'company_name' => [$employerRegistration ? 'required' : 'nullable', 'string', 'max:255'],
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],

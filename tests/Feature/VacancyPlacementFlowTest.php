@@ -19,7 +19,10 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Models\Vacancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
@@ -468,4 +471,94 @@ test('public auth and placement pages are noindex and excluded from the sitemap'
     $sitemap->assertDontSee('<loc>'.route('vacancy-placement.index').'</loc>', false)
         ->assertDontSee('<loc>'.route('login').'</loc>', false)
         ->assertDontSee('<loc>'.route('register').'</loc>', false);
+});
+
+test('employers upload and replace a public draft cover and keep it when changing source or submitting', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+    config(['media-library.disk_name' => 'local']);
+
+    $owner = placementEmployer();
+    $company = placementCompany($owner);
+    $this->actingAs($owner)
+        ->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+        ->get(route('vacancy-placement.create'))
+        ->assertOk()->assertSee('Kaartafbeelding')->assertSee('multipart/form-data');
+
+    $this->post(route('vacancy-placement.store'), validPlacementData($company, [
+        'card_image_source' => 'vacancy_cover',
+        'vacancy_cover' => UploadedFile::fake()->image('eerste.png'),
+    ]))->assertRedirect();
+
+    $draft = $company->vacancies()->sole();
+    $first = $draft->getFirstMedia(Vacancy::COVER_COLLECTION);
+    expect($first->disk)->toBe('public');
+    Storage::disk('public')->assertExists($first->getPathRelativeToRoot());
+    Storage::disk('local')->assertMissing($first->getPathRelativeToRoot());
+
+    $edit = route('vacancy-placement.update', $draft);
+    $this->patch($edit, validPlacementData($company, [
+        'card_image_source' => 'company_logo',
+        'vacancy_cover' => UploadedFile::fake()->image('nieuwe.jpg'),
+    ]))->assertRedirect(route('vacancy-placement.preview', $draft));
+
+    $second = $draft->fresh()->media()->where('collection_name', Vacancy::COVER_COLLECTION)->sole();
+    expect($second->id)->not->toBe($first->id);
+    Storage::disk('public')->assertMissing($first->getPathRelativeToRoot());
+    Storage::disk('public')->assertExists($second->getPathRelativeToRoot());
+
+    $this->patch($edit, validPlacementData($company, ['title' => 'Gewijzigd concept']))
+        ->assertRedirect(route('vacancy-placement.preview', $draft));
+    expect($draft->fresh()->getFirstMedia(Vacancy::COVER_COLLECTION)->id)->toBe($second->id)
+        ->and($draft->fresh()->card_image_source->value)->toBe('company_logo')
+        ->and($draft->fresh()->status)->toBe(VacancyStatus::Draft)
+        ->and($draft->fresh()->published_at)->toBeNull()
+        ->and($draft->placementCredits()->count())->toBe(0)
+        ->and(Order::count())->toBe(0);
+
+    $this->post(route('vacancy-placement.submit', $draft))->assertRedirect();
+    expect($draft->fresh()->status)->toBe(VacancyStatus::Pending)
+        ->and($draft->fresh()->getFirstMedia(Vacancy::COVER_COLLECTION)->id)->toBe($second->id)
+        ->and($draft->placementCredits()->count())->toBe(0);
+});
+
+test('invalid or failed cover uploads and unauthorized edits leave the draft and existing file intact', function () {
+    Storage::fake('public');
+    $owner = placementEmployer();
+    $company = placementCompany($owner);
+    $draft = $company->vacancies()->create([
+        ...validPlacementData($company),
+        'status' => VacancyStatus::Draft,
+        'source' => VacancySource::Manual,
+    ]);
+    $first = $draft->addMedia(UploadedFile::fake()->image('bestaand.png'))->toMediaCollection(Vacancy::COVER_COLLECTION);
+
+    $edit = route('vacancy-placement.update', $draft);
+    $this->actingAs(placementEmployer())
+        ->patch($edit, validPlacementData($company, ['card_image_source' => 'company_cover']))
+        ->assertForbidden();
+
+    $this->actingAs($owner)->patch($edit, validPlacementData($company, [
+        'card_image_source' => 'onbekend',
+        'vacancy_cover' => UploadedFile::fake()->image('verkeerd.gif'),
+    ]))->assertSessionHasErrors(['card_image_source', 'vacancy_cover']);
+
+    $this->mock(Filesystem::class, function ($mock): void {
+        $mock->shouldReceive('add')->twice()->andReturn(false);
+        $mock->shouldReceive('removeAllFiles')->twice();
+    });
+
+    $payload = fn () => validPlacementData($company, [
+        'title' => 'Dit mag niet blijven staan',
+        'card_image_source' => 'company_cover',
+        'vacancy_cover' => UploadedFile::fake()->image('vervanging.png'),
+    ]);
+    $this->patch($edit, $payload())->assertSessionHasErrors('vacancy_cover');
+    $this->withSession(['vacancy_placement.package' => AdvertisingPackage::Standard->value])
+        ->post(route('vacancy-placement.store'), $payload())->assertSessionHasErrors('vacancy_cover');
+
+    expect($company->vacancies()->sole()->title)->toBe($draft->title)
+        ->and($draft->fresh()->card_image_source->value)->toBe('auto')
+        ->and($draft->media()->sole()->id)->toBe($first->id);
+    Storage::disk('public')->assertExists($first->getPathRelativeToRoot());
 });

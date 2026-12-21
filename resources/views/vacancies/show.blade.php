@@ -97,30 +97,8 @@
 
                     <div class="mb-6 text-center">
 
-                        <div class="mb-3 inline-flex">
-
-                            <div class="flex size-16 items-center justify-center overflow-hidden rounded-full bg-gray-50">
-
-                                @if ($logoUrl)
-
-                                    <img
-                                        class="h-full w-full object-contain p-1"
-                                        src="{{ $logoUrl }}"
-                                        width="64"
-                                        height="64"
-                                        alt="Logo van {{ $vacancy->company->name }}"
-                                    >
-
-                                @else
-
-                                    <span class="text-xl font-bold text-blue-700">
-                                        {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
-                                    </span>
-
-                                @endif
-
-                            </div>
-
+                        <div class="mb-3 flex justify-center">
+                            <x-company.logo :company="$vacancy->company" :logo-url="$logoUrl" />
                         </div>
 
                         <div class="mb-1 text-lg font-bold text-gray-800">
@@ -474,7 +452,6 @@
 
                                 <x-company.vacancy-card
                                     :vacancy="$relatedVacancy"
-                                    :logo-url="$relatedVacancy->company->publicLogoUrl()"
                                     :detail-url="route('vacancies.show', $relatedVacancy)"
                                 />
 
@@ -499,30 +476,8 @@
                         {{-- Company --}}
                         <div class="mb-6 text-center">
 
-                            <div class="mb-3 inline-flex">
-
-                                <div class="flex size-16 items-center justify-center overflow-hidden rounded-full bg-gray-50">
-
-                                    @if ($logoUrl)
-
-                                        <img
-                                            class="h-full w-full object-contain p-1"
-                                            src="{{ $logoUrl }}"
-                                            width="64"
-                                            height="64"
-                                            alt="Logo van {{ $vacancy->company->name }}"
-                                        >
-
-                                    @else
-
-                                        <span class="text-xl font-bold text-blue-700">
-                                            {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
-                                        </span>
-
-                                    @endif
-
-                                </div>
-
+                            <div class="mb-3 flex justify-center">
+                                <x-company.logo :company="$vacancy->company" :logo-url="$logoUrl" />
                             </div>
 
                             <div class="mb-1 text-lg font-bold text-gray-800">

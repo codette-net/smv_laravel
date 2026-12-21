@@ -1,6 +1,5 @@
 @props([
     'vacancy',
-    'logoUrl' => null,
     'detailUrl' => null,
 ])
 
@@ -11,7 +10,7 @@
     $isFeatured = $tier === 'featured';
     $isPremium = $tier === 'premium';
 
-    $logoUrl ??= $vacancy->company->publicLogoUrl();
+    ['url' => $imageUrl, 'isLogo' => $imageIsLogo] = $vacancy->cardImage();
     $detailUrl ??= route('vacancies.show', $vacancy);
 
     $salary = $vacancy->compensationLabel();
@@ -45,8 +44,8 @@
 
     <div class="flex min-h-36 items-stretch gap-4 p-4 pl-3 sm:gap-5 sm:p-5 sm:pl-3">
         <a class="flex size-20 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:size-24" href="{{ $detailUrl }}" tabindex="-1" aria-hidden="true" data-related-vacancy-media>
-            @if ($logoUrl)
-                <img class="h-full w-full object-contain p-1" src="{{ $logoUrl }}" alt="">
+            @if ($imageUrl)
+                <img class="h-full w-full {{ $imageIsLogo ? 'object-contain p-1' : 'object-cover' }}" src="{{ $imageUrl }}" alt="" loading="lazy">
             @else
                 <span class="text-2xl font-bold text-slate-300">
                     {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}

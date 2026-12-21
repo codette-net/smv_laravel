@@ -585,7 +585,7 @@ test('education and parent taxonomy filters combine without duplicate vacancies'
         ->assertDontSee('Andere opleiding')
         ->assertSee('Opleidingsniveau: HBO');
 
-    expect(substr_count($response->getContent(), 'SaaS accountmanager'))->toBe(1);
+    expect($response->viewData('vacancies')->total())->toBe(1);
 });
 
 test('canonical employment experience education and workplace values stay type scoped', function () {

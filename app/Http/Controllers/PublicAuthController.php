@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CompanyStatus;
+use App\Enums\LogoDisplayMode;
 use App\Enums\RegistrationContext;
 use App\Http\Requests\PublicLoginRequest;
 use App\Http\Requests\RegisterPublicUserRequest;
@@ -86,6 +87,7 @@ class PublicAuthController extends Controller
             if ($isEmployerRegistration) {
                 $user->companies()->create([
                     'name' => $data['company_name'],
+                    'logo_display_mode' => $data['logo_display_mode'] ?? LogoDisplayMode::Circle,
                     'status' => CompanyStatus::Pending,
                     'is_featured' => false,
                 ]);

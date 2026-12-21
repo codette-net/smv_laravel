@@ -13,6 +13,7 @@ use App\Support\Vacancies\VacancyPublicationEligibility;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 class EditVacancy extends EditRecord
@@ -33,6 +34,23 @@ class EditVacancy extends EditRecord
     protected function afterSave(): void
     {
         $this->syncTaxonomies($this->record);
+    }
+
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        $record->fill($data);
+
+        // A cover is saved through the media relationship. Media-only changes do
+        // not run the vacancy model's publication and credit hooks.
+        if (array_diff(array_keys($record->getDirty()), ['card_image_source']) === []) {
+            if ($record->isDirty('card_image_source')) {
+                $record->saveQuietly();
+            }
+
+            return $record;
+        }
+
+        return parent::handleRecordUpdate($record, $data);
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

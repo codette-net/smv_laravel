@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Companies\Schemas;
 
 use App\Enums\CategoryType;
 use App\Enums\CompanyStatus;
+use App\Enums\LogoDisplayMode;
 use App\Models\Category;
 use App\Models\Company;
 use App\Support\Commerce\CommercialPriority;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,12 +57,22 @@ class CompanyForm
                     ->description('Nieuwe uploads worden opgeslagen in de Media Library.')
                     ->columns(2)
                     ->schema([
-                        SpatieMediaLibraryFileUpload::make('logo_media')
-                            ->label('Logo')
-                            ->collection('logo')
-                            ->disk('public')
-                            ->image()
-                            ->maxSize(5120),
+                        Group::make([
+                            SpatieMediaLibraryFileUpload::make('logo_media')
+                                ->label('Logo')
+                                ->collection('logo')
+                                ->disk('public')
+                                ->image()
+                                ->panelLayout(fn (?Company $record): ?string => $record?->hasWideLogo() === false ? 'compact circle' : null)
+                                ->maxSize(5120),
+                            Select::make('logo_display_mode')
+                                ->label('Logoweergave')
+                                ->options(LogoDisplayMode::options())
+                                ->default(LogoDisplayMode::Circle->value)
+                                ->rule(Rule::enum(LogoDisplayMode::class))
+                                ->required()
+                                ->helperText(LogoDisplayMode::HELP),
+                        ]),
                         SpatieMediaLibraryFileUpload::make('cover_media')
                             ->label('Omslagafbeelding')
                             ->collection('cover')

@@ -16,6 +16,7 @@
                 <x-ui.input name="email" label="Zakelijk e-mailadres (optioneel)" type="email" autocomplete="email" />
                 <x-ui.input name="phone" label="Telefoonnummer (optioneel)" type="tel" autocomplete="tel" />
                 <x-ui.input name="location" label="Vestigingsplaats (optioneel)" autocomplete="address-level2" />
+                <x-company.logo-display-field />
             </div>
             <div class="mt-7 flex justify-end"><x-ui.button type="submit" variant="brand">Verder naar vacaturegegevens</x-ui.button></div>
         </form>

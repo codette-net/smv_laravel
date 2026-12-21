@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\SalaryBasis;
+use App\Enums\VacancyCardImageSource;
 use App\Enums\VacancyCompensationType;
 use App\Enums\VacancyStatus;
 use App\Models\Vacancy;
@@ -55,6 +56,8 @@ class SaveVacancyPlacementRequest extends FormRequest
                     ->where('user_id', $userId)
                     ->whereNull('deleted_at')),
             ],
+            'card_image_source' => ['nullable', Rule::enum(VacancyCardImageSource::class)],
+            'vacancy_cover' => ['nullable', 'image', 'mimetypes:'.implode(',', Vacancy::IMAGE_MIME_TYPES), 'max:'.Vacancy::IMAGE_MAX_KB],
             'title' => ['required', 'string', 'min:3', 'max:255'],
             'description' => ['bail', 'required', 'string', 'max:100000', new MeaningfulVacancyDescription],
             'location' => ['required', 'string', 'max:255'],
@@ -100,6 +103,8 @@ class SaveVacancyPlacementRequest extends FormRequest
     {
         return [
             'company_id' => 'bedrijf',
+            'card_image_source' => 'afbeeldingsbron',
+            'vacancy_cover' => 'vacatureafbeelding',
             'title' => 'functietitel',
             'description' => 'vacaturebeschrijving',
             'location' => 'locatie',

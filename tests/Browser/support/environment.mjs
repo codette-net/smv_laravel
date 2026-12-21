@@ -48,6 +48,7 @@ export function applicationEnvironment() {
         DB_DATABASE: databasePath(),
         DB_URL: '',
         MAIL_MAILER: 'array',
+        MEDIA_PREFIX: 'smv-browser-tests',
         PAYMENT_GATEWAY: 'fake',
         QUEUE_CONNECTION: 'sync',
         SESSION_DRIVER: 'file',

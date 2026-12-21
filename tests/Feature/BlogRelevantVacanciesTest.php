@@ -144,7 +144,8 @@ test('blog relevance is bounded deterministic eager loaded and preserves saved s
 
     expect($results)->toHaveCount(6)
         ->and($results->modelKeys())->toBe($matches->sortByDesc('id')->take(6)->pluck('id')->values()->all())
-        ->and($queryCount)->toBeLessThanOrEqual(4)
+        ->and($queryCount)->toBeLessThanOrEqual(5)
+        ->and($results->every(fn (Vacancy $vacancy): bool => $vacancy->relationLoaded('media')))->toBeTrue()
         ->and($results->every(fn (Vacancy $vacancy): bool => $vacancy->relationLoaded('company') && $vacancy->relationLoaded('categories')))->toBeTrue()
         ->and((bool) $results->firstWhere('id', $matches->last()->id)?->is_saved)->toBeTrue();
 });

@@ -65,27 +65,7 @@
                 {{-- Logo --}}
                 <div class="-mt-14 mb-2">
 
-                    <div class="inline-flex">
-
-                        <div class="flex size-[104px] items-center justify-center overflow-hidden rounded-full border-4 border-blue-400/50 bg-white shadow-sm">
-
-                            @if ($logoUrl)
-                                <img
-                                    class="h-full w-full object-cover"
-                                    src="{{ $logoUrl }}"
-                                    width="104"
-                                    height="104"
-                                    alt="Logo van {{ $company->name }}"
-                                >
-                            @else
-                                <span class="text-3xl font-bold text-blue-700">
-                                    {{ Str::upper(Str::substr($company->name, 0, 1)) }}
-                                </span>
-                            @endif
-
-                        </div>
-
-                    </div>
+                    <x-company.logo :company="$company" :logo-url="$logoUrl" profile />
 
                 </div>
 
@@ -238,7 +218,6 @@
 
                                     <x-company.vacancy-card
                                         :vacancy="$vacancy"
-                                        :logo-url="$logoUrl"
                                         :detail-url="route('vacancies.show', $vacancy)"
                                     />
 

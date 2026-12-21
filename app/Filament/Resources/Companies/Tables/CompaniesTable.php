@@ -49,7 +49,13 @@ class CompaniesTable
                 SpatieMediaLibraryImageColumn::make('logo_media')
                     ->label('Logo')
                     ->collection('logo')
-                    ->circular(),
+                    ->visibility(fn (Company $record): string => $record->getFirstMedia('logo')?->disk === 'public' ? 'public' : 'private')
+                    ->limit(1)
+                    ->imageWidth(fn (Company $record): string => $record->hasWideLogo() ? '5rem' : '2.5rem')
+                    ->circular(fn (Company $record): bool => ! $record->hasWideLogo())
+                    ->extraImgAttributes(fn (Company $record): array => $record->hasWideLogo()
+                        ? ['style' => 'object-fit: contain; background: white; border-radius: 0.375rem; padding: 0.25rem;']
+                        : []),
                 TextColumn::make('user.name')
                     ->label('Eigenaar')
                     ->wrap()

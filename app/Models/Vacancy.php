@@ -8,6 +8,7 @@ use App\Enums\AdvertisingPackage;
 use App\Enums\ApplicationMode;
 use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
+use App\Enums\VacancyCardImageSource;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
 use App\Support\Commerce\VacancyFeaturedBenefit;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sluggable\HasSlug;
@@ -78,8 +80,17 @@ class Vacancy extends Model implements HasMedia
         });
     }
 
+    public const COVER_COLLECTION = 'vacancy-cover';
+
+    public const IMAGE_MAX_KB = 5120;
+
+    public const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    protected $attributes = ['card_image_source' => 'auto'];
+
     protected $fillable = [
         'company_id',
+        'card_image_source',
         'import_source_id',
         'title',
         'slug',
@@ -151,6 +162,7 @@ class Vacancy extends Model implements HasMedia
             'rate_period' => CompensationPeriod::class,
             'status' => VacancyStatus::class,
             'source' => VacancySource::class,
+            'card_image_source' => VacancyCardImageSource::class,
             'application_mode' => ApplicationMode::class,
             'placement_package' => AdvertisingPackage::class,
         ];
@@ -166,9 +178,58 @@ class Vacancy extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('promotional-banner')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
+        $this->addMediaCollection(self::COVER_COLLECTION)
+            ->useDisk('public')
+            ->acceptsMimeTypes(self::IMAGE_MIME_TYPES)
             ->singleFile();
+
+        $this->addMediaCollection('promotional-banner')
+            ->useDisk('public')
+            ->acceptsMimeTypes(self::IMAGE_MIME_TYPES)
+            ->singleFile();
+    }
+
+    public function publicCoverUrl(): ?string
+    {
+        $media = $this->getFirstMedia(self::COVER_COLLECTION);
+
+        if ($media?->disk !== 'public' || ! Storage::disk('public')->exists($media->getPathRelativeToRoot())) {
+            return null;
+        }
+
+        return $media->getUrl();
+    }
+
+    /** @return array{url: ?string, isLogo: bool} */
+    public function cardImage(): array
+    {
+        $source = $this->card_image_source;
+        $fallback = [
+            VacancyCardImageSource::VacancyCover,
+            VacancyCardImageSource::CompanyLogo,
+            VacancyCardImageSource::CompanyCover,
+        ];
+
+        // Vacancies saved before source selection retain their directory card priority.
+        $sources = match ($source) {
+            null => [VacancyCardImageSource::VacancyCover, VacancyCardImageSource::CompanyCover, VacancyCardImageSource::CompanyLogo],
+            VacancyCardImageSource::Auto => $fallback,
+            default => [$source, ...$fallback],
+        };
+
+        foreach (array_unique($sources, SORT_REGULAR) as $candidate) {
+            $url = match ($candidate) {
+                VacancyCardImageSource::VacancyCover => $this->publicCoverUrl(),
+                VacancyCardImageSource::CompanyLogo => $this->company->publicLogoUrl(verifyFile: true),
+                VacancyCardImageSource::CompanyCover => $this->company->publicCoverUrl(verifyFile: true),
+            };
+
+            if (filled($url)) {
+                return ['url' => $url, 'isLogo' => $candidate === VacancyCardImageSource::CompanyLogo];
+            }
+        }
+
+        return ['url' => null, 'isLogo' => false];
     }
 
     public function isPromotionalBannerActive(?Carbon $now = null): bool

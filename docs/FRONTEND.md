@@ -603,9 +603,9 @@ SMV-063 provides the first coherent Dutch content and brand layer:
   public Vacancy count, limited typed categories and the unchanged circular async save
   control. The `/bedrijven` category browser scrolls horizontally on narrow screens and
   links to the current GET filter; dedicated category archives are deferred to SMV-077A;
-- Vacancy-specific cover imagery is not yet part of the public/admin contract. SMV-115 may
-  add an optional Vacancy media collection using existing Media Library conventions, with
-  Vacancy image precedence and Company fallback; a missing Vacancy image must remain valid;
+- Vacancy cards support a vacancy-specific cover and a shared image source setting.
+  Company and vacancy detail branding support round and wide logos.
+  See [SMV-129](SMV_129_MEDIA.md) for image priorities and deployment.
 - About/contact stock photography is limited to existing Tidy assets and remains subject
   to final stakeholder approval.
 
@@ -887,9 +887,8 @@ Crossing moves the opposite populated endpoint, and an exact value above the ini
 Switching compensation kind clears amounts rather than converting units. Reset/history
 reuse vacancyLiveSearch and its select-dropdown-sync event.
 
-Related Company vacancy cards resolve their own publicLogoUrl, including company.media
-already eager-loaded by the public queries. The logo is larger, contained on white and
-closer to the left edge. The independent lower-right share button uses the Vacancy URL,
+Related Company vacancy cards use the shared [SMV-129 image source](SMV_129_MEDIA.md).
+Public queries eager-load Company and Vacancy media. Logos are contained on white. The independent lower-right share button uses the Vacancy URL,
 deduplicated smv/internal_share/vacancy_share UTM values, native share, clipboard and finally
 a selectable link when clipboard access fails. Existing main links, canonical and outbound
 apply tracking stay independent. The shared tooltip supports keyboard focus; existing

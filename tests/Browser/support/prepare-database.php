@@ -6,11 +6,14 @@ use App\Actions\ManualPlacements\IssueManualInvoice;
 use App\Actions\ManualPlacements\ReleaseManualPlacementCredits;
 use App\Actions\Orders\CreateOrder;
 use App\Enums\AdvertisingPackage;
+use App\Enums\CompanyStatus;
+use App\Enums\LogoDisplayMode;
 use App\Enums\ManualPlacementStatus;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Enums\VacancyStatus;
 use App\Models\BlogPost;
+use App\Models\Company;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Package;
@@ -186,3 +189,34 @@ DB::table('blog_posts')->insert(array_map(function (int $number) use ($blogAttri
 require __DIR__.'/prepare-smv124.php';
 
 require __DIR__.'/prepare-smv127e.php';
+
+$mediaCompany = Company::factory()->for($source->company->user)->create([
+    'name' => 'SMV Browsermedia',
+    'slug' => 'smv-browsermedia',
+    'status' => CompanyStatus::Active,
+    'logo_display_mode' => LogoDisplayMode::Wide,
+    'logo' => null,
+    'cover_image' => null,
+]);
+$mediaCompany->addMedia(resource_path('images/smv-logo.svg'))->preservingOriginal()->toMediaCollection('logo');
+$mediaCompany->addMedia(resource_path('images/smv_profile.png'))->preservingOriginal()->toMediaCollection('cover');
+
+$mediaVacancy = Vacancy::factory()->for($mediaCompany)->create([
+    'title' => 'SMV Browsermedia accountmanager',
+    'slug' => 'smv-browsermedia-accountmanager',
+    'status' => VacancyStatus::Active,
+    'published_at' => now()->subDays(2),
+    'is_filled' => false,
+    'is_featured' => false,
+]);
+$mediaVacancy->addMedia(resource_path('images/smv_profile.png'))
+    ->preservingOriginal()->usingFileName('vacaturetest.png')->toMediaCollection(Vacancy::COVER_COLLECTION);
+
+Vacancy::factory()->for($mediaCompany)->create([
+    'title' => 'SMV Browsermedia collega',
+    'slug' => 'smv-browsermedia-collega',
+    'status' => VacancyStatus::Active,
+    'published_at' => now()->subDays(2),
+    'is_filled' => false,
+    'is_featured' => false,
+]);

@@ -110,6 +110,6 @@ class RelevantVacancies
             ->whereHas('company', fn (Builder $query): Builder => $query->publiclyVisible())
             ->withSavedStateFor($user)
             ->withFeaturedBenefit()
-            ->with(['company.media', 'categories']);
+            ->with(['media', 'company.media', 'categories']);
     }
 }

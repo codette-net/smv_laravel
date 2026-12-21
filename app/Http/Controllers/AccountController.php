@@ -198,7 +198,7 @@ class AccountController extends Controller
     public function savedVacancies(Request $request): View
     {
         $vacancies = $request->user()->savedVacancies()
-            ->with(['company.media', 'categories'])
+            ->with(['media', 'company.media', 'categories'])
             ->orderByPivot('created_at', 'desc')
             ->paginate(12);
         $publicVacancyIds = $this->publicVacancyIds($vacancies->getCollection()->pluck('id')->all());

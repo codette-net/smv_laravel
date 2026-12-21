@@ -6,6 +6,7 @@ use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
+use App\Enums\VacancyCardImageSource;
 use App\Enums\VacancyStatus;
 use App\Filament\Resources\Vacancies\Pages\CreateVacancy;
 use App\Imports\Legacy\SelectedLegacyVacancyMigration;
@@ -170,6 +171,28 @@ class VacancyForm
                             ->label('Solliciteren mogelijk tot')
                             ->helperText('Dit is een exact datum- en tijdstip in de applicatietijdzone (UTC). Vanaf dit moment kunnen kandidaten niet meer solliciteren en is de vacature niet meer publiek zichtbaar.')
                             ->default(fn(?Vacancy $record) => $record !== null && SelectedLegacyVacancyMigration::isDraftFirst($record) ? null : now()->addMonths(2)),
+                    ]),
+                Section::make('Kaartafbeelding')
+                    ->columns(2)
+                    ->schema([
+                        Select::make('card_image_source')
+                            ->label('Afbeeldingsbron')
+                            ->options(VacancyCardImageSource::options())
+                            ->default(VacancyCardImageSource::Auto->value)
+                            ->placeholder('Bestaande weergave')
+                            ->required(fn (?Vacancy $record): bool => $record === null || $record->card_image_source !== null)
+                            ->selectablePlaceholder(fn (?Vacancy $record): bool => $record !== null && $record->card_image_source === null)
+                            ->rule(Rule::enum(VacancyCardImageSource::class))
+                            ->helperText(VacancyCardImageSource::HELP),
+                        SpatieMediaLibraryFileUpload::make('vacancy_cover')
+                            ->label('Eigen vacatureafbeelding')
+                            ->collection(Vacancy::COVER_COLLECTION)
+                            ->disk('public')
+                            ->visibility('public')
+                            ->image()
+                            ->acceptedFileTypes(Vacancy::IMAGE_MIME_TYPES)
+                            ->maxSize(Vacancy::IMAGE_MAX_KB)
+                            ->helperText('JPG, PNG of WebP, maximaal 5 MB. U kunt de afbeelding bewaren terwijl u een andere bron gebruikt.'),
                     ]),
                 Section::make('Promotiebanner')
                     ->description('Redactionele promotie: een actieve banner staat bovenaan bij Aanbevolen, binnen de bestaande filters en publieke zichtbaarheid. Geen betaald bannerproduct of automatisch Superior-voordeel. Expliciete sortering blijft leidend.')
