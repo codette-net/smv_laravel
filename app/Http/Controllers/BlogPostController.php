@@ -56,6 +56,7 @@ class BlogPostController extends Controller
         }
 
         $posts = $query->paginate(12)->withQueryString();
+        abort_if(! $hasDiscoveryFilters && $posts->currentPage() > $posts->lastPage(), 404);
         $categories = Category::query()
             ->where('type', CategoryType::blog_category->value)
             ->whereHas('blogPosts', fn ($query) => $query->publiclyVisible())
@@ -133,7 +134,7 @@ class BlogPostController extends Controller
             ->whereHas('categories', fn ($query) => $query->whereKey($blogCategory->getKey()))
             ->paginate(12);
 
-        abort_if($posts->total() === 0, 404);
+        abort_if($posts->total() === 0 || $posts->currentPage() > $posts->lastPage(), 404);
 
         return view('blog.archive', [
             'posts' => $posts,
@@ -154,7 +155,7 @@ class BlogPostController extends Controller
             ->whereHas('tags', fn ($query) => $query->whereKey($blogTag->getKey())->where('type', 'blog'))
             ->paginate(12);
 
-        abort_if($posts->total() === 0, 404);
+        abort_if($posts->total() === 0 || $posts->currentPage() > $posts->lastPage(), 404);
 
         return view('blog.archive', [
             'posts' => $posts,

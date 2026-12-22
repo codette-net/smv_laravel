@@ -270,6 +270,21 @@ class Vacancy extends Model implements HasMedia
         return $this->hasMany(Application::class);
     }
 
+    public function hasExternalApplicationDestination(): bool
+    {
+        if (! filter_var($this->application_url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+
+        $parts = parse_url($this->application_url);
+
+        return is_array($parts)
+            && isset($parts['scheme'], $parts['host'])
+            && in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+            && ! isset($parts['user'])
+            && ! isset($parts['pass']);
+    }
+
     public function outboundApplyClicks(): HasMany
     {
         return $this->hasMany(OutboundApplyClick::class);

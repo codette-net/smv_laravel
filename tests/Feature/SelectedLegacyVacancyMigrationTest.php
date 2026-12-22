@@ -148,6 +148,7 @@ test('execution creates only drafts and non-public ownerless Companies without c
         ->and(Company::publiclyVisible()->count())->toBe(0)->and(Vacancy::where('is_featured', true)->count())->toBe(7)
         ->and(Order::count())->toBe(0)->and(Payment::count())->toBe(0)->and(PlacementCredit::count())->toBe(0);
     $vacancy = Vacancy::where('source_reference', '60975')->firstOrFail();
+    $this->get(route('vacancies.show', $vacancy))->assertNotFound()->assertDontSee('"@type":"JobPosting"', false);
     expect($vacancy->salary_min)->toBe(80000)->and($vacancy->salary_max)->toBe(100000)
         ->and($vacancy->salary_period->value)->toBe('year')->and($vacancy->hasComparableMonthlySalary())->toBeTrue()
         ->and($vacancy->slug)->toBe('legacy-fixture-60975')->and($vacancy->description)->not->toContain('script', 'window.secret')
@@ -405,7 +406,10 @@ test('an admin individually publishes a completed legacy draft in Filament witho
     $this->actingAs($fixture['actor']);
     Livewire::test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
         ->fillForm(['status' => 'published', 'application_url' => null])->call('save')->assertHasFormErrors(['application_url']);
-    $data = ['status' => 'published', 'location' => 'Utrecht', 'application_url' => 'https://jobs.example.org/reviewed'];
+    $data = [
+        'status' => 'published', 'location' => 'Utrecht', 'application_url' => 'https://jobs.example.org/reviewed',
+        'workplace_city' => 'Utrecht', 'workplace_country' => 'NL',
+    ];
     Livewire::test(EditVacancy::class, ['record' => $vacancy->getRouteKey()])
         ->fillForm($data)->call('save')->assertHasFormErrors(['status']);
     $vacancy->company->update(['status' => CompanyStatus::Active]);
@@ -416,6 +420,9 @@ test('an admin individually publishes a completed legacy draft in Filament witho
         ->and(Order::count())->toBe(0)->and(Payment::count())->toBe(0);
     $service->execute($input, $fixture['actor']);
     expect($vacancy->fresh()->status)->toBe(VacancyStatus::Active);
+    $this->get(route('vacancies.show', $vacancy))->assertOk()
+        ->assertSee('"@type":"JobPosting"', false)
+        ->assertDontSee('"employmentType"', false);
 });
 
 test('editors can complete legacy drafts but cannot publish them and admin manual drafts still require credits', function () {

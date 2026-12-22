@@ -1,14 +1,19 @@
 <?php
 
+use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\CompanyStatus;
 use App\Enums\CompensationPeriod;
+use App\Enums\SalaryBasis;
 use App\Enums\VacancySource;
 use App\Enums\VacancyStatus;
+use App\Imports\Legacy\SelectedLegacyVacancyMigration;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\ImportSource;
 use App\Models\Vacancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -28,6 +33,9 @@ function seoVacancy(Company $company, array $attributes = []): Vacancy
         'source' => VacancySource::Manual,
         'is_filled' => false,
         'published_at' => now()->subDay(),
+        'application_mode' => ApplicationMode::Internal,
+        'workplace_city' => 'Utrecht',
+        'workplace_country' => 'NL',
         'deadline_at' => now()->addWeek(),
         'expires_at' => now()->addMonth(),
         ...$attributes,
@@ -90,6 +98,10 @@ test('public metadata escapes content values without double escaping', function 
 
 test('vacancy filters are noindex while clean pagination remains self canonical', function () {
     config(['app.env' => 'production']);
+    $company = seoCompany();
+    foreach (range(1, 13) as $position) {
+        seoVacancy($company, ['title' => "Vacature {$position}"]);
+    }
 
     $this->get(route('vacancies.index', ['zoek' => 'sales', 'sort' => 'az']))
         ->assertOk()
@@ -100,6 +112,8 @@ test('vacancy filters are noindex while clean pagination remains self canonical'
         ->assertOk()
         ->assertSee('<meta name="robots" content="index, follow">', false)
         ->assertSee('<link rel="canonical" href="'.route('vacancies.index', ['page' => 2]).'">', false);
+
+    $this->get(route('vacancies.index', ['page' => 99999]))->assertNotFound();
 });
 
 test('homepage and company listing canonicals discard unrelated query parameters', function () {
@@ -153,7 +167,10 @@ test('JobPosting prefers actual workplace and falls back to the advertised legac
         'workplace_city' => 'Antwerpen',
         'workplace_country' => 'BE',
     ]);
-    $legacy = seoVacancy($company, ['location' => 'Utrecht']);
+    $legacy = seoVacancy($company, [
+        'location' => 'Utrecht', 'advertised_country' => 'NL',
+        'workplace_city' => null, 'workplace_country' => null,
+    ]);
 
     $this->get(route('vacancies.show', $actual))
         ->assertOk()
@@ -276,4 +293,275 @@ test('typed archives keep taxonomy boundaries and sitemap eligibility visibility
     $sitemap = $this->get(route('sitemap'))->assertOk();
     $sitemap->assertSee($sector->publicVacancyUrl(), false)
         ->assertDontSee($emptySector->publicVacancyUrl(), false);
+});
+
+test('JobPosting maps exact employment taxonomy codes', function (string $slug, string $expected) {
+    $vacancy = seoVacancy(seoCompany());
+    $vacancy->categories()->attach(Category::factory()->create(['slug' => $slug, 'type' => CategoryType::employment_type]));
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertSee('"employmentType":"'.$expected.'"', false);
+})->with([
+    ['fulltime', 'FULL_TIME'],
+    ['parttime', 'PART_TIME'],
+    ['zzp', 'CONTRACTOR'],
+    ['tijdelijk', 'TEMPORARY'],
+    ['stage', 'INTERN'],
+    ['vrijwilliger', 'VOLUNTEER'],
+    ['per-diem', 'PER_DIEM'],
+    ['overig', 'OTHER'],
+]);
+
+test('multiple employment types are unique and never inferred from title or other taxonomies', function () {
+    $vacancy = seoVacancy(seoCompany(), ['title' => 'Freelance fulltime consultant']);
+    $categories = [];
+    foreach (['fulltime', 'full-time', 'parttime', 'loondienst', 'onbekend'] as $slug) {
+        $categories[$slug] = Category::factory()->create(['slug' => $slug, 'type' => CategoryType::employment_type])->id;
+    }
+    $categories['freelance'] = Category::factory()->create(['slug' => 'freelance', 'type' => CategoryType::function_area])->id;
+    $vacancy->categories()->attach(array_values($categories));
+
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertSee('"employmentType":["FULL_TIME","PART_TIME"]', false);
+
+    $vacancy->categories()->detach([$categories['fulltime'], $categories['full-time'], $categories['parttime']]);
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertSee('"@type":"JobPosting"', false)
+        ->assertDontSee('"employmentType"', false);
+});
+
+test('JobPosting keeps original salary units and requires a reliable salary range', function (CompensationPeriod $period, string $unit) {
+    $vacancy = seoVacancy(seoCompany(), [
+        'salary_min' => 20, 'salary_max' => 30, 'salary_currency' => 'EUR', 'salary_period' => $period,
+        'rate_min' => 140, 'rate_max' => 160, 'rate_currency' => 'EUR', 'rate_period' => CompensationPeriod::Hour,
+    ]);
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertSee('"minValue":20,"maxValue":30,"unitText":"'.$unit.'"', false)
+        ->assertDontSee('"minValue":140', false);
+
+    $vacancy->update(['salary_max' => null]);
+    $this->get(route('vacancies.show', $vacancy))->assertOk()->assertDontSee('"baseSalary"', false);
+})->with([
+    [CompensationPeriod::Hour, 'HOUR'],
+    [CompensationPeriod::Day, 'DAY'],
+    [CompensationPeriod::Week, 'WEEK'],
+    [CompensationPeriod::Month, 'MONTH'],
+    [CompensationPeriod::Year, 'YEAR'],
+]);
+
+test('JobPosting excludes a freelance rate and a full-time equivalent for other hours', function () {
+    $vacancy = seoVacancy(seoCompany(), [
+        'salary_min' => 3500, 'salary_max' => 4500, 'salary_currency' => 'EUR',
+        'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossFullTimeEquivalent,
+    ]);
+    $parttime = Category::factory()->create(['slug' => 'parttime', 'type' => CategoryType::employment_type]);
+    $vacancy->categories()->sync([$parttime->id]);
+    $this->get(route('vacancies.show', $vacancy))->assertSee('"employmentType":"PART_TIME"', false)->assertDontSee('"baseSalary"', false);
+
+    $fulltime = Category::factory()->create(['slug' => 'fulltime', 'type' => CategoryType::employment_type]);
+    $vacancy->categories()->sync([$fulltime->id]);
+    $this->get(route('vacancies.show', $vacancy))->assertSee('"baseSalary"', false);
+
+    $freelance = Category::factory()->create(['slug' => 'freelance', 'type' => CategoryType::employment_type]);
+    $vacancy->categories()->sync([$freelance->id]);
+    $this->get(route('vacancies.show', $vacancy))->assertSee('"employmentType":"CONTRACTOR"', false)->assertDontSee('"baseSalary"', false);
+});
+
+test('public vacancies without reliable required metadata remain reachable without JobPosting', function (array $attributes) {
+    $vacancy = seoVacancy(seoCompany(), $attributes);
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertDontSee('"@type":"JobPosting"', false);
+})->with([
+    'no apply URL' => [['application_mode' => ApplicationMode::External, 'application_url' => null]],
+    'invalid apply URL' => [['application_mode' => ApplicationMode::External, 'application_url' => 'https://user@example.com/job']],
+    'no email' => [['application_mode' => ApplicationMode::Email, 'application_email' => null]],
+    'no country' => [['workplace_city' => 'Antwerpen', 'workplace_country' => null]],
+    'no verified location for a feed' => [[
+        'source' => VacancySource::Import, 'workplace_city' => null, 'workplace_country' => null,
+        'location' => 'Breda', 'advertised_country' => 'NL',
+    ]],
+    'empty description' => [['description' => '<p>&nbsp;</p>']],
+]);
+
+test('ineligible lifecycle states are absent from discovery and JobPosting', function () {
+    $company = seoCompany();
+    $hiddenCompany = seoCompany(['status' => CompanyStatus::Draft]);
+    $sitemap = $this->get(route('sitemap'))->assertOk();
+    foreach ([
+        ['status' => VacancyStatus::Draft],
+        ['status' => VacancyStatus::Pending],
+        ['status' => VacancyStatus::Expired],
+        ['is_filled' => true],
+        ['deadline_at' => now()->subMinute()],
+        ['expires_at' => now()->subMinute()],
+        ['published_at' => now()->addDay()],
+        ['company_id' => $hiddenCompany->id],
+    ] as $attributes) {
+        $vacancy = seoVacancy($company, $attributes);
+        $url = route('vacancies.show', $vacancy);
+        $this->get($url)->assertNotFound()->assertDontSee('"@type":"JobPosting"', false);
+    }
+    $this->get(route('sitemap'))->assertOk()->assertContent($sitemap->getContent());
+});
+
+test('a remote tag or a missing original publication date cannot produce invalid JobPosting', function () {
+    $vacancy = seoVacancy(seoCompany());
+    $remote = Category::factory()->create(['slug' => 'remote', 'type' => CategoryType::workplace]);
+    $vacancy->categories()->attach($remote);
+    $url = route('vacancies.show', $vacancy);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+
+    $vacancy->categories()->detach($remote);
+    DB::table('vacancies')->where('id', $vacancy->id)->update(['published_at' => null]);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+});
+
+test('validThrough is the first known closing timestamp and is absent for open-ended jobs', function () {
+    $deadline = now()->addDays(2);
+    $vacancy = seoVacancy(seoCompany(), ['deadline_at' => $deadline]);
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertSee('"validThrough":"'.$deadline->toAtomString().'"', false)
+        ->assertDontSee('"directApply"', false);
+
+    $vacancy->update(['deadline_at' => null, 'expires_at' => null]);
+    $this->get(route('vacancies.show', $vacancy))->assertSee('"@type":"JobPosting"', false)->assertDontSee('"validThrough"', false);
+});
+
+test('the vacancy audit reports public slugs with SEO data gaps only', function () {
+    $company = seoCompany();
+    $vnom = ImportSource::factory()->create(['slug' => 'vnom']);
+    $orange = ImportSource::factory()->create(['slug' => 'orange-career']);
+    $legacy = ImportSource::factory()->create(['slug' => SelectedLegacyVacancyMigration::SOURCE_SLUG]);
+    seoVacancy($company, [
+        'slug' => 'feed-ter-controle', 'source' => VacancySource::Import, 'import_source_id' => $vnom->id,
+        'location' => 'Overal', 'workplace_city' => null, 'workplace_country' => null,
+        'application_mode' => ApplicationMode::External, 'application_url' => null,
+    ]);
+    $orangeVacancy = seoVacancy($company, ['source' => VacancySource::Import, 'import_source_id' => $orange->id]);
+    $orangeVacancy->categories()->attach(Category::factory()->create(['slug' => 'loondienst', 'type' => CategoryType::employment_type]));
+    seoVacancy($company, ['source' => VacancySource::Import, 'import_source_id' => $legacy->id]);
+    seoVacancy($company);
+    seoVacancy($company, ['slug' => 'besloten-concept', 'status' => VacancyStatus::Draft]);
+
+    $this->artisan('seo:audit-vacancies')
+        ->expectsOutputToContain("feed-ter-controle\tVNOM\tgeldige sollicitatiebestemming ontbreekt, bevestigde werkplaats ontbreekt, werkland ontbreekt of is onbevestigd\tniet opgegeven")
+        ->doesntExpectOutputToContain('besloten-concept')
+        ->expectsTable(
+            ['Bron', 'Actief', 'JobPosting ja', 'JobPosting nee', 'Werkland', 'Werkplaats', 'Remote onbevestigd', 'Dienstverband ontbreekt', 'Dienstverband ongemapt', 'Sollicitatiebestemming'],
+            [
+                ['VNOM', 1, 0, 1, 1, 1, 0, 1, 0, 1],
+                ['Orange Career', 1, 1, 0, 0, 0, 0, 0, 1, 0],
+                ['Handmatig', 1, 1, 0, 0, 0, 0, 1, 0, 0],
+                ['Legacy', 1, 1, 0, 0, 0, 0, 1, 0, 0],
+            ],
+        )
+        ->assertSuccessful();
+});
+
+test('home results and company filters keep their clean canonical without indexing', function () {
+    config(['app.env' => 'production']);
+
+    foreach ([
+        ['home', ['zoek' => 'sales']],
+        ['companies.index', ['q' => 'Acme', 'page' => 2]],
+        ['vacancies.index', ['locatie' => 'Utrecht', 'vergoeding' => 'maand', 'bedrag_van' => 3000, 'dienstverband' => 'fulltime']],
+    ] as [$name, $query]) {
+        $response = $this->get(route($name, $query))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false)
+            ->assertSee('<link rel="canonical" href="'.route($name).'">', false)
+            ->assertDontSee('prelive.salesenmarketingvacatures.nl', false);
+        expect(substr_count($response->getContent(), 'rel="canonical"'))->toBe(1);
+    }
+});
+
+test('trusted Dutch location supplies a country in JSON-LD without updating the record', function () {
+    $vacancy = seoVacancy(seoCompany(), [
+        'workplace_city' => null, 'workplace_country' => null, 'location' => 'Amsterdam',
+    ]);
+
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()->assertSee('"addressLocality":"Amsterdam","addressCountry":"NL"', false);
+    expect($vacancy->fresh()->workplace_country)->toBeNull();
+
+    config(['seo.default_work_country' => null]);
+    $this->get(route('vacancies.show', $vacancy))->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+});
+
+test('JobPosting respects the explicit foreign worksite and avoids ambiguous default countries', function () {
+    $vacancy = seoVacancy(seoCompany(), [
+        'workplace_city' => 'Antwerpen', 'workplace_country' => 'BE',
+        'location' => 'Amsterdam', 'advertised_country' => 'NL',
+    ]);
+    $url = route('vacancies.show', $vacancy);
+
+    $this->get($url)->assertOk()->assertSee('"addressLocality":"Antwerpen","addressCountry":"BE"', false);
+
+    $vacancy->update(['workplace_city' => null]);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+
+    $vacancy->update(['workplace_city' => 'Utrecht', 'workplace_country' => null, 'location' => 'Antwerpen', 'advertised_country' => 'BE']);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+
+    $vacancy->update(['location' => 'Utrecht', 'advertised_country' => null, 'description' => 'Je mag werken vanuit België.']);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+});
+
+test('a configured Orange Career place can be used but Overal and a Dutch province are never localities', function () {
+    $source = ImportSource::factory()->create(['slug' => 'orange-career']);
+    $vacancy = seoVacancy(seoCompany(), [
+        'source' => VacancySource::Import, 'import_source_id' => $source->id,
+        'workplace_city' => null, 'workplace_country' => null, 'location' => 'Zwolle',
+    ]);
+    $url = route('vacancies.show', $vacancy);
+
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+
+    config(['seo.feed_location_is_workplace' => ['vnom', 'orange-career']]);
+    $this->get($url)->assertOk()->assertSee('"addressLocality":"Zwolle","addressCountry":"NL"', false);
+
+    foreach (['Overal', 'Zuid-Holland'] as $location) {
+        $vacancy->update(['location' => $location, 'advertised_country' => 'NL']);
+        $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+    }
+});
+
+test('only confirmed Netherlands-only remote work is eligible for TELECOMMUTE', function () {
+    $vacancy = seoVacancy(seoCompany(), [
+        'description' => '<p>Deze functie is volledig remote.</p><p>Je werkt uitsluitend vanuit Nederland.</p>',
+        'workplace_city' => null, 'workplace_country' => null, 'location' => 'Overal',
+    ]);
+    $remote = Category::factory()->create(['slug' => 'remote', 'type' => CategoryType::workplace]);
+    $vacancy->categories()->attach($remote);
+    $url = route('vacancies.show', $vacancy);
+
+    $this->get($url)->assertOk()
+        ->assertSee('"jobLocationType":"TELECOMMUTE"', false)
+        ->assertSee('"applicantLocationRequirements":{"@type":"Country","name":"Netherlands"}', false)
+        ->assertDontSee('"jobLocation":', false);
+
+    $vacancy->update(['description' => 'Deze functie is volledig remote. Je werkt vanuit Nederland of België.']);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+
+    $vacancy->update(['description' => 'Deze functie is volledig remote. Je werkt uitsluitend vanuit Nederland. Ook wereldwijd werken is mogelijk.']);
+    $this->get($url)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+
+    $hybrid = Category::factory()->create(['slug' => 'hybride', 'type' => CategoryType::workplace]);
+    $vacancy->categories()->attach($hybrid);
+    $vacancy->update(['description' => 'Dit is hybride werk met kantoordagen in Utrecht.', 'workplace_city' => 'Utrecht']);
+    $this->get($url)->assertOk()
+        ->assertSee('"addressLocality":"Utrecht","addressCountry":"NL"', false)
+        ->assertDontSee('TELECOMMUTE', false);
+});
+
+test('filled HCS vacancy is deliberately absent from public details and sitemap', function () {
+    $vacancy = seoVacancy(seoCompany(), ['slug' => 'hcs_account-manager', 'is_filled' => true]);
+    $url = route('vacancies.show', $vacancy);
+    $this->head($url)->assertNotFound();
+    $this->get($url)->assertNotFound()->assertDontSee('"@type":"JobPosting"', false);
+    $this->get(route('sitemap'))->assertOk()->assertDontSee($url, false);
 });

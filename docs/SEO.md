@@ -49,7 +49,10 @@ General filters canonicalize to `/vacatures`; archive filters canonicalize to th
 sector/function-area route. A valid empty taxonomy archive is `noindex, follow`.
 Shared Dutch GET state includes keyword, place, typed taxonomy filters and the explicit
 `vergoeding=maand|uur`, `bedrag_van` and `bedrag_tot` compensation parameters. Homepage
-search submissions remain on `/`.
+search submissions remain on `/`. Filtered or paginated homepage results use
+`noindex, follow` with the homepage canonical. Company filters use `noindex, follow`
+with the clean company index canonical. Clean listing and archive pages beyond the
+last page return 404.
 Application form and confirmation pages are `noindex, nofollow` and canonicalize to the
 vacancy detail page.
 
@@ -76,11 +79,15 @@ Blog fallback links so hidden, expired and future records cannot leak into disco
 
 ## Structured data
 
-Public Vacancy detail pages output JobPosting JSON-LD from known domain data only.
-Employment type is omitted because current taxonomy labels are not yet mapped safely to
-Schema.org values. Salary is included only when a valid currency, period and value/range
-are present; rate data is not silently presented as salary. Company pages output bounded
-Organization data and only include real configured profile URLs/media.
+Eligible public Vacancy detail pages output JobPosting JSON-LD from known domain data
+only. This requires a publication date, safe HTML description, usable application
+method and either a verified physical worksite or explicit full remote work within the
+Netherlands. The SEO configuration supplies a country default for reviewed locality
+names with reliable worksite provenance. Exact `employment_type` category slugs map
+to Google's values. Salary uses original employee salary amounts and periods.
+Imported salary requires a recorded basis, and a single bound or a freelance rate is
+excluded. Company pages output bounded Organization data and include configured
+profile URLs and media. See the [post-launch review](SMV_131_POST_LAUNCH_SEO_REVIEW.md).
 
 ## Public-page requirements
 

@@ -375,11 +375,12 @@ test('blog archive canonicals are self-referential and normalize page one', func
 });
 
 test('blog index pagination is self canonical and ignores unrelated query parameters', function () {
-    foreach (range(1, 13) as $position) {
+    foreach (range(1, 14) as $position) {
         BlogPost::factory()->published()->create(['title' => "Indexartikel {$position}"]);
     }
 
     $blogUrl = route('blog.index');
+    $this->get($blogUrl.'?page=3')->assertNotFound();
 
     $this->get($blogUrl)
         ->assertOk()

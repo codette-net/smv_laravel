@@ -296,7 +296,7 @@ test('unresolved Joobs employers and persistence failures make reconciliation un
         ->and($protected->fresh()->missing_since)->toBeNull();
 });
 
-test('Joobs location metadata drives detail and JobPosting while legacy fallback remains available', function () {
+test('Joobs JobPosting uses the verified workplace and never substitutes the advertised city', function () {
     [$source, $mapping] = joobsPersistenceMapping();
     app(VacancyImportRunner::class)->run($mapping);
     $breda = Vacancy::where('source_reference', 'SM260142-k7Qd2XvP-breda')->firstOrFail();
@@ -309,6 +309,5 @@ test('Joobs location metadata drives detail and JobPosting while legacy fallback
     $breda->forceFill(['workplace_city' => null, 'workplace_country' => null])->save();
     $fallback = StructuredData::jobPosting($breda->fresh());
 
-    expect(data_get($fallback, 'jobLocation.address.addressLocality'))->toBe('Breda')
-        ->and(data_get($fallback, 'jobLocation.address.addressCountry'))->toBe('NL');
+    expect($fallback)->toBeNull();
 });

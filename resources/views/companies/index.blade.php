@@ -3,6 +3,7 @@
 @section('title', 'Bedrijven | Sales en Marketing Vacatures')
 @section('meta_description', 'Maak kennis met werkgevers en ontdek hun actuele sales- en marketingvacatures.')
 @section('canonical', $seoCanonical)
+@section('robots', $seoRobots)
 
 @section('content')
     <section class="smv-hero-light relative overflow-hidden">

@@ -74,8 +74,8 @@ class VacancyController extends Controller
             fn (Collection $filters): Collection => $filters->except($archiveFilter),
         );
         $hasFilters = $userFilters->contains(fn (string $value): bool => filled($value)) || $sort !== 'aanbevolen';
-        $page = max(1, $request->integer('page', 1));
         $vacancies = $vacancies->paginate(12)->withQueryString();
+        $page = $vacancies->currentPage();
         $activeFilters = $this->activeFilters($filters, $sort);
 
         $filterErrors = $vacancySearch->validationErrors($filters);
@@ -83,6 +83,8 @@ class VacancyController extends Controller
         if ($request->header('X-SMV-Search-Results') === '1') {
             return view('vacancies.partials.search-results', compact('vacancies', 'activeFilters', 'sort', 'sortOptions', 'filterErrors'));
         }
+
+        abort_if(! $hasFilters && $page > $vacancies->lastPage(), 404);
 
         return view('vacancies.index', [
             'vacancies' => $vacancies,
@@ -129,6 +131,7 @@ class VacancyController extends Controller
             'company.media',
             'categories.parent',
             'tags',
+            'importSource:id,slug',
         ]);
         $vacancy->setAttribute(
             'is_saved',
@@ -136,14 +139,15 @@ class VacancyController extends Controller
         );
 
         $relatedVacancies = $relevantVacancies->forVacancy($vacancy, $request->user());
+        $descriptionHtml = app(VacancyDescription::class)->sanitize($vacancy->description);
 
         $response = response()->view('vacancies.show', [
             'vacancy' => $vacancy,
             'taxonomy' => $this->vacancyTaxonomy($vacancy),
             'logoUrl' => $vacancy->company->publicLogoUrl(),
             'relatedVacancies' => $relatedVacancies,
-            'structuredData' => StructuredData::jobPosting($vacancy),
-            'descriptionHtml' => app(VacancyDescription::class)->sanitize($vacancy->description),
+            'structuredData' => StructuredData::jobPosting($vacancy, $descriptionHtml),
+            'descriptionHtml' => $descriptionHtml,
         ]);
 
         if ($request->isMethod('GET')) {

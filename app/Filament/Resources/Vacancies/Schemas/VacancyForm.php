@@ -324,7 +324,18 @@ class VacancyForm
                     ->schema([
                         Placeholder::make('seo_guidance')
                             ->label('Automatische zoekmachinegegevens')
-                            ->content('Titel, beschrijving, bedrijf, locatie, vergoeding en publicatiedatums voeden de bestaande SEO-weergave en JobPosting-gegevens. Alleen publiek beschikbare vacatures komen in de sitemap.'),
+                            ->content('Vul de werkelijke werklocatie in als die bekend is. De advertentielocatie kan hiervan afwijken. Alleen vacatures met voldoende gegevens kunnen als JobPosting worden gemarkeerd.'),
+                        TextInput::make('workplace_city')
+                            ->label('Werkelijke werkplaats')
+                            ->maxLength(255),
+                        TextInput::make('workplace_country')
+                            ->label('Werkland (landcode)')
+                            ->helperText('Gebruik de landcode van de werkplaats, bijvoorbeeld NL of BE.')
+                            ->length(2)
+                            ->regex('/^[A-Z]{2}$/'),
+                        Placeholder::make('remote_seo_guidance')
+                            ->label('Volledig op afstand')
+                            ->content('Als dit klopt, zet in de vacaturetekst: Deze functie is volledig remote. Je werkt uitsluitend vanuit Nederland.'),
                     ]),
                 Section::make('Import en bron')
                     ->collapsible()
@@ -372,7 +383,9 @@ class VacancyForm
     private static function taxonomyFields(): array
     {
         return [
-            self::taxonomyField('employment_type_categories', 'Dienstverband', CategoryType::employment_type),
+            self::taxonomyField('employment_type_categories', 'Dienstverband', CategoryType::employment_type)
+                ->placeholder('Niet opgegeven')
+                ->helperText('Kies alleen bevestigde dienstverbanden. Vermeld indien bekend ook fulltime of parttime bij loondienst.'),
             self::taxonomyField('workplace_categories', 'Werklocatie', CategoryType::workplace),
             self::taxonomyField('sector_categories', 'Sector', CategoryType::sector),
             self::taxonomyField('function_area_categories', 'Functiegebied', CategoryType::function_area),

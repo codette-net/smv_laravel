@@ -18,19 +18,21 @@
 @section('canonical', route('vacancies.show', $vacancy))
 @section('og_type', 'article')
 
-@push('structured_data')
-    <script type="application/ld+json">
-        {!! json_encode(
-            $structuredData,
-            JSON_UNESCAPED_SLASHES
-            | JSON_UNESCAPED_UNICODE
-            | JSON_HEX_TAG
-            | JSON_HEX_AMP
-            | JSON_HEX_APOS
-            | JSON_HEX_QUOT
-        ) !!}
-    </script>
-@endpush
+@if ($structuredData !== null)
+    @push('structured_data')
+        <script type="application/ld+json">
+            {!! json_encode(
+                $structuredData,
+                JSON_UNESCAPED_SLASHES
+                | JSON_UNESCAPED_UNICODE
+                | JSON_HEX_TAG
+                | JSON_HEX_AMP
+                | JSON_HEX_APOS
+                | JSON_HEX_QUOT
+            ) !!}
+        </script>
+    @endpush
+@endif
 
 
 @section('content')
@@ -128,17 +130,18 @@
                     {{-- Vacancy info --}}
                     @if (
                         $vacancy->location
+                        || $vacancy->actualWorkplaceLabel()
                         || $vacancy->deadline_at
                         || $vacancy->compensationLabel()
                     )
 
                         <div class="mb-5 space-y-2 border-t border-gray-100 pt-4 text-sm text-gray-600">
 
-                            @if ($vacancy->actualWorkplaceLabel() && $vacancy->workplace_city !== $vacancy->location)
+                            @if ($vacancy->actualWorkplaceLabel())
                                 <div>
                                     Werklocatie: {{ $vacancy->actualWorkplaceLabel() }}
                                 </div>
-                                @if ($vacancy->location)
+                                @if ($vacancy->location && $vacancy->workplace_city !== $vacancy->location)
                                     <div>
                                         Advertentielocatie: {{ $vacancy->location }}
                                     </div>

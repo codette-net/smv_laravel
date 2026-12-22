@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\CompensationPeriod;
 use App\Enums\SalaryBasis;
@@ -182,10 +183,21 @@ test('compensation wording stays truthful for employment and freelance vacancies
 });
 
 test('JobPosting omits invalid legacy salary and preserves valid basis-neutral output', function () {
-    $invalid = compensationVacancy(['salary_min' => 0, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month]);
-    $offered = compensationVacancy(['salary_min' => 3500, 'salary_currency' => 'EUR', 'salary_period' => CompensationPeriod::Month, 'salary_basis' => SalaryBasis::GrossOfferedHours]);
+    $attributes = [
+        'status' => VacancyStatus::Active,
+        'is_filled' => false,
+        'application_mode' => ApplicationMode::Internal,
+        'workplace_city' => 'Utrecht',
+        'workplace_country' => 'NL',
+        'salary_currency' => 'EUR',
+        'salary_period' => CompensationPeriod::Month,
+        'salary_max' => 3500,
+    ];
+    $invalid = compensationVacancy([...$attributes, 'salary_min' => 0]);
+    $offered = compensationVacancy([...$attributes, 'salary_min' => 3500, 'salary_basis' => SalaryBasis::GrossOfferedHours]);
 
     expect(StructuredData::jobPosting($invalid))->not->toHaveKey('baseSalary')
         ->and(StructuredData::jobPosting($offered)['baseSalary']['currency'])->toBe('EUR')
+        ->and(StructuredData::jobPosting($offered)['baseSalary']['value']['value'])->toBe(3500)
         ->and(StructuredData::jobPosting($offered)['baseSalary']['value']['unitText'])->toBe('MONTH');
 });
