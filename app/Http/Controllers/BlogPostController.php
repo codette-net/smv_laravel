@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CategoryType;
 use App\Models\BlogPost;
 use App\Models\Category;
+use App\Support\Seo\SocialImage;
 use App\Support\Seo\StructuredData;
 use App\Support\Vacancies\RelevantVacancies;
 use Illuminate\Contracts\View\View;
@@ -104,12 +105,17 @@ class BlogPostController extends Controller
             'sectors',
             'tags' => fn ($query) => $query->where('type', 'blog'),
         ]);
-        $description = Str::limit(StructuredData::plainText($blogPost->excerpt ?: $blogPost->content), 155);
+        $description = StructuredData::plainText($blogPost->excerpt) ?: StructuredData::plainText($blogPost->content);
+        $featuredImage = $blogPost->publicFeaturedImageUrl();
 
         return view('blog.show', [
             'blogPost' => $blogPost,
-            'featuredImageUrl' => $blogPost->publicFeaturedImageUrl(),
-            'metaDescription' => $description,
+            'featuredImageUrl' => $featuredImage,
+            'metaDescription' => Str::limit($description ?: 'Lees '.$blogPost->title.' op Sales en Marketing Vacatures.', 155),
+            'socialImage' => SocialImage::forPage(
+                SocialImage::mediaUrl($featuredImage, $blogPost->getFirstMedia('featured')),
+                'Uitgelichte afbeelding bij '.$blogPost->title,
+            ),
             'structuredData' => StructuredData::blogPosting($blogPost),
             'relatedVacancies' => $relevantVacancies->forBlogPost($blogPost, $request->user()),
             'relatedCompanies' => $blogPost->companies()

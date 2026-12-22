@@ -239,6 +239,11 @@ class VacancyImportRunner
                 continue;
             }
             $ids = collect($outcome->resolved)->where('type', $type)->pluck('category_id')->all();
+            if ($source->preservesExistingTaxonomies()) {
+                $vacancy->categories()->syncWithoutDetaching($ids);
+
+                continue;
+            }
             $existing = $vacancy->categories()->where('type', $type)->pluck('categories.id')->all();
             if ($existing !== []) {
                 $vacancy->categories()->detach($existing);

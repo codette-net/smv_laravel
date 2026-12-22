@@ -9,6 +9,7 @@ use App\Enums\VacancyStatus;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Vacancies\Pages\EditVacancy;
+use App\Models\BlogPost;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -197,4 +198,50 @@ test('Filament changes a draft card source without deleting its cover or publish
         ->and($vacancy->fresh()->status)->toBe(VacancyStatus::Draft);
     Storage::disk('public')->assertExists($replacement->getPathRelativeToRoot());
     Storage::disk('public')->assertMissing($cover->getPathRelativeToRoot());
+});
+
+test('social cards use eligible covers and the SMV brand instead of company logos', function () {
+    Storage::fake('public');
+    $company = Company::factory()->create(['status' => CompanyStatus::Active, 'cover_image' => null]);
+    $vacancy = Vacancy::factory()->for($company)->create(['status' => VacancyStatus::Active, 'is_filled' => false]);
+    $company->addMedia(UploadedFile::fake()->image('wide-logo.png', 800, 200))->toMediaCollection('logo');
+
+    $origin = 'https://www.salesenmarketingvacatures.nl';
+    $vacancyUrl = $origin.route('vacancies.show', $vacancy, absolute: false);
+    $companyUrl = $origin.route('bedrijven.show', $company, absolute: false);
+    foreach ([$origin, $origin.'/vacatures', $origin.'/bedrijven', $origin.'/blog', $vacancyUrl, $companyUrl] as $url) {
+        $this->get($url)->assertOk()
+            ->assertSee('<meta property="og:image" content="'.$origin.'/images/smv-social.jpg">', false)
+            ->assertSee('<meta property="og:image:alt" content="Sales en Marketing Vacatures">', false)
+            ->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
+    }
+
+    $companyCover = $company->addMedia(UploadedFile::fake()->image('bedrijf.jpg', 800, 400))->toMediaCollection('cover');
+    $vacancy->addMedia(UploadedFile::fake()->image('smal.jpg', 300, 800))->toMediaCollection(Vacancy::COVER_COLLECTION);
+    $companyImage = $origin.parse_url($companyCover->getUrl(), PHP_URL_PATH);
+    foreach ([$companyUrl, $vacancyUrl] as $url) {
+        $this->get($url)->assertOk()->assertSee('<meta property="og:image" content="'.$companyImage.'">', false);
+    }
+    $vacancyCover = $vacancy->addMedia(UploadedFile::fake()->image('vacature.jpg', 800, 400))->toMediaCollection(Vacancy::COVER_COLLECTION);
+    $vacancyImage = $origin.parse_url($vacancyCover->getUrl(), PHP_URL_PATH);
+    $this->get($vacancyUrl)->assertOk()
+        ->assertSee('<meta property="og:image" content="'.$vacancyImage.'">', false)
+        ->assertSee('<meta name="twitter:image" content="'.$vacancyImage.'">', false);
+
+    Storage::disk('public')->delete($vacancyCover->getPathRelativeToRoot());
+    $this->get($vacancyUrl)->assertOk()->assertSee('<meta property="og:image" content="'.$companyImage.'">', false);
+});
+
+test('blog social cards use the featured image and suppress prelive metadata', function () {
+    $blog = BlogPost::factory()->published()->create(['featured_image' => 'https://media.example.test/feature.jpg']);
+    $url = 'https://www.salesenmarketingvacatures.nl'.route('blog.show', $blog, absolute: false);
+
+    $this->get($url)->assertOk()
+        ->assertSee('<meta property="og:image" content="https://media.example.test/feature.jpg">', false)
+        ->assertSee('<meta property="og:url" content="'.$url.'">', false);
+    $blog->update(['featured_image' => 'https://prelive.salesenmarketingvacatures.nl/storage/feature.jpg']);
+    $content = $this->get($url)->assertOk()->getContent();
+    $head = str($content)->before('</head>')->toString();
+    expect($head)->toContain('https://www.salesenmarketingvacatures.nl/images/smv-social.jpg')
+        ->not->toContain('prelive.salesenmarketingvacatures.nl');
 });

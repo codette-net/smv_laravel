@@ -25,6 +25,21 @@
         </div>
     </x-filament::section>
 
+    @if ($unresolved = $this->unresolvedTaxonomies())
+        <x-filament::section heading="Taxonomie vraagt aandacht">
+            <ul class="space-y-2">
+                @foreach ($unresolved as $issue)
+                    <li>
+                        {{ $issue['label'] }} · {{ $issue['source_value'] }} → {{ $issue['proposal'] }}
+                        ({{ $issue['existing'] ? 'Bestaat: '.$issue['existing'] : 'Nog geen passende categorie' }})
+                        <button type="button" class="font-medium text-primary-600 hover:underline"
+                            x-on:click="$wire.prepareTaxonomyResolution(@js($issue['type']), @js((string) $issue['source_value'])); document.getElementById('taxonomy-resolution').scrollIntoView()">Beoordelen</button>
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
+
     <x-filament::section heading="Preview filteren" description="Toon records met een bepaalde importstatus.">
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter op status">
             <span class="mr-1 text-sm font-medium text-gray-700 dark:text-gray-200">Filter op status:</span>
@@ -120,12 +135,12 @@
                                                 </ul>
                                             @endif
                                         </div>
-                                        <div class="min-w-0">
-                                            <h3 class="font-semibold text-gray-950 dark:text-white">Genormaliseerde gegevens</h3>
+                                        <details class="min-w-0">
+                                            <summary class="cursor-pointer font-semibold">Genormaliseerde gegevens</summary>
                                             <div class="mt-2 max-h-80 max-w-full overflow-auto rounded-lg bg-white p-3 dark:bg-gray-950">
                                                 <pre class="max-w-full whitespace-pre-wrap break-all text-xs">{{ json_encode($row['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
                                             </div>
-                                        </div>
+                                        </details>
                                         <details class="min-w-0">
                                             <summary class="cursor-pointer font-semibold">Herkomst van mapping</summary>
                                             <pre class="mt-2 max-h-64 max-w-full overflow-auto whitespace-pre-wrap break-all rounded-lg bg-white p-3 text-xs dark:bg-gray-950">{{ json_encode($row['provenance'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
@@ -173,8 +188,19 @@
                 @error('resolutionCategoryId')<span class="mt-1 block text-sm text-danger-600">{{ $message }}</span>@enderror
             </label>
             <div class="md:col-span-3">
-                <x-filament::button type="submit">Koppeling opslaan</x-filament::button>
+                @error('resolutionValue')<p>{{ $message }}</p>@enderror
+                <x-filament::button type="submit">Koppelen</x-filament::button>
             </div>
+            @can('createFromImport', \App\Models\Category::class)
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-medium">
+                        <span>Naam nieuwe categorie</span>
+                        <input wire:model="resolutionName" type="text" class="mt-1 block w-full rounded-lg border-gray-300 dark:bg-gray-900">
+                    </label>
+                    @error('resolutionName')<p>{{ $message }}</p>@enderror
+                    <x-filament::button type="button" wire:click="createTaxonomyCategory" wire:confirm="Deze categorie gebruiken en de bronkoppeling opslaan?">Nieuwe categorie aanmaken</x-filament::button>
+                </div>
+            @endcan
         </form>
     </x-filament::section>
 </x-filament-panels::page>

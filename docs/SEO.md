@@ -38,7 +38,9 @@ provider URLs are never canonical public URLs.
 The public Blade layout provides title, description, canonical, robots and baseline
 Open Graph fields. Metadata values are HTML-escaped once at the final layout output
 boundary; structured JSON-LD keeps its separate JSON encoding. Non-production
-environments always output `noindex, nofollow`.
+environments always output `noindex, nofollow`. Public social cards use HTTPS images,
+prefer a suitable cover or Blog featured image, and fall back to the SMV brand image.
+See [SMV-132](SMV_132_TAXONOMY_AND_SEO_POLISH.md).
 
 Clean listing pages and unfiltered pagination pages are indexable and self-canonical.
 For the Vacancy, Company and Blog listings, Vacancy sector/function-area archives and Blog category/tag archives, page 1 uses

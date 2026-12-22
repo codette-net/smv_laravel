@@ -282,3 +282,37 @@ test('taxonomy resolution follows import mapping authorization', function () {
         ->and($employer->can('update', $mapping))->toBeFalse()
         ->and($candidate->can('update', $mapping))->toBeFalse();
 });
+
+test('import preview proposes a category and only an administrator can create and reuse it', function () {
+    Http::fake([
+        'https://93.184.216.34/taxonomy-values.json' => Http::response(
+            '{"jobs":[{"id":"1","title":"A","function":"Sales Support"}]}'
+        ),
+    ]);
+    [$source, $mapping] = taxonomyPreviewSetup();
+    Category::factory()->create(['name' => 'Sales Support', 'type' => CategoryType::sector]);
+
+    $editor = User::factory()->create();
+    $editor->assignRole(Role::findOrCreate('editor'));
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin'));
+
+    $this->actingAs($editor);
+    Livewire::test(PreviewImportMapping::class, ['record' => $mapping->id])
+        ->assertSee('Nog geen passende categorie')
+        ->call('prepareTaxonomyResolution', 'function_area', 'Sales Support')
+        ->assertSet('resolutionName', 'Sales Support')
+        ->call('createTaxonomyCategory')->assertForbidden();
+    expect(Category::where('type', CategoryType::function_area)->count())->toBe(0);
+
+    $this->actingAs($admin);
+    foreach (['Sales Support', ' SALES  SUPPORT '] as $name) {
+        Livewire::test(PreviewImportMapping::class, ['record' => $mapping->id])
+            ->call('prepareTaxonomyResolution', 'function_area', $name)
+            ->set('resolutionName', $name)
+            ->call('createTaxonomyCategory')->assertHasNoErrors();
+    }
+
+    expect(Category::where('type', CategoryType::function_area)->sole()->slug)->toBe('sales-support')
+        ->and(ImportTaxonomyMapping::where('import_source_id', $source->id)->sole()->source_key)->toBe('sales support');
+});

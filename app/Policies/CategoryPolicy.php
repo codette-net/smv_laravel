@@ -27,6 +27,11 @@ class CategoryPolicy
         return $user->hasRole('editor');
     }
 
+    public function createFromImport(User $user): bool
+    {
+        return false;
+    }
+
     public function update(User $user, Category $category): bool
     {
         return $user->hasRole('editor');
