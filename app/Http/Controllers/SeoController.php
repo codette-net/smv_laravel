@@ -79,22 +79,20 @@ class SeoController extends Controller
         Category::query()
             ->whereIn('id', $vacancyCategoryIds)
             ->whereIn('type', [CategoryType::sector->value, CategoryType::function_area->value])
-            ->select(['id', 'slug', 'type', 'updated_at'])
+            ->select(['id', 'slug', 'type'])
             ->chunkById(500, function ($categories) use ($sitemap): void {
                 foreach ($categories as $category) {
-                    $sitemap->add(Url::create($category->publicVacancyUrl())
-                        ->setLastModificationDate($category->updated_at));
+                    $sitemap->add(Url::create($category->publicVacancyUrl()));
                 }
             });
 
         Category::query()
             ->where('type', CategoryType::blog_category->value)
             ->whereHas('blogPosts', fn ($query) => $query->publiclyVisible())
-            ->select(['id', 'slug', 'updated_at'])
+            ->select(['id', 'slug'])
             ->chunkById(500, function ($categories) use ($sitemap): void {
                 foreach ($categories as $category) {
-                    $sitemap->add(Url::create(route('blog.categories.show', ['blogCategory' => $category->slug]))
-                        ->setLastModificationDate($category->updated_at));
+                    $sitemap->add(Url::create(route('blog.categories.show', ['blogCategory' => $category->slug])));
                 }
             });
 
@@ -109,7 +107,7 @@ class SeoController extends Controller
                         ->where('taggables.taggable_type', BlogPost::class);
                 })
                 ->select('taggables.tag_id'))
-            ->select(['id', 'slug', 'updated_at'])
+            ->select(['id', 'slug'])
             ->orderBy('id')
             ->chunkById(500, function ($tags) use ($sitemap, &$seenBlogTagSlugs): void {
                 foreach ($tags as $tag) {
@@ -123,8 +121,7 @@ class SeoController extends Controller
 
                     $seenBlogTagSlugs[$slug] = true;
 
-                    $sitemap->add(Url::create(route('blog.tags.show', ['blogTag' => $tag->slug]))
-                        ->setLastModificationDate($tag->updated_at));
+                    $sitemap->add(Url::create(route('blog.tags.show', ['blogTag' => $tag->slug])));
                 }
             });
 

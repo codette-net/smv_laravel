@@ -40,6 +40,9 @@ class CompanyController extends Controller
             ->orderBy('id')
             ->paginate(12)
             ->withQueryString();
+        $hasFilters = $search !== '' || $category !== '';
+        $page = $companies->currentPage();
+        abort_if(! $hasFilters && $page > $companies->lastPage(), 404);
 
         $companyCategories = Category::query()
             ->where('type', CategoryType::company_category->value)
@@ -56,9 +59,10 @@ class CompanyController extends Controller
             'companyCategories' => $companyCategories,
             'companies' => $companies,
             'search' => $search,
-            'seoCanonical' => $request->integer('page', 1) > 1
-                ? route('companies.index', ['page' => $request->integer('page')])
+            'seoCanonical' => ! $hasFilters && $page > 1
+                ? route('companies.index', ['page' => $page])
                 : route('companies.index'),
+            'seoRobots' => $hasFilters ? 'noindex, follow' : 'index, follow',
         ]);
     }
 

@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlsplit
 
 MAP = Path(__file__).resolve().parents[2] / "docs/data/redirects.csv"
 TRACKING_QUERY = "?utm_source=legacy-smoke&utm_campaign=release%20check"
+FILLED_TARGETS = {"/vacatures/hcs_account-manager"}
 
 
 def request(base, method, path):
@@ -37,7 +38,9 @@ def check(base, method, source, status, target=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin", help="Canonical origin, e.g. https://vacatures.marketing")
-    base = parser.parse_args().origin.rstrip("/")
+    parser.add_argument("--alias", help="HTTPS host alias to check against the canonical origin")
+    args = parser.parse_args()
+    base = args.origin.rstrip("/")
     origin = urlsplit(base)
     if (
         not origin.hostname
@@ -65,11 +68,22 @@ def main():
                     check(base, method, variant, 301, target)
                     check(base, method, variant + TRACKING_QUERY, 301, target + TRACKING_QUERY)
                     checks += 2
-            check(base, "GET", target, 200)
+            check(base, "HEAD", target, 404 if target in FILLED_TARGETS else 200)
             checks += 1
     for source in ("/jobs-2/unmapped", "/vacature/marketing-specialist-stage"):
         check(base, "GET", source, 404)
         checks += 1
+    if args.alias:
+        for source, target in (
+            ("/", "/"),
+            ("/vacatures", "/vacatures"),
+            ("/vacatures/", "/vacatures"),
+            ("/sitemap.xml", "/sitemap.xml"),
+            ("/jobs-2/", "/vacatures"),
+            ("/doorgroeien-in-sales-7-tips-voor-de-volgende-stap/", "/blog/doorgroeien-in-sales-7-tips"),
+        ):
+            check(args.alias, "HEAD", source + TRACKING_QUERY, 301, base + target + TRACKING_QUERY)
+            checks += 1
     print(f"{checks} legacy redirect checks passed on {base}")
 
 

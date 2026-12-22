@@ -3,6 +3,7 @@
 @section('title', 'Sales- en marketingvacatures zonder de ruis | SMV')
 @section('meta_description', 'Ontdek actuele sales- en marketingvacatures, werkgevers en vakinhoud voor jouw volgende stap.')
 @section('canonical', route('home'))
+@section('robots', $hasFilters || $vacancies->currentPage() > 1 ? 'noindex, follow' : 'index, follow')
 @section('header_theme', 'dark')
 
 @section('content')

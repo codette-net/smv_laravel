@@ -39,6 +39,7 @@ function vnomProductionMapping(string $path): array
     $source = ImportSource::factory()->create([
         'company_id' => $company->id,
         'name' => 'VNOM vacatures',
+        'slug' => 'vnom',
         'transport' => ImportTransport::Upload,
         'format' => ImportFormat::Xml,
         'endpoint_url' => null,
@@ -217,7 +218,16 @@ test('VNOM configuration previews executes reruns and reports missing and restor
         ->assertOk()
         ->assertSee(route('vacancies.apply.external', $vacancy), false)
         ->assertDontSee($vacancy->application_url, false)
-        ->assertSee('Solliciteer nu');
+        ->assertSee('Solliciteer nu')
+        ->assertSee('"addressLocality":"'.$vacancy->location.'"', false)
+        ->assertSee('"addressCountry":"NL"', false)
+        ->assertDontSee('"employmentType"', false);
+
+    $vacancy->update(['workplace_city' => 'Rotterdam', 'workplace_country' => 'NL']);
+    $this->get(route('vacancies.show', $vacancy))
+        ->assertOk()
+        ->assertSee('"@type":"JobPosting"', false)
+        ->assertDontSee('"employmentType"', false);
     $this->get(route('vacancies.apply.external', $vacancy))
         ->assertRedirect($vacancy->application_url);
 

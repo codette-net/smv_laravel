@@ -153,16 +153,19 @@ test('public rendering defensively sanitizes historical database content without
     expect(DB::table('vacancies')->where('id', $vacancy->id)->value('description'))->toBe($legacy);
 });
 
-test('vacancy metadata and JobPosting use plain text only', function () {
+test('vacancy metadata uses plain text while JobPosting retains safe HTML', function () {
     $vacancy = publicRichTextVacancy([
         'title' => 'Rich text vacature',
         'description' => '<h2>Werken bij ons</h2><p>Bouw aan <strong>duurzame groei</strong>.</p>',
+        'workplace_city' => 'Utrecht',
+        'workplace_country' => 'NL',
+        'application_mode' => ApplicationMode::Internal,
     ]);
 
     $response = $this->get(route('vacancies.show', $vacancy))->assertOk();
 
     $response
         ->assertSee('<meta name="description" content="Werken bij ons Bouw aan duurzame groei.">', false)
-        ->assertSee('"description":"Werken bij ons Bouw aan duurzame groei."', false)
+        ->assertSee('"description":"\u003Ch2\u003EWerken bij ons\u003C/h2\u003E\u003Cp\u003EBouw aan', false)
         ->assertDontSee('"description":"<h2>', false);
 });

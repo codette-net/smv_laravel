@@ -249,7 +249,7 @@ test('company pagination preserves search and category query state', function ()
     $this->get(route('companies.index', ['q' => 'Zoekbaar', 'category' => 'recruitment', 'page' => 2]))
         ->assertOk()
         ->assertSee('Zoekbaar bedrijf 13')
-        ->assertSee('<link rel="canonical" href="'.route('companies.index', ['page' => 2]).'">', false)
+        ->assertSee('<link rel="canonical" href="'.route('companies.index').'">', false)
         ->assertDontSee('<link rel="canonical" href="'.route('companies.index', ['q' => 'Zoekbaar', 'category' => 'recruitment', 'page' => 2]).'">', false);
 });
 

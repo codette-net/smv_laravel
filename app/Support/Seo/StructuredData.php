@@ -2,8 +2,11 @@
 
 namespace App\Support\Seo;
 
+use App\Enums\ApplicationMode;
 use App\Enums\CategoryType;
 use App\Enums\CompensationPeriod;
+use App\Enums\SalaryBasis;
+use App\Enums\VacancySource;
 use App\Models\BlogPost;
 use App\Models\Company;
 use App\Models\Vacancy;
@@ -53,21 +56,31 @@ class StructuredData
         return array_filter($data);
     }
 
-    /** @return array<string, mixed> */
-    public static function jobPosting(Vacancy $vacancy): array
+    /** @return array<string, mixed>|null */
+    public static function jobPosting(Vacancy $vacancy, ?string $descriptionHtml = null): ?array
     {
+        $descriptionHtml ??= app(VacancyDescription::class)->sanitize($vacancy->description);
+        $description = self::jobPostingText($descriptionHtml);
+        $location = JobPostingLocation::resolve($vacancy, $description);
+
+        if ($location['issues'] !== [] || self::requiredJobPostingIssues($vacancy, $description) !== []) {
+            return null;
+        }
+
+        $organization = self::organization($vacancy->company);
+        // The company profile logo has no Google Jobs aspect-ratio guarantee.
+        unset($organization['logo']);
+
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'JobPosting',
             'title' => $vacancy->title,
-            'description' => app(VacancyDescription::class)->plainText($vacancy->description),
-            'hiringOrganization' => self::organization($vacancy->company),
+            'description' => $descriptionHtml,
+            'hiringOrganization' => $organization,
             'url' => route('vacancies.show', $vacancy),
+            'datePosted' => $vacancy->published_at->toDateString(),
+            ...$location['properties'],
         ];
-
-        if ($vacancy->published_at !== null) {
-            $data['datePosted'] = $vacancy->published_at->toDateString();
-        }
 
         $validThrough = collect([$vacancy->deadline_at, $vacancy->expires_at])
             ->filter()
@@ -78,27 +91,54 @@ class StructuredData
             $data['validThrough'] = $validThrough->toAtomString();
         }
 
-        $workplaceCity = filled($vacancy->workplace_city) ? $vacancy->workplace_city : $vacancy->location;
-        $workplaceCountry = filled($vacancy->workplace_city) ? $vacancy->workplace_country : $vacancy->advertised_country;
-        if (filled($workplaceCity)) {
-            $address = [
-                '@type' => 'PostalAddress',
-                'addressLocality' => $workplaceCity,
-            ];
-            if (is_string($workplaceCountry) && preg_match('/^[A-Z]{2}$/', $workplaceCountry) === 1) {
-                $address['addressCountry'] = $workplaceCountry;
-            }
-            $data['jobLocation'] = [
-                '@type' => 'Place',
-                'address' => $address,
-            ];
+        $employmentTypes = EmploymentType::forVacancy($vacancy);
+        if ($employmentTypes !== []) {
+            $data['employmentType'] = count($employmentTypes) === 1 ? $employmentTypes[0] : $employmentTypes;
         }
 
-        if ($salary = self::salary($vacancy)) {
+        if ($salary = self::salary($vacancy, $employmentTypes)) {
             $data['baseSalary'] = $salary;
         }
 
         return $data;
+    }
+
+    /** @return array<string, string> */
+    public static function jobPostingIssues(Vacancy $vacancy, string $descriptionHtml): array
+    {
+        $description = self::jobPostingText($descriptionHtml);
+
+        return [
+            ...self::requiredJobPostingIssues($vacancy, $description),
+            ...JobPostingLocation::resolve($vacancy, $description)['issues'],
+        ];
+    }
+
+    private static function jobPostingText(string $html): string
+    {
+        $withBoundaries = preg_replace('/<(?:br\s*\/?|\/(?:p|h2|h3|li))>/i', ' ', $html) ?? $html;
+
+        return Str::squish(html_entity_decode(strip_tags($withBoundaries), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /** @return array<string, string> */
+    private static function requiredJobPostingIssues(Vacancy $vacancy, string $description): array
+    {
+        $hasApplication = match ($vacancy->application_mode) {
+            ApplicationMode::Internal => true,
+            ApplicationMode::Email => filter_var($vacancy->application_email, FILTER_VALIDATE_EMAIL) !== false,
+            ApplicationMode::External => $vacancy->hasExternalApplicationDestination(),
+            default => false,
+        };
+
+        return array_filter([
+            'title' => blank($vacancy->title) ? 'titel ontbreekt' : null,
+            'description' => $description === '' || Str::lower($description) === Str::lower(Str::squish($vacancy->title))
+                ? 'functieomschrijving ontbreekt of herhaalt de titel' : null,
+            'employer' => blank($vacancy->company?->name) ? 'werkgever ontbreekt' : null,
+            'date_posted' => $vacancy->published_at === null ? 'publicatiedatum ontbreekt' : null,
+            'application' => ! $hasApplication ? 'geldige sollicitatiebestemming ontbreekt' : null,
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -143,24 +183,29 @@ class StructuredData
     }
 
     /** @return array<string, mixed>|null */
-    private static function salary(Vacancy $vacancy): ?array
+    private static function salary(Vacancy $vacancy, array $employmentTypes): ?array
     {
-        if (($vacancy->salary_min === null && $vacancy->salary_max === null)
+        // A single stored bound means “from” or “up to” in the public UI.
+        if ($vacancy->salary_min === null || $vacancy->salary_max === null
             || ! preg_match('/^[A-Z]{3}$/', strtoupper((string) $vacancy->salary_currency))
             || ! $vacancy->salary_period instanceof CompensationPeriod
-            || ($vacancy->salary_min !== null && $vacancy->salary_min <= 0)
-            || ($vacancy->salary_max !== null && $vacancy->salary_max <= 0)
-            || ($vacancy->salary_min !== null && $vacancy->salary_max !== null && $vacancy->salary_min > $vacancy->salary_max)) {
+            || $vacancy->salary_min <= 0
+            || $vacancy->salary_min > $vacancy->salary_max
+            // Normalized feed amounts alone do not distinguish base salary from OTE.
+            || ($vacancy->source !== VacancySource::Manual
+                && ! in_array($vacancy->salary_basis, [SalaryBasis::GrossOfferedHours, SalaryBasis::GrossFullTimeEquivalent], true))
+            || ($vacancy->salary_basis === SalaryBasis::GrossFullTimeEquivalent && $employmentTypes !== ['FULL_TIME'])
+            || $employmentTypes === ['CONTRACTOR']) {
             return null;
         }
 
         $value = ['@type' => 'QuantitativeValue'];
 
-        if ($vacancy->salary_min !== null && $vacancy->salary_max !== null) {
+        if ($vacancy->salary_min !== $vacancy->salary_max) {
             $value['minValue'] = $vacancy->salary_min;
             $value['maxValue'] = $vacancy->salary_max;
         } else {
-            $value['value'] = $vacancy->salary_min ?? $vacancy->salary_max;
+            $value['value'] = $vacancy->salary_min;
         }
 
         $value['unitText'] = strtoupper($vacancy->salary_period->value);

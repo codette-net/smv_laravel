@@ -1,6 +1,9 @@
 <?php
 
 use App\Actions\Vacancies\CreateManualVacancyCopy;
+use App\Enums\ApplicationMode;
+use App\Enums\CategoryType;
+use App\Enums\CompanyStatus;
 use App\Enums\CompensationPeriod;
 use App\Enums\ImportFormat;
 use App\Enums\ImportStatus;
@@ -14,6 +17,7 @@ use App\Imports\Mapping\SourceFieldOptions;
 use App\Imports\Preview\ImportPreview;
 use App\Imports\VacancyImportRunner;
 use App\Models\Application;
+use App\Models\Category;
 use App\Models\ImportMapping;
 use App\Models\ImportMappingField;
 use App\Models\ImportSource;
@@ -82,6 +86,25 @@ test('current Orange Career XML salaries survive discovery preview persistence a
     }
     expect(Vacancy::where('source_reference', '478095680')->first()->compensationSummary())->toBe('Salaris: € 4.000 tot € 4.750 per maand')
         ->and(Vacancy::where('source_reference', '1590790477')->first()->compensationLabel())->toBe('Salarisindicatie: €100.000 – €300.000 per jaar');
+
+    $vacancy = Vacancy::where('source_reference', '478095680')->firstOrFail();
+    $vacancy->company->update(['status' => CompanyStatus::Active]);
+    $vacancy->update([
+        'status' => VacancyStatus::Active, 'description' => 'Werk met klanten in een salesteam.',
+        'application_mode' => ApplicationMode::Internal,
+        'workplace_city' => 'Utrecht', 'workplace_country' => 'NL',
+    ]);
+    $url = route('vacancies.show', $vacancy);
+    $this->get($url)->assertOk()
+        ->assertSee('"@type":"JobPosting"', false)
+        ->assertDontSee('"employmentType"', false)
+        ->assertDontSee('"baseSalary"', false);
+
+    $vacancy->categories()->attach(Category::factory()->create(['slug' => 'fulltime', 'type' => CategoryType::employment_type]));
+    $vacancy->update(['salary_basis' => SalaryBasis::GrossOfferedHours]);
+    $this->get($url)->assertOk()
+        ->assertSee('"employmentType":"FULL_TIME"', false)
+        ->assertSee('"minValue":4000,"maxValue":4750,"unitText":"MONTH"', false);
 });
 
 test('reprocessing corrects only source owned mapped fields and preserves editorial copies and lifecycle', function (VacancyStatus $status) {
