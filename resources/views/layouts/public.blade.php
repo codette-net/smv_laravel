@@ -16,6 +16,7 @@
         $seoCanonical = $sectionValue($__env->yieldContent('canonical', url()->current()));
         $seoRobots = config('app.env') === 'production' ? $sectionValue($__env->yieldContent('robots', 'index, follow')) : 'noindex, nofollow';
         $seoType = $sectionValue($__env->yieldContent('og_type', 'website'));
+        $socialImage ??= \App\Support\Seo\SocialImage::forPage(null, '');
         $darkHeaderAtTop = trim($__env->yieldContent('header_theme', 'light')) === 'dark';
     @endphp
     <title>{{ $seoTitle }}</title>
@@ -26,6 +27,10 @@
     <meta property="og:description" content="{{ $seoDescription }}">
     <meta property="og:url" content="{{ $seoCanonical }}">
     <meta property="og:type" content="{{ $seoType }}">
+    <meta property="og:image" content="{{ $socialImage['url'] }}">
+    <meta property="og:image:alt" content="{{ $socialImage['alt'] }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ $socialImage['url'] }}">
     @stack('structured_data')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

@@ -5,13 +5,16 @@ namespace App\Filament\Resources\ImportMappings\Pages;
 use App\Enums\CategoryType;
 use App\Filament\Resources\ImportMappings\ImportMappingResource;
 use App\Imports\Preview\ImportPreview;
+use App\Imports\Validation\ApproveTaxonomyMapping;
+use App\Imports\Validation\TaxonomyResolver;
 use App\Models\Category;
 use App\Models\ImportTaxonomyMapping;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 
 class PreviewImportMapping extends ViewRecord
 {
@@ -19,6 +22,7 @@ class PreviewImportMapping extends ViewRecord
 
     protected Width|string|null $maxContentWidth = Width::Full;
 
+    #[Locked]
     public array $preview = [];
 
     public string $filter = 'Alles';
@@ -30,6 +34,8 @@ class PreviewImportMapping extends ViewRecord
     public string $resolutionValue = '';
 
     public ?int $resolutionCategoryId = null;
+
+    public string $resolutionName = '';
 
     public function mount(int|string $record): void
     {
@@ -68,19 +74,29 @@ class PreviewImportMapping extends ViewRecord
     public function saveTaxonomyMapping(): void
     {
         Gate::authorize('update', $this->record);
-        $type = CategoryType::tryFrom($this->resolutionType);
-        $category = Category::find($this->resolutionCategoryId);
-        if ($type === null || blank($this->resolutionValue) || $category === null || $category->type !== $type) {
-            $this->addError('resolutionCategoryId', 'Kies een categorie van hetzelfde taxonomietype.');
+        $this->storeTaxonomyMapping();
+    }
 
-            return;
+    public function createTaxonomyCategory(): void
+    {
+        Gate::authorize('update', $this->record);
+        Gate::authorize('createFromImport', Category::class);
+        $this->validate(['resolutionName' => 'required|string|max:255']);
+        $this->storeTaxonomyMapping($this->resolutionName);
+    }
+
+    private function storeTaxonomyMapping(?string $name = null): void
+    {
+        $this->validate(['resolutionValue' => 'required|string|max:255']);
+        $type = CategoryType::tryFrom($this->resolutionType);
+        if ($type === null || ! in_array($type->value, ['employment_type', 'workplace', 'sector', 'function_area', 'experience', 'qualification'], true)) {
+            throw ValidationException::withMessages(['resolutionValue' => 'Kies een geldig vacaturetaxonomietype.']);
         }
-        ImportTaxonomyMapping::updateOrCreate(
-            ['import_source_id' => $this->record->import_source_id, 'category_type' => $type, 'source_key' => Str::lower(trim($this->resolutionValue))],
-            ['source_value' => trim($this->resolutionValue), 'category_id' => $category->id],
-        );
+
+        app(ApproveTaxonomyMapping::class)->save($this->record->importSource, $type, $this->resolutionValue, $this->resolutionCategoryId, $name);
         $this->resolutionValue = '';
         $this->resolutionCategoryId = null;
+        $this->resolutionName = '';
         $this->refreshPreview();
     }
 
@@ -97,7 +113,27 @@ class PreviewImportMapping extends ViewRecord
 
         $this->resolutionType = $type;
         $this->resolutionValue = $value;
-        $this->resolutionCategoryId = null;
+        $type = CategoryType::from($type);
+        $resolver = app(TaxonomyResolver::class);
+        $this->resolutionName = $resolver->proposal($this->record->importSource, $type, $value);
+        $matches = $resolver->matches($type, $this->resolutionName);
+        $this->resolutionCategoryId = $matches->count() === 1 ? $matches->first()->id : null;
+    }
+
+    public function unresolvedTaxonomies(): array
+    {
+        $resolver = app(TaxonomyResolver::class);
+
+        return collect($this->preview['records'] ?? [])->pluck('unresolved')->collapse()
+            ->where('code', 'taxonomy_unresolved')
+            ->unique(fn (array $issue): string => $issue['field'].':'.ImportTaxonomyMapping::key((string) $issue['source_value']))
+            ->map(function (array $issue) use ($resolver): array {
+                $type = CategoryType::from(str($issue['field'])->after('taxonomy.')->toString());
+                $proposal = $resolver->proposal($this->record->importSource, $type, (string) $issue['source_value']);
+
+                return [...$issue, 'type' => $type->value, 'label' => $type->getLabel(), 'proposal' => $proposal,
+                    'existing' => $resolver->matches($type, $proposal)->pluck('name')->implode(', ')];
+            })->all();
     }
 
     protected function getHeaderActions(): array

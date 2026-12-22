@@ -4,6 +4,7 @@ use App\Enums\ImportFormat;
 use App\Enums\ImportStatus;
 use App\Enums\ImportTransport;
 use App\Enums\ImportType;
+use App\Filament\Resources\ImportSources\ImportSourceForm;
 use App\Filament\Resources\ImportSources\ImportSourceResource;
 use App\Models\Company;
 use App\Models\Import;
@@ -86,4 +87,17 @@ test('import source access permits editors to manage metadata but only administr
 
     expect($admin->can('approve', $source))->toBeTrue()
         ->and($editor->can('approve', $source))->toBeFalse();
+});
+
+test('enabling additive taxonomies in Filament preserves the partial snapshot guard', function () {
+    $source = ImportSource::factory()->create(['configuration' => [
+        'snapshot_reconciliation' => ['enabled' => true, 'allow_empty' => false, 'partial' => true],
+    ]]);
+    $form = ImportSourceForm::prepareForFill($source->toArray());
+    $form['preserves_existing_taxonomies'] = true;
+    $source->update(ImportSourceForm::prepareForSave($form, $source));
+
+    expect($source->fresh()->preservesExistingTaxonomies())->toBeTrue()
+        ->and($source->fresh()->usesVerifiedSnapshotReconciliation())->toBeTrue()
+        ->and($source->fresh()->marksSnapshotsAsPartial())->toBeTrue();
 });

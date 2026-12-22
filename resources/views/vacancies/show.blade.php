@@ -10,7 +10,8 @@
 @section(
     'meta_description',
     Str::limit(
-        app(\App\Support\Vacancies\VacancyDescription::class)->plainText($vacancy->description),
+        app(\App\Support\Vacancies\VacancyDescription::class)->plainText($vacancy->description)
+            ?: 'Bekijk de vacature '.$vacancy->title.' bij '.$vacancy->company->name.'.',
         155
     )
 )

@@ -391,6 +391,9 @@ Do not add database fields merely because one feed contains a value. SMV-030 mus
 
 ### VNOM XML
 
+The original SMV-039 profile is documented below. Apply the [SMV-132 taxonomy additions and
+checked backfill](SMV_132_TAXONOMY_AND_SEO_POLISH.md) to the existing VNOM profile.
+
 Observed source fields include:
 
 ```text
@@ -735,8 +738,10 @@ Source-specific aliases belong to import mapping/configuration, not to the Categ
 Aliases are scoped by `ImportSource` and `CategoryType` and must target a Category of that
 same type. Exact canonical name/slug resolution is also type-scoped; fuzzy similarity and
 automatic Category creation are not used. Unknown values remain unresolved for staff review.
-Imported Vacancy updates replace only taxonomy types explicitly present in the mapping and
-preserve unrelated assignments. Importing a Vacancy never copies its Categories to the
+An administrator can approve a source alias and create or reuse a Category from the preview.
+Imported Vacancy updates replace taxonomy types explicitly present in the mapping by default.
+The append-only source option preserves existing assignments of the same type. See the
+[VNOM setup and taxonomy-only backfill](SMV_132_TAXONOMY_AND_SEO_POLISH.md). Importing a Vacancy never copies its Categories to the
 resolved Company, and Company sectors are never used as an implicit Vacancy fallback.
 
 ## Company resolution

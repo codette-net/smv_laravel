@@ -10,15 +10,21 @@ use App\Imports\Mapping\CompensationTextParser;
 use App\Imports\Preview\ImportPreview;
 use App\Imports\RecordSelector;
 use App\Imports\VacancyImportRunner;
+use App\Imports\Validation\ApproveTaxonomyMapping;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\ImportMapping;
 use App\Models\ImportMappingField;
 use App\Models\ImportSource;
 use App\Models\ImportTaxonomyMapping;
+use App\Models\PlacementCredit;
 use App\Models\Vacancy;
+use App\Support\Seo\EmploymentType;
 use App\Support\Vacancies\VacancyDescription;
+use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -252,4 +258,70 @@ test('VNOM configuration previews executes reruns and reports missing and restor
         ->and(Vacancy::where('import_source_id', $source->id)->count())->toBe(4)
         ->and($source->company->fresh()->only(['name', 'description', 'email', 'phone', 'logo']))->toBe($companyBefore)
         ->and($third->importLogs->pluck('context')->contains(fn (array $context): bool => ($context['code'] ?? null) === 'restored_in_source'))->toBeTrue();
+});
+
+test('approved VNOM categories can backfill existing records without changing vacancy data or credits', function () {
+    $fixture = vnomProductionFixture();
+    $document = new DOMDocument;
+    $document->load($fixture);
+    $jobs = $document->getElementsByTagName('job');
+    foreach (['< 1 jaar', '1 tot 3 jaar', '> 5 jaar', '3 tot 5 jaar'] as $index => $experience) {
+        $job = $jobs->item($index);
+        foreach (['category' => 'Office', 'experience' => $experience, 'jobtype' => 'Loondienst', 'education' => $index === 3 ? 'HBO' : ' Mbo '] as $field => $value) {
+            $node = $job->getElementsByTagName($field)->item(0);
+            $node->textContent = $value;
+        }
+    }
+    $document->save($fixture);
+    [$source, $mapping] = vnomProductionMapping($fixture);
+    $source->update(['configuration' => [...$source->configuration, 'taxonomy_sync' => 'append']]);
+    app(VacancyImportRunner::class)->run($mapping);
+    $first = Vacancy::where('source_reference', 'a1WWy000001RVvBMAW')->firstOrFail();
+    $first->update(['status' => VacancyStatus::Active, 'is_featured' => true, 'deadline_at' => now()->addDays(8)]);
+    $manual = Category::factory()->create(['name' => 'Senior', 'type' => CategoryType::experience]);
+    $first->categories()->attach($manual);
+    $firstBefore = $first->fresh()->getAttributes();
+    $credits = PlacementCredit::count();
+
+    foreach (['sector' => 'category', 'experience' => 'experience', 'qualification' => 'education', 'employment_type' => 'jobtype'] as $type => $field) {
+        $mapping->fields()->create(['destination_key' => 'taxonomy.'.$type, 'source_paths' => [$field], 'operation' => 'direct', 'position' => $mapping->fields()->count()]);
+    }
+    $mapping->load('fields');
+
+    $this->seed(CategorySeeder::class);
+    $review = app(ImportPreview::class)->build($source, $mapping);
+    expect($review['counts']['needs_resolution'])->toBe(4)
+        ->and(Category::where('slug', 'office')->exists())->toBeFalse();
+
+    $approval = app(ApproveTaxonomyMapping::class);
+    $approval->save($source, CategoryType::sector, 'Office', null, 'Office');
+    foreach (['< 1 jaar' => 'Minder dan 1 jaar', '1 tot 3 jaar' => '1 tot 3 jaar', '> 5 jaar' => 'Meer dan 5 jaar', '3 tot 5 jaar' => '3 tot 5 jaar'] as $value => $name) {
+        $approval->save($source, CategoryType::experience, $value, null, $name);
+    }
+    expect(app(ImportPreview::class)->build($source, $mapping)['counts']['needs_resolution'])->toBe(0);
+    $command = 'imports:backfill-taxonomy';
+    Artisan::call($command, ['mapping' => $mapping->id]);
+    $dryRun = Artisan::output();
+    expect($dryRun)->toContain('Minder dan 1 jaar', 'Meer dan 5 jaar', 'Office');
+    expect($first->categories()->count())->toBe(2)
+        ->and($first->fresh()->getAttributes())->toBe($firstBefore);
+    preg_match('/Kenmerk: ([a-f0-9]{64})/', $dryRun, $token);
+    $this->artisan($command, ['mapping' => $mapping->id, '--apply' => str_repeat('0', 64)])->assertFailed();
+    $this->artisan($command, ['mapping' => $mapping->id, '--apply' => $token[1]])->assertSuccessful();
+    expect($first->categories()->pluck('name')->all())->toEqualCanonicalizing(['Sales', 'Office', 'Minder dan 1 jaar', 'MBO', 'Loondienst', 'Senior'])
+        ->and(EmploymentType::forVacancy($first->fresh()))->toBe([])
+        ->and($first->fresh()->getAttributes())->toBe($firstBefore)
+        ->and(PlacementCredit::count())->toBe($credits)
+        ->and(Vacancy::count())->toBe(4);
+
+    $this->artisan($command, ['mapping' => $mapping->id])->expectsOutputToContain('0 bestaande vacatures')->assertSuccessful();
+    $pivotCount = DB::table('categoryables')->count();
+    app(VacancyImportRunner::class)->run($mapping);
+    app(VacancyImportRunner::class)->run($mapping);
+    expect(DB::table('categoryables')->count())->toBe($pivotCount)
+        ->and($first->categories()->whereKey($manual)->exists())->toBeTrue()
+        ->and($first->fresh()->status)->toBe(VacancyStatus::Active)
+        ->and($first->fresh()->is_featured)->toBeTrue()
+        ->and($first->fresh()->deadline_at->toAtomString())->toBe($first->deadline_at->toAtomString())
+        ->and(Vacancy::count())->toBe(4);
 });

@@ -6,6 +6,7 @@ use App\Enums\CategoryType;
 use App\Models\Category;
 use App\Models\Vacancy;
 use App\Support\Categories\PublicCategoryOverview;
+use App\Support\Seo\SocialImage;
 use App\Support\Seo\StructuredData;
 use App\Support\Vacancies\RelevantVacancies;
 use App\Support\Vacancies\VacancyDescription;
@@ -148,6 +149,11 @@ class VacancyController extends Controller
             'relatedVacancies' => $relatedVacancies,
             'structuredData' => StructuredData::jobPosting($vacancy, $descriptionHtml),
             'descriptionHtml' => $descriptionHtml,
+            'socialImage' => SocialImage::forPage(
+                SocialImage::cover($vacancy->publicCoverUrl(), $vacancy->getFirstMedia(Vacancy::COVER_COLLECTION))
+                    ?? SocialImage::cover($vacancy->company->publicCoverUrl(verifyFile: true), $vacancy->company->getFirstMedia('cover')),
+                'Omslagafbeelding voor '.$vacancy->title,
+            ),
         ]);
 
         if ($request->isMethod('GET')) {

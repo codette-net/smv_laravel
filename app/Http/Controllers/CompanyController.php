@@ -6,6 +6,7 @@ use App\Enums\CategoryType;
 use App\Models\Category;
 use App\Models\Company;
 use App\Support\Companies\CompanyDescription;
+use App\Support\Seo\SocialImage;
 use App\Support\Seo\StructuredData;
 use App\Support\Vacancies\RelevantVacancies;
 use Illuminate\Contracts\View\View;
@@ -89,7 +90,11 @@ class CompanyController extends Controller
             'descriptionHtml' => $companyDescription->sanitize($company->description),
             'coverUrl' => $company->publicCoverUrl(),
             'logoUrl' => $company->publicLogoUrl(),
-            'metaDescription' => Str::limit($description, 155),
+            'metaDescription' => Str::limit($description ?: 'Bekijk het bedrijfsprofiel van '.$company->name.' en ontdek de actuele vacatures.', 155),
+            'socialImage' => SocialImage::forPage(
+                SocialImage::cover($company->publicCoverUrl(verifyFile: true), $company->getFirstMedia('cover')),
+                'Omslagafbeelding van '.$company->name,
+            ),
             'structuredData' => StructuredData::organization($company, withContext: true),
             'vacancies' => $vacancies,
         ]);

@@ -40,6 +40,8 @@ class ImportSourceForm
                     ->visible(fn (Get $get): bool => self::isRemote($get('transport')) && $get('automatic_import_enabled') === true),
                 Toggle::make('uses_source_employers')->label('Werkgever per bronrecord oplossen')
                     ->helperText('Gebruik uitsluitend vooraf beoordeelde, brongebonden werkgeverkoppelingen. Er is geen terugval naar het standaardbedrijf.'),
+                Toggle::make('preserves_existing_taxonomies')->label('Bestaande categorieën behouden')
+                    ->helperText('Voeg gekoppelde categorieën toe zonder bestaande relaties te verwijderen.'),
                 Toggle::make('uses_verified_snapshot_reconciliation')->label('Volledige snapshot veilig reconciliëren')->live()
                     ->helperText('Alleen een volledig gevalideerde en toegepaste feed mag ontbrekende vacatures markeren. Standaard uit.'),
                 Toggle::make('allows_empty_verified_snapshot')->label('Lege snapshot uitdrukkelijk toegestaan')
@@ -128,9 +130,10 @@ class ImportSourceForm
         $data['uploaded_source_name'] = $configuration['source_name'] ?? null;
         $data['advanced_configuration'] = Arr::except($configuration, ['source_path', 'source_name', 'sample_path']);
         $data['uses_source_employers'] = ($configuration['employer_resolution'] ?? null) === 'source_scoped';
+        $data['preserves_existing_taxonomies'] = ($configuration['taxonomy_sync'] ?? null) === 'append';
         $data['uses_verified_snapshot_reconciliation'] = data_get($configuration, 'snapshot_reconciliation.enabled') === true;
         $data['allows_empty_verified_snapshot'] = data_get($configuration, 'snapshot_reconciliation.allow_empty') === true;
-        $data['advanced_configuration'] = Arr::except($data['advanced_configuration'], ['employer_resolution', 'snapshot_reconciliation']);
+        $data['advanced_configuration'] = Arr::except($data['advanced_configuration'], ['employer_resolution', 'snapshot_reconciliation', 'taxonomy_sync']);
         unset($data['configuration']);
 
         return $data;
@@ -143,8 +146,20 @@ class ImportSourceForm
         if ($data['uses_source_employers'] ?? false) {
             $configuration['employer_resolution'] = 'source_scoped';
         }
+        unset($configuration['taxonomy_sync']);
+        if ($data['preserves_existing_taxonomies'] ?? false) {
+            $configuration['taxonomy_sync'] = 'append';
+        }
+        $snapshot = Arr::except(array_replace(
+            (array) data_get($existing, 'snapshot_reconciliation'),
+            (array) data_get($configuration, 'snapshot_reconciliation'),
+        ), ['enabled', 'allow_empty']);
+        unset($configuration['snapshot_reconciliation']);
         if ($data['uses_verified_snapshot_reconciliation'] ?? false) {
-            $configuration['snapshot_reconciliation'] = ['enabled' => true, 'allow_empty' => (bool) ($data['allows_empty_verified_snapshot'] ?? false)];
+            $snapshot += ['enabled' => true, 'allow_empty' => (bool) ($data['allows_empty_verified_snapshot'] ?? false)];
+        }
+        if ($snapshot !== []) {
+            $configuration['snapshot_reconciliation'] = $snapshot;
         }
         $path = $data['uploaded_source_path'] ?? data_get($existing, 'source_path');
         $name = $data['uploaded_source_name'] ?? data_get($existing, 'source_name');
@@ -163,7 +178,7 @@ class ImportSourceForm
         }
 
         $data['configuration'] = $configuration ?: null;
-        unset($data['advanced_configuration'], $data['uploaded_source_path'], $data['uploaded_source_name'], $data['uses_source_employers'], $data['uses_verified_snapshot_reconciliation'], $data['allows_empty_verified_snapshot']);
+        unset($data['advanced_configuration'], $data['uploaded_source_path'], $data['uploaded_source_name'], $data['uses_source_employers'], $data['uses_verified_snapshot_reconciliation'], $data['allows_empty_verified_snapshot'], $data['preserves_existing_taxonomies']);
 
         return $data;
     }

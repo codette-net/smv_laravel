@@ -84,6 +84,11 @@ class ImportSource extends Model
         return $this->belongsTo(Company::class);
     }
 
+    public function preservesExistingTaxonomies(): bool
+    {
+        return data_get($this->configuration, 'taxonomy_sync') === 'append';
+    }
+
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');

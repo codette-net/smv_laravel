@@ -29,8 +29,8 @@ class StructuredData
             'dateModified' => $blogPost->updated_at->toAtomString(),
         ];
 
-        if ($image = $blogPost->publicFeaturedImageUrl()) {
-            $data['image'] = Str::startsWith($image, ['http://', 'https://']) ? $image : url($image);
+        if ($image = SocialImage::mediaUrl($blogPost->publicFeaturedImageUrl(), $blogPost->getFirstMedia('featured'))) {
+            $data['image'] = $image;
         }
 
         $categories = $blogPost->categories
@@ -150,8 +150,8 @@ class StructuredData
             'url' => route('bedrijven.show', $company),
         ];
 
-        if ($logo = $company->publicLogoUrl()) {
-            $data['logo'] = Str::startsWith($logo, ['http://', 'https://']) ? $logo : url($logo);
+        if ($logo = SocialImage::mediaUrl($company->publicLogoUrl(), $company->getFirstMedia('logo'))) {
+            $data['logo'] = $logo;
         }
 
         if ($withContext) {

@@ -20,14 +20,19 @@ class ImportTaxonomyMapping extends Model
     protected static function booted(): void
     {
         static::saving(function (self $mapping): void {
-            $mapping->source_value = trim($mapping->source_value);
-            $mapping->source_key = Str::lower($mapping->source_value);
+            $mapping->source_value = Str::squish($mapping->source_value);
+            $mapping->source_key = self::key($mapping->source_value);
             $category = $mapping->category()->first();
 
             if ($category === null || $category->type !== $mapping->category_type) {
                 throw new InvalidArgumentException('Een taxonomiekoppeling moet naar een categorie van hetzelfde type verwijzen.');
             }
         });
+    }
+
+    public static function key(string $value): string
+    {
+        return Str::lower(Str::squish($value));
     }
 
     public function importSource(): BelongsTo
