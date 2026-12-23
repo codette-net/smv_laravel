@@ -290,6 +290,12 @@ class Vacancy extends Model implements HasMedia
         return $this->hasMany(OutboundApplyClick::class);
     }
 
+    public function hasEmailApplicationDestination(): bool
+    {
+        return filter_var($this->application_email, FILTER_VALIDATE_EMAIL) !== false
+            && ! preg_match('/[\x00-\x1f\x7f]/', $this->application_email);
+    }
+
     public function detailViews(): HasMany
     {
         return $this->hasMany(VacancyDetailView::class);

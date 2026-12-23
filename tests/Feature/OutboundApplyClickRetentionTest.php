@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ApplyClickType;
 use App\Models\Company;
 use App\Models\OutboundApplyClick;
 use App\Models\Vacancy;
@@ -37,6 +38,20 @@ function retentionClick(Vacancy $vacancy, string $clickedAt): OutboundApplyClick
 
     return $click;
 }
+
+test('the existing retention removes expired email clicks and preserves the exact cutoff', function () {
+    $vacancy = retentionVacancy();
+    $old = retentionClick($vacancy, '2024-11-20 11:59:59');
+    $cutoff = retentionClick($vacancy, '2024-11-20 12:00:00');
+    foreach ([$old, $cutoff] as $event) {
+        $event->update(['event_type' => ApplyClickType::Email]);
+    }
+
+    $pruner = app(OutboundApplyClickPruner::class);
+
+    expect($pruner->prune($pruner->cutoff()))->toBe(1)
+        ->and(OutboundApplyClick::query()->sole()->id)->toBe($cutoff->id);
+});
 
 test('the command deletes only events strictly older than the 24 month UTC cutoff in bounded batches', function () {
     $firstVacancy = retentionVacancy();

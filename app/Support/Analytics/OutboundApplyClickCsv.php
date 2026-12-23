@@ -7,7 +7,10 @@ use RuntimeException;
 
 class OutboundApplyClickCsv
 {
-    public function __construct(private readonly OutboundApplyClickReport $report) {}
+    public function __construct(
+        private readonly OutboundApplyClickReport $report,
+        private readonly ExternalApplicationUrlBuilder $urls,
+    ) {}
 
     public function generate(OutboundApplyClickFilters $filters): string
     {
@@ -30,6 +33,11 @@ class OutboundApplyClickCsv
             'raw_outbound_apply_ctr_percent',
             'period_from_utc',
             'period_to_utc',
+            'raw_email_apply_clicks',
+            'raw_email_apply_ctr_percent',
+            'internal_applications',
+            'raw_apply_intent_clicks',
+            'configured_utm_campaign',
         ], ',', '"', '');
 
         $this->report->vacancies($filters)
@@ -52,6 +60,14 @@ class OutboundApplyClickCsv
                     ),
                     $filters->fromDate(),
                     $filters->toDate(),
+                    $vacancy->email_apply_clicks_count,
+                    $this->formatCtr(
+                        (int) $vacancy->email_apply_clicks_count,
+                        (int) $vacancy->vacancy_detail_views_count,
+                    ),
+                    $vacancy->applications_count,
+                    $vacancy->outbound_apply_clicks_count + $vacancy->email_apply_clicks_count,
+                    $this->urls->campaign($vacancy->importSource),
                 ], ',', '"', '');
             });
 

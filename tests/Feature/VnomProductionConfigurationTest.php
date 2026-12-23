@@ -235,7 +235,7 @@ test('VNOM configuration previews executes reruns and reports missing and restor
         ->assertSee('"@type":"JobPosting"', false)
         ->assertDontSee('"employmentType"', false);
     $this->get(route('vacancies.apply.external', $vacancy))
-        ->assertRedirect($vacancy->application_url);
+        ->assertRedirect($vacancy->application_url.'?utm_source=salesenmarketingvacatures&utm_medium=jobboard&utm_campaign=vnom');
 
     $missingReference = 'a1WWy0000027TqXMAU';
     $replacement = vnomProductionFixture($missingReference, 'Commercieel Medewerker vernieuwd');

@@ -104,6 +104,7 @@ class ImportSourceForm
                 ->columnSpanFull()
                 ->schema([
                     Textarea::make('advanced_configuration')->label('Configuratie (JSON)')->json()->rows(5)
+                        ->helperText('Optionele UTM-instellingen voor externe sollicitatielinks staan onder application_attribution. Zonder instellingen gebruiken we de importbronslug als campagne.')
                         ->formatStateUsing(fn (?array $state): ?string => empty($state) ? null : json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))
                         ->dehydrateStateUsing(fn (?string $state): array => filled($state) ? json_decode($state, true, 512, JSON_THROW_ON_ERROR) : [])
                         ->columnSpanFull(),

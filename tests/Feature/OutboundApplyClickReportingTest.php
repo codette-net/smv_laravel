@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\ApplicationMode;
+use App\Enums\ApplyClickType;
 use App\Enums\VacancyStatus;
 use App\Filament\Pages\OutboundApplyClickReporting;
+use App\Models\Application;
 use App\Models\Company;
 use App\Models\ImportSource;
 use App\Models\OutboundApplyClick;
@@ -257,10 +260,81 @@ test('CSV exports deterministic aggregate rows for the selected period without p
             'raw_outbound_apply_ctr_percent',
             'period_from_utc',
             'period_to_utc',
+            'raw_email_apply_clicks',
+            'raw_email_apply_ctr_percent',
+            'internal_applications',
+            'raw_apply_intent_clicks',
+            'configured_utm_campaign',
         ])
         ->and($lines[1])->toContain('Accountmanager Antwerpen', 'Joobs', ',4,2,50.00,2026-11-01,2026-11-20')
         ->and($lines[2])->toContain('Marketingmanager Utrecht', 'Geen importbron', ',0,1,N/A,2026-11-01,2026-11-20')
         ->and($csv)->not->toContain('private-company@example.test', 'ip_address', 'user_agent', 'candidate');
+});
+
+test('vacancy and source engagement count historical clicks, email clicks, and internal applications independently', function () {
+    $company = Company::factory()->create();
+    $source = ImportSource::factory()->create([
+        'name' => 'Partner A',
+        'configuration' => ['application_attribution' => ['utm_campaign' => 'partner-a']],
+    ]);
+    $vacancy = clickReportVacancy($company, $source, 'Accountmanager');
+    $vacancy->update(['application_mode' => ApplicationMode::Email]);
+    $internal = clickReportVacancy($company, $source, 'Interne sollicitaties');
+    $other = clickReportVacancy($company, null, 'Andere bron');
+    foreach ([$vacancy, $other] as $record) {
+        // Existing rows have the database default and retain their external meaning after a mode change.
+        recordOutboundClick($record, '2026-11-18 10:00:00');
+    }
+    foreach (['2026-11-18 11:00:00', '2026-11-18 11:02:00', '2026-11-19 10:00:00'] as $date) {
+        $vacancy->outboundApplyClicks()->create(['event_type' => ApplyClickType::Email])
+            ->forceFill(['clicked_at' => $date])->save();
+    }
+    foreach (range(1, 4) as $minute) {
+        recordVacancyDetailView($vacancy, "2026-11-18 10:0{$minute}:00");
+    }
+    Application::factory()->for($internal)->create(['created_at' => '2026-11-18 12:00:00']);
+    Application::factory()->for($internal)->create(['created_at' => '2026-11-19 12:00:00']);
+    Application::factory()->for($internal)->create([
+        'created_at' => '2026-11-18 14:00:00',
+        'deleted_at' => '2026-11-18 15:00:00',
+    ]);
+
+    $filters = OutboundApplyClickFilters::fromArray([
+        'date_from' => '2026-11-18',
+        'date_to' => '2026-11-18',
+        'company_id' => $company->id,
+        'import_source_id' => $source->id,
+    ]);
+    $report = app(OutboundApplyClickReport::class);
+    $vacancies = $report->vacancies($filters)->get()->keyBy('id');
+    $partner = $report->importSources($filters)->sole();
+
+    expect($vacancies)->toHaveCount(2)
+        ->and($vacancies[$vacancy->id]->outbound_apply_clicks_count)->toBe(1)
+        ->and($vacancies[$vacancy->id]->email_apply_clicks_count)->toBe(2)
+        ->and($vacancies[$vacancy->id]->applications_count)->toBe(0)
+        ->and($vacancies[$internal->id]->applications_count)->toBe(1)
+        ->and($report->total($filters))->toBe(1)
+        ->and($report->totalViews($filters))->toBe(4)
+        ->and($report->totalClicks($filters, ApplyClickType::Email))->toBe(2)
+        ->and($report->totalApplications($filters))->toBe(1)
+        ->and($partner->click_count)->toBe(1)
+        ->and($partner->email_click_count)->toBe(2)
+        ->and($partner->view_count)->toBe(4)
+        ->and($partner->campaign)->toBe('partner-a')
+        ->and(app(OutboundApplyClickCsv::class)->generate($filters))
+        ->toContain(',4,1,25.00,2026-11-18,2026-11-18,2,50.00,0,3,partner-a')
+        ->toContain(',0,0,N/A,2026-11-18,2026-11-18,0,N/A,1,0,partner-a');
+
+    Livewire::actingAs(clickReportUser('admin'))
+        ->test(OutboundApplyClickReporting::class)
+        ->filterTable('import_source', $source->id)
+        ->filterTable('period', ['from' => '2026-11-18', 'to' => '2026-11-18'])
+        ->assertSee('UTM-campagne partner-a')
+        ->assertSee('E-mailklikken')
+        ->assertSee('Interne sollicitaties')
+        ->assertCanSeeTableRecords([$vacancy, $internal])
+        ->assertCanNotSeeTableRecords([$other]);
 });
 
 test('the admin CSV download uses the current table filters', function () {

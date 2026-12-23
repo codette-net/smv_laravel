@@ -91,13 +91,21 @@ test('import source access permits editors to manage metadata but only administr
 
 test('enabling additive taxonomies in Filament preserves the partial snapshot guard', function () {
     $source = ImportSource::factory()->create(['configuration' => [
+        'application_attribution' => ['utm_campaign' => 'partner'],
         'snapshot_reconciliation' => ['enabled' => true, 'allow_empty' => false, 'partial' => true],
     ]]);
     $form = ImportSourceForm::prepareForFill($source->toArray());
     $form['preserves_existing_taxonomies'] = true;
+    $form['advanced_configuration']['application_attribution']['include_vacancy_id'] = true;
     $source->update(ImportSourceForm::prepareForSave($form, $source));
 
-    expect($source->fresh()->preservesExistingTaxonomies())->toBeTrue()
-        ->and($source->fresh()->usesVerifiedSnapshotReconciliation())->toBeTrue()
-        ->and($source->fresh()->marksSnapshotsAsPartial())->toBeTrue();
+    $source->refresh();
+
+    expect($source->preservesExistingTaxonomies())->toBeTrue()
+        ->and($source->usesVerifiedSnapshotReconciliation())->toBeTrue()
+        ->and($source->marksSnapshotsAsPartial())->toBeTrue()
+        ->and($source->configuration['application_attribution'])->toBe([
+            'utm_campaign' => 'partner',
+            'include_vacancy_id' => true,
+        ]);
 });
