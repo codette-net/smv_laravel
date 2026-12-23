@@ -8,6 +8,7 @@ use App\Http\Controllers\BlogPostController;
 use App\Http\Controllers\CategoryOverviewController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\EmailApplyController;
 use App\Http\Controllers\EmployerCompanyController;
 use App\Http\Controllers\EmployerVacancyController;
 use App\Http\Controllers\HomeController;
@@ -123,6 +124,7 @@ Route::post('/vacatures/{vacancy}/bewaren', [SavedVacancyController::class, 'sto
 Route::delete('/vacatures/{vacancy}/bewaren', [SavedVacancyController::class, 'destroy'])->middleware('auth')->name('vacancies.unsave');
 Route::get('/vacatures/{vacancy}', [VacancyController::class, 'show'])->name('vacancies.show');
 Route::get('/vacatures/{vacancy}/solliciteren/extern', OutboundApplyController::class)->name('vacancies.apply.external');
+Route::get('/vacatures/{vacancy}/solliciteren/email', EmailApplyController::class)->name('vacancies.apply.email');
 Route::get('/vacatures/{vacancy}/solliciteren', [ApplicationController::class, 'create'])->name('applications.create');
 Route::post('/vacatures/{vacancy}/solliciteren', [ApplicationController::class, 'store'])->name('applications.store');
 Route::get('/vacatures/{vacancy}/solliciteren/bedankt', [ApplicationController::class, 'success'])->name('applications.success');

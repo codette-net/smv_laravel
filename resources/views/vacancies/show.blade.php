@@ -188,12 +188,12 @@
 
                         @elseif (
                             $vacancy->application_mode === \App\Enums\ApplicationMode::Email
-                            && $vacancy->application_email
+                            && $vacancy->hasEmailApplicationDestination()
                         )
 
                             <a
                                 class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
-                                href="mailto:{{ $vacancy->application_email }}?subject={{ rawurlencode('Sollicitatie: ' . $vacancy->title) }}"
+                                href="{{ route('vacancies.apply.email', $vacancy) }}" rel="nofollow"
                             >
                                 Solliciteer via e-mail →
                             </a>
@@ -324,12 +324,12 @@
 
                             @elseif (
                                 $vacancy->application_mode === \App\Enums\ApplicationMode::Email
-                                && $vacancy->application_email
+                                && $vacancy->hasEmailApplicationDestination()
                             )
 
                                 <a
                                     class="btn whitespace-nowrap bg-gray-900 text-gray-100 hover:bg-gray-800"
-                                    href="mailto:{{ $vacancy->application_email }}?subject={{ rawurlencode('Sollicitatie: ' . $vacancy->title) }}"
+                                    href="{{ route('vacancies.apply.email', $vacancy) }}" rel="nofollow"
                                 >
                                     Solliciteer via e-mail →
                                 </a>
@@ -611,12 +611,12 @@
 
                             @elseif (
                                 $vacancy->application_mode === \App\Enums\ApplicationMode::Email
-                                && $vacancy->application_email
+                                && $vacancy->hasEmailApplicationDestination()
                             )
 
                                 <a
                                     class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
-                                    href="mailto:{{ $vacancy->application_email }}?subject={{ rawurlencode('Sollicitatie: ' . $vacancy->title) }}"
+                                    href="{{ route('vacancies.apply.email', $vacancy) }}" rel="nofollow"
                                 >
                                     Solliciteer via e-mail →
                                 </a>

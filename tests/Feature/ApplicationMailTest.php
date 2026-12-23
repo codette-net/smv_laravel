@@ -177,7 +177,8 @@ test('validation failure external apply and transaction rollback create no appli
         'application_mode' => ApplicationMode::External,
         'application_url' => 'https://example.test/apply',
     ]);
-    $this->get(route('vacancies.apply.external', $external))->assertRedirect('https://example.test/apply');
+    $this->get(route('vacancies.apply.external', $external))
+        ->assertRedirect('https://example.test/apply?utm_source=salesenmarketingvacatures&utm_medium=jobboard&utm_campaign=handmatig');
     expect(CommercialNotification::count())->toBe(0);
 
     try {

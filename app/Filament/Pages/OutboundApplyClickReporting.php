@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\ApplyClickType;
 use App\Models\Company;
 use App\Models\ImportSource;
 use App\Models\Vacancy;
@@ -70,7 +71,15 @@ class OutboundApplyClickReporting extends Page implements HasTable
                     ->badge()
                     ->sortable(),
                 TextColumn::make('outbound_apply_clicks_count')
-                    ->label('Externe clicks (ruw)')
+                    ->label('Externe sollicitatieklikken')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('email_apply_clicks_count')
+                    ->label('E-mailklikken')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('applications_count')
+                    ->label('Interne sollicitaties')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('vacancy_detail_views_count')
@@ -83,6 +92,16 @@ class OutboundApplyClickReporting extends Page implements HasTable
                         (int) $record->outbound_apply_clicks_count,
                         (int) $record->vacancy_detail_views_count,
                     )),
+                TextColumn::make('raw_email_apply_ctr')
+                    ->label('E-mail-CTR (ruw)')
+                    ->state(fn (Vacancy $record): string => $this->formatCtr(
+                        (int) $record->email_apply_clicks_count,
+                        (int) $record->vacancy_detail_views_count,
+                    )),
+                TextColumn::make('raw_apply_intent')
+                    ->label('Sollicitatie-intentie (ruw)')
+                    ->state(fn (Vacancy $record): int => $record->outbound_apply_clicks_count + $record->email_apply_clicks_count)
+                    ->numeric(),
             ])
             ->filters([
                 Filter::make('period')
@@ -128,12 +147,14 @@ class OutboundApplyClickReporting extends Page implements HasTable
                 ->orderByDesc('outbound_apply_clicks_count')
                 ->orderBy('title')
                 ->orderBy('id'))
-            ->emptyStateHeading('Geen detailweergaven of outbound apply clicks binnen deze filters')
+            ->emptyStateHeading('Geen vacature-engagement binnen deze filters')
             ->emptyStateDescription('Pas de periode of filters aan.');
     }
 
     public function downloadCsv(): StreamedResponse
     {
+        abort_unless(static::canAccess(), 403);
+
         $filters = $this->reportFilters();
         $csv = app(OutboundApplyClickCsv::class)->generate($filters);
         $filename = "outbound-apply-clicks-{$filters->fromDate()}-{$filters->toDate()}.csv";
@@ -162,12 +183,16 @@ class OutboundApplyClickReporting extends Page implements HasTable
         $filters = $this->reportFilters();
         $report = app(OutboundApplyClickReport::class);
         $totalClicks = $report->total($filters);
+        $totalEmailClicks = $report->totalClicks($filters, ApplyClickType::Email);
         $totalViews = $report->totalViews($filters);
 
         return [
             'totalClicks' => $totalClicks,
             'totalViews' => $totalViews,
             'totalCtr' => $this->formatCtr($totalClicks, $totalViews),
+            'totalEmailClicks' => $totalEmailClicks,
+            'totalEmailCtr' => $this->formatCtr($totalEmailClicks, $totalViews),
+            'totalApplications' => $report->totalApplications($filters),
             'companyTotals' => $report->companies($filters),
             'sourceTotals' => $report->importSources($filters),
             'periodFrom' => $filters->fromDate(),

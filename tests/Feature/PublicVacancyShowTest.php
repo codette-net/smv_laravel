@@ -142,10 +142,12 @@ test('null optional fields do not render a fake deadline and email is a supporte
         'rate_max' => null,
     ]);
 
-    $this->get(route('vacancies.show', $vacancy))
+    $response = $this->get(route('vacancies.show', $vacancy))
         ->assertOk()
         ->assertDontSee('Solliciteren vóór:')
-        ->assertSee('mailto:solliciteren@example.test', false);
+        ->assertDontSee('mailto:solliciteren@example.test', false);
+
+    expect(substr_count($response->getContent(), 'href="'.route('vacancies.apply.email', $vacancy).'"'))->toBe(3);
 });
 
 test('related vacancies include only other publicly visible vacancies at the same company', function () {

@@ -9,6 +9,7 @@ use App\Filament\Resources\Applications\ApplicationResource;
 use App\Models\Application;
 use App\Models\CommercialNotification;
 use App\Models\Company;
+use App\Models\OutboundApplyClick;
 use App\Models\User;
 use App\Models\Vacancy;
 use Carbon\Carbon;
@@ -48,7 +49,7 @@ test('the vacancy detail renders one CTA according to the selected application m
     $internal = applicableVacancy(ApplicationMode::Internal, ['application_url' => 'https://example.test/ignored', 'application_email' => 'ignored@example.test']);
 
     $this->get(route('vacancies.show', $external))->assertSee(route('vacancies.apply.external', $external), false)->assertDontSee('https://example.test/apply', false)->assertDontSee('href="'.route('applications.create', $external).'"', false);
-    $this->get(route('vacancies.show', $email))->assertSee('mailto:mail@example.test', false)->assertSee('Solliciteer via e-mail')->assertDontSee('https://example.test/ignored', false);
+    $this->get(route('vacancies.show', $email))->assertSee(route('vacancies.apply.email', $email), false)->assertSee('Solliciteer via e-mail')->assertDontSee('https://example.test/ignored', false);
     $this->get(route('vacancies.show', $internal))->assertSee(route('applications.create', $internal), false)->assertDontSee('https://example.test/ignored', false);
 });
 
@@ -90,7 +91,8 @@ test('a valid internal application is stored privately and redirects to confirma
 
     expect($application->vacancy->is($vacancy))->toBeTrue()
         ->and($application->candidate_name)->toBe('Sanne Sollicitant')
-        ->and($application->cv_path)->not->toBeNull();
+        ->and($application->cv_path)->not->toBeNull()
+        ->and(OutboundApplyClick::query()->count())->toBe(0);
     Storage::disk('local')->assertExists($application->cv_path);
     expect(CommercialNotification::query()->where('type', CommercialNotificationType::ApplicationReceivedConfirmation->value)->count())->toBe(1)
         ->and(CommercialNotification::query()->where('type', CommercialNotificationType::EmployerNewApplication->value)->count())->toBe(1);
