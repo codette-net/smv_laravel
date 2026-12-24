@@ -1,9 +1,9 @@
-<section class="min-w-0 lg:grow" aria-labelledby="recente-vacatures" data-vacancy-results data-result-count="{{ $vacancies->total() }}">
+<section class="min-w-0 lg:grow" aria-labelledby="recente-vacatures" data-vacancy-results data-result-count="{{ $vacancies->total() }}" data-secondary-filter-count="{{ $secondaryFilterCount }}">
     <x-vacancy.filter-feedback :errors="$filterErrors" />
     <div class="flex flex-col gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">Actueel aanbod</p>
-            <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900" id="recente-vacatures">{{ $hasFilters ? 'Gevonden vacatures' : 'Aanbevolen vacatures' }}</h2>
+            <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900" id="recente-vacatures" tabindex="-1">{{ $hasFilters ? 'Gevonden vacatures' : 'Aanbevolen vacatures' }}</h2>
         </div>
         <div class="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
             <x-vacancy.sort-control :sort="$sort" :sort-options="$sortOptions" />
@@ -11,6 +11,12 @@
                href="{{ route('vacancies.index') }}">Bekijk alle vacatures <span aria-hidden="true">→</span></a>
         </div>
     </div>
+
+    @if ($activeFilters)
+        <div class="mt-6">
+            <x-vacancy.active-filters :filters="$activeFilters" :reset-url="route('home')" live />
+        </div>
+    @endif
 
     @if ($vacancies->isNotEmpty())
         <x-vacancy.result-list :vacancies="$vacancies" class="mt-8" />

@@ -36,9 +36,7 @@ class CompanyController extends Controller
             ->withCount([
                 'vacancies as public_vacancies_count' => fn ($query) => $query->publiclyVisible(),
             ])
-            ->orderByDesc('is_featured')
-            ->orderBy('name')
-            ->orderBy('id')
+            ->inPublicPriorityOrder()
             ->paginate(12)
             ->withQueryString();
         $hasFilters = $search !== '' || $category !== '';

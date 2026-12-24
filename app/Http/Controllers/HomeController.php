@@ -29,9 +29,12 @@ class HomeController extends Controller
             ->withQueryString();
 
         $filterErrors = $vacancySearch->validationErrors($filters);
+        $activeFilters = $vacancySearch->activeFilters($filters, $sort, 'home');
 
         if ($request->header('X-SMV-Search-Results') === '1') {
-            return view('home.partials.vacancy-results', compact('vacancies', 'hasFilters', 'sort', 'sortOptions', 'filterErrors'));
+            return view('home.partials.vacancy-results', compact(
+                'vacancies', 'activeFilters', 'hasFilters', 'sort', 'sortOptions', 'filterErrors', 'secondaryFilterCount',
+            ));
         }
 
         $latestBlogPosts = BlogPost::query()
@@ -56,8 +59,7 @@ class HomeController extends Controller
                 ->withCount([
                     'vacancies as public_vacancies_count' => fn ($query) => $query->publiclyVisible(),
                 ])
-                ->orderByDesc('is_featured')
-                ->orderBy('name')
+                ->inPublicPriorityOrder()
                 ->limit(3)
                 ->get(),
             'bannerCompanies' => Company::query()
@@ -76,6 +78,7 @@ class HomeController extends Controller
             'latestBlogPosts' => $latestBlogPosts,
             'latestBlogPost' => $latestBlogPosts->first(),
             'filters' => $filters,
+            'activeFilters' => $activeFilters,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
             'locations' => $filterOptions->locations(),

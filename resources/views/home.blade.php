@@ -22,7 +22,7 @@
                         Sales- en marketingvacatures zonder de ruis</h1>
                     <p class="mt-6 text-xl text-primary-200">Ontdek relevante vacatures, werkgevers en vakinhoud voor elke volgende stap in je commerciële loopbaan.</p>
                     <div class="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
-                        <a class="btn bg-accent-600 text-white hover:bg-accent-700" href="{{ route('vacancies.index') }}">Bekijk vacatures <span class="ml-1 text-accent-200">→</span></a>
+                        <a class="btn bg-blue-600 text-white hover:bg-blue-700" href="{{ route('vacancies.index') }}">Bekijk vacatures <span class="ml-1 text-accent-200">→</span></a>
                         <a class="btn border border-white/25 bg-primary-900/45 text-white hover:bg-primary-900/70" href="{{ route('advertising') }}">Voor werkgevers</a>
                     </div>
                     @if ($contactLinks['whatsapp'] || $contactLinks['linkedin'])
@@ -78,7 +78,7 @@
     </section>
     <x-company.logo-banner :companies="$bannerCompanies" />
 
-    <section class="relative isolate overflow-hidden border-y border-slate-200 bg-white" aria-labelledby="kandidaat-voordelen">
+    <section class="relative isolate overflow-hidden border-y border-slate-200 bg-white/80" aria-labelledby="kandidaat-voordelen">
         {{-- decoratieve achtergrondicons --}}
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
             <x-lucide-search
@@ -299,7 +299,7 @@
     </section>
 
     @if ($latestBlogPosts->isNotEmpty())
-        <section class="border-y border-slate-200 bg-white">
+        <section class="border-y border-slate-200 bg-white/80">
             <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>

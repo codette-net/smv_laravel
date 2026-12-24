@@ -29,20 +29,35 @@
             </div>
 
             <!-- Desktop navigation -->
-            <nav class="hidden min-w-0 lg:block lg:justify-self-center" aria-label="Hoofdnavigatie" data-public-main-navigation>
+            <nav class="hidden min-w-0 lg:block lg:justify-self-center"
+                 aria-label="Hoofdnavigatie"
+                 data-public-main-navigation>
+
                 <ul class="flex items-center justify-center gap-1 text-sm xl:gap-3">
                     @foreach ($navigation as $item)
-                        @php($isCurrent = request()->routeIs(...$item['active']))
+                        @php
+                            $isCurrent = request()->routeIs(...$item['active']);
+                        @endphp
+
                         <li>
-                            <a @class([
-                                'flex items-center gap-1.5 border-b-2 border-transparent px-2 py-2 font-medium text-slate-700 transition hover:border-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
-                                'border-blue-700 font-semibold text-blue-800' => $isCurrent,
-                            ])
-                               href="{{ route($item['route']) }}"
-                               @if ($isCurrent) aria-current="page" @endif><x-ui.icon :name="$item['icon']" />{{ $item['label'] }}</a>
+                            <a
+                                href="{{ route($item['route']) }}"
+                                @class([
+                                    'flex items-center gap-1.5 border-b-2 px-2 py-2 font-medium transition
+                                     focus-visible:outline-2 focus-visible:outline-offset-2
+                                     focus-visible:outline-blue-600',
+
+                                    'border-blue-700 font-extrabold text-blue-800' => $isCurrent,
+
+                                    'border-transparent text-slate-700 hover:border-blue-600 hover:text-blue-700' => ! $isCurrent,
+                                ])
+                                @if ($isCurrent) aria-current="page" @endif
+                            >
+                                <x-ui.icon :name="$item['icon']" />
+                                {{ $item['label'] }}
+                            </a>
                         </li>
                     @endforeach
-
                 </ul>
             </nav>
             <div class="relative ml-2 hidden shrink-0 justify-end lg:flex lg:justify-self-end" x-data="{ open: false }" data-public-account-control>

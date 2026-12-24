@@ -159,6 +159,37 @@ test('the homepage reuses the promotional banner result presentation', function 
         ->assertSee(route('vacancies.show', $banner), false);
 });
 
+test('homepage chips share the directory labels and their links keep search on the homepage', function () {
+    $company = publicListingCompany();
+    publicListingVacancy($company, ['title' => 'Accountmanager Rotterdam', 'location' => 'Rotterdam']);
+    publicListingVacancy($company, ['title' => 'Accountmanager Utrecht', 'location' => 'Utrecht']);
+    publicListingVacancy($company, ['title' => 'Adviseur Rotterdam', 'location' => 'Rotterdam']);
+
+    $this->get(route('home', ['zoek' => 'Accountmanager']))->assertOk()
+        ->assertSee('Zoeken: Accountmanager')->assertDontSee('Locatie: Rotterdam');
+    $this->get(route('home', ['locatie' => 'Rotterdam']))->assertOk()
+        ->assertSee('Locatie: Rotterdam')->assertDontSee('Zoeken: Accountmanager');
+
+    $headers = ['X-SMV-Search-Results' => '1'];
+    $this->get(route('home', ['zoek' => 'Accountmanager', 'locatie' => 'Rotterdam', 'sort' => 'az']), $headers)
+        ->assertOk()->assertViewIs('home.partials.vacancy-results')
+        ->assertSee('Accountmanager Rotterdam')
+        ->assertDontSee('Accountmanager Utrecht')
+        ->assertDontSee('Adviseur Rotterdam')
+        ->assertViewHas('activeFilters', [
+            ['label' => 'Zoeken: Accountmanager', 'url' => route('home', ['locatie' => 'Rotterdam', 'sort' => 'az'])],
+            ['label' => 'Locatie: Rotterdam', 'url' => route('home', ['zoek' => 'Accountmanager', 'sort' => 'az'])],
+        ])
+        ->assertSee('href="'.route('home').'">Wis filters', false);
+
+    $this->get(route('home', ['locatie' => 'Rotterdam', 'sort' => 'az']), $headers)
+        ->assertOk()->assertViewHas('sort', 'az')->assertSee('Adviseur Rotterdam');
+
+    $this->get(route('home'), $headers)
+        ->assertOk()->assertViewHas('sort', 'aanbevolen')->assertSee('Accountmanager Utrecht')
+        ->assertDontSee('Actieve filters')->assertDontSee('Wis filters');
+});
+
 test('the vacancy index searches titles and company names', function () {
     $salesCompany = publicListingCompany(['name' => 'Commercieel Collectief']);
     $otherCompany = publicListingCompany(['name' => 'Ander Bedrijf']);

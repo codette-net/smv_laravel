@@ -77,12 +77,14 @@ class VacancyController extends Controller
         $hasFilters = $userFilters->contains(fn (string $value): bool => filled($value)) || $sort !== 'aanbevolen';
         $vacancies = $vacancies->paginate(12)->withQueryString();
         $page = $vacancies->currentPage();
-        $activeFilters = $this->activeFilters($filters, $sort);
+        $activeFilters = $vacancySearch->activeFilters($filters, $sort);
 
         $filterErrors = $vacancySearch->validationErrors($filters);
 
         if ($request->header('X-SMV-Search-Results') === '1') {
-            return view('vacancies.partials.search-results', compact('vacancies', 'activeFilters', 'sort', 'sortOptions', 'filterErrors'));
+            return view('vacancies.partials.search-results', compact(
+                'vacancies', 'activeFilters', 'sort', 'sortOptions', 'filterErrors', 'secondaryFilterCount',
+            ));
         }
 
         abort_if(! $hasFilters && $page > $vacancies->lastPage(), 404);
@@ -147,6 +149,7 @@ class VacancyController extends Controller
             'taxonomy' => $this->vacancyTaxonomy($vacancy),
             'logoUrl' => $vacancy->company->publicLogoUrl(),
             'relatedVacancies' => $relatedVacancies,
+            'moreRelatedVacancies' => $relevantVacancies->moreForVacancy($vacancy, $relatedVacancies),
             'structuredData' => StructuredData::jobPosting($vacancy, $descriptionHtml),
             'descriptionHtml' => $descriptionHtml,
             'socialImage' => SocialImage::forPage(
@@ -168,92 +171,6 @@ class VacancyController extends Controller
         }
 
         return $response;
-    }
-
-    /** @param array<string, string> $filters */
-    private function activeFilters(array $filters, string $sort): array
-    {
-        $labels = [
-            'zoek' => 'Zoeken',
-            'locatie' => 'Locatie',
-            'categorie' => 'Categorie',
-            'bedrijf' => 'Bedrijf',
-            'dienstverband' => 'Dienstverband',
-            'werklocatie' => 'Werklocatie',
-            'sector' => 'Sector',
-            'functiegebied' => 'Functiegebied',
-            'ervaring' => 'Ervaring',
-            'opleiding' => 'Opleidingsniveau',
-        ];
-
-        $compensationKeys = ['vergoeding', 'bedrag_van', 'bedrag_tot'];
-        $parameters = array_filter($filters, fn (string $value): bool => $value !== '');
-
-        if ($sort !== 'aanbevolen') {
-            $parameters['sort'] = $sort;
-        }
-
-        return collect($filters)
-            ->except($compensationKeys)
-            ->filter(fn (string $value): bool => $value !== '')
-            ->map(fn (string $value, string $key): array => [
-                'label' => $labels[$key].': '.$this->activeFilterValue($key, $value),
-                'url' => route('vacancies.index', array_diff_key($parameters, [$key => true])),
-            ])
-            ->values()
-            ->when(
-                collect($filters)->only($compensationKeys)->contains(fn (string $value): bool => $value !== ''),
-                fn (Collection $active): Collection => $active->push([
-                    'label' => $this->compensationFilterLabel($filters),
-                    'url' => route('vacancies.index', array_diff_key($parameters, array_fill_keys($compensationKeys, true))),
-                ]),
-            )
-            ->all();
-    }
-
-    private function activeFilterValue(string $key, string $value): string
-    {
-        $type = VacancyFilterOptions::taxonomyFilterTypes()[$key] ?? null;
-
-        if ($type !== null) {
-            return Category::query()
-                ->where('type', $type->value)
-                ->where('slug', $value)
-                ->value('name') ?? $value;
-        }
-
-        if ($key === 'categorie') {
-            return Category::query()
-                ->whereIn('type', [CategoryType::function_area->value, CategoryType::vacancy_category->value])
-                ->where('slug', $value)
-                ->value('name') ?? $value;
-        }
-
-        return $value;
-    }
-
-    /** @param array<string, string> $filters */
-    private function compensationFilterLabel(array $filters): string
-    {
-        if (in_array('__ongeldige_invoer__', [$filters['vergoeding'], $filters['bedrag_van'], $filters['bedrag_tot']], true)) {
-            return 'Vergoeding: ongeldige invoer';
-        }
-
-        $range = match (true) {
-            $filters['bedrag_van'] !== '' && $filters['bedrag_tot'] !== '' => '€ '.$filters['bedrag_van'].' – € '.$filters['bedrag_tot'],
-            $filters['bedrag_van'] !== '' => 'vanaf € '.$filters['bedrag_van'],
-            $filters['bedrag_tot'] !== '' => 'tot € '.$filters['bedrag_tot'],
-            default => 'alle bedragen',
-        };
-
-        $mode = match ($filters['vergoeding']) {
-            'uur', 'uurtarief' => ' per uur (ZZP)',
-            'uurloon' => ' bruto per uur',
-            'maand' => ' per maand',
-            default => ' (kies een geldig type)',
-        };
-
-        return 'Vergoeding: '.$range.$mode;
     }
 
     /** @return array<string, Collection<int, Category>> */

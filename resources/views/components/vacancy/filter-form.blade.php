@@ -12,8 +12,9 @@
 @endphp
 
 <form action="{{ $formAction }}" class="grid grid-cols-1 gap-5" id="{{ $formId }}" method="GET"
-      x-data="vacancyLiveSearch({ filtersOpen: @js($hasAdditionalFilters), baselineFilters: @js($baselineFilters) })"
+      x-data="vacancyLiveSearch({ filtersOpen: @js($hasAdditionalFilters), baselineFilters: @js($baselineFilters), secondaryFilterCount: @js($secondaryFilterCount) })"
       x-on:pageshow.window="loading = false" x-on:submit.prevent="submitSearch()">
+    <input type="hidden" name="categorie" value="{{ $filters['categorie'] }}">
     <div class="grid grid-cols-1 gap-4" data-primary-vacancy-filters>
         <div>
             <label class="mb-1 block text-sm font-medium" for="zoek">Zoeken</label>
@@ -67,11 +68,13 @@
                 x-on:keydown.space.prevent="filtersOpen = ! filtersOpen"
             >
                 <span>Meer filters</span>
-                @if ($secondaryFilterCount > 0)
-                    <span
-                        class="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 py-0.5 text-xs text-indigo-700"
-                        aria-label="{{ $secondaryFilterCount }} actieve aanvullende filtergroepen">{{ $secondaryFilterCount }}</span>
-                @endif
+                <span
+                    class="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 py-0.5 text-xs font-semibold text-indigo-700"
+                    @style(['display: none' => $secondaryFilterCount === 0])
+                    x-show="secondaryFilterCount > 0"
+                    x-bind:aria-label="secondaryFilterCount + ' actieve aanvullende filtergroepen'"
+                    aria-label="{{ $secondaryFilterCount }} actieve aanvullende filtergroepen"
+                    x-text="secondaryFilterCount">{{ $secondaryFilterCount }}</span>
                 <svg aria-hidden="true" class="h-4 w-4 transition-transform"
                      x-bind:class="{ 'rotate-180': filtersOpen }" viewBox="0 0 16 16">
                     <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-linecap="round"

@@ -76,6 +76,26 @@ test('a featured company card renders its Media Library cover image', function (
         ->assertSee($company->fresh()->publicCoverUrl(), false);
 });
 
+test('homepage and directory share company score order with stable name and id ties', function () {
+    $featured = listedCompany(['name' => 'A Uitgelicht', 'commercial_priority' => -5, 'is_featured' => true]);
+    $tieFirst = listedCompany(['name' => 'B Gelijk', 'commercial_priority' => 10]);
+    $tieSecond = listedCompany(['name' => 'B Gelijk', 'commercial_priority' => 10, 'is_featured' => true]);
+    $laterName = listedCompany(['name' => 'C Gelijk', 'commercial_priority' => 10]);
+    $highest = listedCompany(['name' => 'Z Hoogste', 'commercial_priority' => 20, 'is_featured' => false]);
+    listedCompany(['commercial_priority' => 100, 'status' => CompanyStatus::Draft]);
+
+    $this->get(route('home'))->assertOk()
+        ->assertViewHas('featuredCompanies', fn ($companies) => $companies->modelKeys() === [
+            $highest->id, $tieFirst->id, $tieSecond->id,
+        ]);
+
+    $this->get(route('companies.index'))->assertOk()
+        ->assertViewHas('companies', fn ($companies) => $companies->getCollection()->modelKeys() === [
+            $highest->id, $tieFirst->id, $tieSecond->id, $laterName->id, $featured->id,
+        ])
+        ->assertSee('Uitgelicht');
+});
+
 test('company vacancy counts follow the current public vacancy rule', function () {
     $company = listedCompany();
     listedVacancy($company, ['title' => 'Open vacature']);
