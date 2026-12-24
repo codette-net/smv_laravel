@@ -178,7 +178,7 @@
                         )
 
                             <a
-                                class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
+                                class="btn w-full bg-blue-600 text-center text-gray-100 hover:bg-blue-800"
                                 href="{{ route('vacancies.apply.external', $vacancy) }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -192,7 +192,7 @@
                         )
 
                             <a
-                                class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
+                                class="btn w-full bg-blue-600 text-center text-gray-100 hover:bg-blue-800"
                                 href="{{ route('vacancies.apply.email', $vacancy) }}" rel="nofollow"
                             >
                                 Solliciteer via e-mail →
@@ -203,7 +203,7 @@
                         )
 
                             <a
-                                class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
+                                class="btn w-full bg-blue-600 text-center text-gray-100 hover:bg-blue-800"
                                 href="{{ route('applications.create', $vacancy) }}"
                             >
                                 Solliciteer nu →
@@ -225,40 +225,26 @@
 
 
                 {{-- Vacancy taxonomy / tags --}}
-                @if (
-                    collect($taxonomy)->flatten()->isNotEmpty()
-                    || $vacancy->tags->isNotEmpty()
-                )
+                @php
+                    $taxonomyPresentation = [
+                        'dienstverband' => ['Dienstverband', 'employment'],
+                        'werklocatie' => ['Werklocatie', 'workplace'],
+                        'ervaring' => ['Ervaring', 'experience'],
+                        'opleiding' => ['Opleidingsniveau', 'primary'],
+                    ];
+                    $informativeTaxonomy = collect($taxonomy)->only(array_keys($taxonomyPresentation));
+                @endphp
 
-                    @php
-                        $taxonomyPresentation = [
-                            'dienstverband' => ['Dienstverband', 'employment'],
-                            'werklocatie' => ['Werklocatie', 'workplace'],
-                            'sector' => ['Sector', 'sector'],
-                            'functiegebied' => ['Functiegebied', 'function'],
-                            'ervaring' => ['Ervaring', 'experience'],
-                            'opleiding' => ['Opleidingsniveau', 'primary'],
-                        ];
-                    @endphp
-
+                @if ($informativeTaxonomy->flatten()->isNotEmpty() || $vacancy->tags->isNotEmpty())
                     <div class="mb-6 space-y-3">
-                        @if (collect($taxonomy)->flatten()->isNotEmpty())
+                        @if ($informativeTaxonomy->flatten()->isNotEmpty())
                             <div class="flex flex-wrap gap-2" data-vacancy-taxonomy-badges aria-label="Vacaturekenmerken">
                                 @foreach ($taxonomyPresentation as $key => [$label, $variant])
                                     @foreach ($taxonomy[$key] as $category)
-                                        @if ($category->publicVacancyUrl())
-                                            <a class="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $category->publicVacancyUrl() }}">
-                                                <x-ui.badge :variant="$variant">
-                                                    <span class="sr-only">{{ $label }}:</span>
-                                                    {{ $category->parent ? $category->parent->name . ' — ' . $category->name : $category->name }}
-                                                </x-ui.badge>
-                                            </a>
-                                        @else
-                                            <x-ui.badge :variant="$variant">
-                                                <span class="sr-only">{{ $label }}:</span>
-                                                {{ $category->parent ? $category->parent->name . ' — ' . $category->name : $category->name }}
-                                            </x-ui.badge>
-                                        @endif
+                                        <x-ui.badge :variant="$variant">
+                                            <span class="sr-only">{{ $label }}:</span>
+                                            {{ $category->parent ? $category->parent->name . ' — ' . $category->name : $category->name }}
+                                        </x-ui.badge>
                                     @endforeach
                                 @endforeach
                             </div>
@@ -273,9 +259,28 @@
                             </div>
                         @endif
                     </div>
-
                 @endif
 
+                @if ($taxonomy['sector']->isNotEmpty() || $taxonomy['functiegebied']->isNotEmpty())
+                    <nav class="mb-6 space-y-2" aria-labelledby="vergelijkbare-vacatures">
+                        <h2 class="text-sm font-semibold text-slate-800" id="vergelijkbare-vacatures">Ontdek vergelijkbare vacatures</h2>
+                        @foreach (['sector', 'functiegebied'] as $key)
+                            @if ($taxonomy[$key]->isNotEmpty())
+                                <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                                    <span>Meer vacatures in {{ $key }}:</span>
+                                    @foreach ($taxonomy[$key] as $category)
+                                        <a class="inline-flex max-w-full items-center gap-1 rounded-full border border-blue-700/15 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                                           href="{{ $category->publicVacancyUrl() }}">
+                                            <span class="sr-only">Meer vacatures in {{ $key }}:</span>
+                                            <span>{{ $category->parent ? $category->parent->name . ' — ' . $category->name : $category->name }}</span>
+                                            <x-lucide-arrow-up-right class="size-3.5 shrink-0" aria-hidden="true" />
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @endforeach
+                    </nav>
+                @endif
 
                 <hr class="my-6 border-t border-blue-700/15">
 
@@ -314,7 +319,7 @@
                             )
 
                                 <a
-                                    class="btn whitespace-nowrap bg-gray-900 text-gray-100 hover:bg-gray-800"
+                                    class="btn whitespace-nowrap bg-blue-600 text-gray-100 hover:bg-blue-800"
                                     href="{{ route('vacancies.apply.external', $vacancy) }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
@@ -328,7 +333,7 @@
                             )
 
                                 <a
-                                    class="btn whitespace-nowrap bg-gray-900 text-gray-100 hover:bg-gray-800"
+                                    class="btn whitespace-nowrap bg-blue-600 text-gray-100 hover:bg-blue-800"
                                     href="{{ route('vacancies.apply.email', $vacancy) }}" rel="nofollow"
                                 >
                                     Solliciteer via e-mail →
@@ -339,7 +344,7 @@
                             )
 
                                 <a
-                                    class="btn whitespace-nowrap bg-gray-900 text-gray-100 hover:bg-gray-800"
+                                    class="btn whitespace-nowrap bg-blue-600 text-gray-100 hover:bg-blue-800"
                                     href="{{ route('applications.create', $vacancy) }}"
                                 >
                                     Solliciteer nu →
@@ -462,6 +467,14 @@
                             @endforeach
 
                         </div>
+
+                        @if ($moreRelatedVacancies)
+                            <a class="btn mt-6 gap-2 border-blue-700/15 bg-white text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                               data-more-related-vacancies href="{{ $moreRelatedVacancies['url'] }}">
+                                {{ $moreRelatedVacancies['count'] === null ? 'Bekijk meer vacatures' : '+' . $moreRelatedVacancies['count'] . ' meer vacatures bekijken' }}
+                                <x-lucide-arrow-right class="size-4" aria-hidden="true" />
+                            </a>
+                        @endif
 
                     </section>
 
@@ -601,7 +614,7 @@
                             )
 
                                 <a
-                                    class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
+                                    class="btn w-full bg-blue-600 text-center text-gray-100 hover:bg-blue-800"
                                     href="{{ route('vacancies.apply.external', $vacancy) }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
@@ -615,7 +628,7 @@
                             )
 
                                 <a
-                                    class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
+                                    class="btn w-full bg-blue-600 text-center text-gray-100 hover:bg-blue-800"
                                     href="{{ route('vacancies.apply.email', $vacancy) }}" rel="nofollow"
                                 >
                                     Solliciteer via e-mail →
@@ -626,7 +639,7 @@
                             )
 
                                 <a
-                                    class="btn w-full bg-gray-900 text-center text-gray-100 hover:bg-gray-800"
+                                    class="btn w-full bg-blue-600 text-center text-gray-100 hover:bg-blue-800"
                                     href="{{ route('applications.create', $vacancy) }}"
                                 >
                                     Solliciteer nu →
@@ -636,7 +649,7 @@
 
 
                             <a
-                                class="btn w-full border-gray-200 text-center text-gray-800 hover:border-gray-300"
+                                class="btn w-full border border-gray-300 text-center text-gray-800 hover:border-gray-300"
                                 href="{{ route('bedrijven.show', $vacancy->company) }}"
                             >
                                 Bedrijfsprofiel

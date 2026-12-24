@@ -1,4 +1,4 @@
-<section class="min-w-0 lg:grow" aria-labelledby="vacature-resultaten" data-vacancy-results data-result-count="{{ $vacancies->total() }}">
+<section class="min-w-0 lg:grow" aria-labelledby="vacature-resultaten" data-vacancy-results data-result-count="{{ $vacancies->total() }}" data-secondary-filter-count="{{ $secondaryFilterCount }}">
     <x-vacancy.filter-feedback :errors="$filterErrors" />
     <div class="mb-6 flex flex-col gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>

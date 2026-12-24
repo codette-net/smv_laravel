@@ -115,6 +115,14 @@ class Company extends Model implements HasMedia
     }
 
     /** @param Builder<Company> $query */
+    public function scopeInPublicPriorityOrder(Builder $query): Builder
+    {
+        return $query->orderByDesc('commercial_priority')
+            ->orderBy('name')
+            ->orderBy('id');
+    }
+
+    /** @param Builder<Company> $query */
     public function scopeMatchingSearch(Builder $query, ?string $search): Builder
     {
         if (blank($search)) {

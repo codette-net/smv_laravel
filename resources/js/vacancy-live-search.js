@@ -1,4 +1,4 @@
-export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters = {} } = {}) {
+export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters = {}, secondaryFilterCount = 0 } = {}) {
     return {
         filtersOpen,
         loading: false,
@@ -9,9 +9,11 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
         lastSuccessfulUrl: window.location.href,
         popstateHandler: null,
         sortChangeHandler: null,
+        filterLinkHandler: null,
         searchTimer: null,
         form: null,
         baselineFilters,
+        secondaryFilterCount,
 
         init() {
             this.form = this.$root;
@@ -36,8 +38,22 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
                 }
             };
 
+            this.filterLinkHandler = (event) => {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+
+                const link = event.target instanceof Element && event.target.closest('[data-live-vacancy-filters] a');
+
+                if (link instanceof HTMLAnchorElement && link.closest('[data-vacancy-results]')) {
+                    event.preventDefault();
+                    this.clearSearch(link.href);
+                }
+            };
+
             window.addEventListener('popstate', this.popstateHandler);
             document.addEventListener('change', this.sortChangeHandler);
+            document.addEventListener('click', this.filterLinkHandler);
         },
 
         destroy() {
@@ -45,6 +61,7 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
             this.abortController?.abort();
             window.removeEventListener('popstate', this.popstateHandler);
             document.removeEventListener('change', this.sortChangeHandler);
+            document.removeEventListener('click', this.filterLinkHandler);
         },
 
         queueSearch() {
@@ -85,6 +102,7 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
         syncFormFromUrl(url) {
             const additionalFilters = [
                 'bedrijf',
+                'categorie',
                 'dienstverband',
                 'ervaring',
                 'functiegebied',
@@ -187,6 +205,7 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
                 }
 
                 const activeElement = document.activeElement;
+                const filterLinkFocused = activeElement?.closest('[data-live-vacancy-filters]') && results.contains(activeElement);
                 const focusedElement = activeElement instanceof HTMLElement
                     && (this.form.contains(activeElement) || activeElement.form === this.form)
                     ? activeElement
@@ -197,7 +216,9 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
                     : null;
 
                 const scrollPosition = { left: window.scrollX, top: window.scrollY };
-                results.replaceWith(document.importNode(replacement, true));
+                const nextResults = document.importNode(replacement, true);
+                results.replaceWith(nextResults);
+                this.secondaryFilterCount = Number(nextResults.dataset.secondaryFilterCount);
                 this.syncFilterErrors();
                 this.lastSuccessfulUrl = targetUrl.href;
 
@@ -214,6 +235,10 @@ export default function vacancyLiveSearch({ filtersOpen = false, baselineFilters
 
                 this.$nextTick(() => {
                     window.scrollTo({ ...scrollPosition, behavior: 'auto' });
+
+                    if (filterLinkFocused && document.activeElement === document.body) {
+                        nextResults.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
+                    }
 
                     const replacementFocus = focusedElement instanceof HTMLElement && document.contains(focusedElement)
                         ? focusedElement

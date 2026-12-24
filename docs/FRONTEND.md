@@ -451,11 +451,19 @@ position. An odd number of preceding cards can therefore leave unused grid space
 would require moving a later result ahead of the banner or moving the banner itself, both of
 which violate the ranking/order contract, so no result reordering is applied.
 
-Sector and function-area badges now link to typed Vacancy archives. Those archives reuse the
+Vacancy detail groups sector and function-area links under **Ontdek vergelijkbare vacatures**.
+The typed archives reuse the
 existing filter form, search query, cards, pagination and public lifecycle scope; a parent sector
 includes its descendants. Additional query state is `noindex`, while an empty valid archive is a
 useful `noindex` page. `Wis filters` returns an archive to its category baseline and a general
 listing/homepage to its unfiltered route, including place, advanced filters, sort and pagination.
+The homepage results reuse the directory's filter chips. Removing a chip keeps the remaining
+filters and sort, and both removal and reset update the homepage results and browser history.
+
+The homepage employer cards and Company directory order active Companies by commercial
+priority descending, then name and ID ascending. The directory supports text and category
+filters. The Company featured flag styles cards, and purchased package priority applies to
+eligible Vacancies. The homepage logo banner retains its own logo-first order.
 
 Optional WhatsApp, Calendly and LinkedIn destinations come from `SMV_WHATSAPP_URL`,
 `SMV_CALENDLY_URL` and `SMV_LINKEDIN_URL`. Only HTTPS URLs on the corresponding provider host
@@ -665,6 +673,10 @@ discovery deliberately separate from this commercial directory ranking: Company 
 six-item featured-first preview, while Vacancy detail ranks same Company, exact shared typed
 function area and exact shared typed sector before featured/date/ID ordering. Both use the shared
 compact card, existing public scopes and saved state; no unrelated Vacancy fills an empty slot.
+When more than six Vacancies match on Vacancy detail, the extra count subtracts the six shown
+from the same public match set. The link shows that count when a sector archive, function-area
+archive or Company filter covers the complete set. Mixed matches can open the Vacancy directory
+through a general link.
 Temporary boost expiry is not implemented.
 
 SMV-088 reuses that compact card on Blog detail under **Gerelateerde vacatures**. Eligible

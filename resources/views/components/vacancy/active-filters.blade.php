@@ -1,7 +1,7 @@
-@props(['filters'])
+@props(['filters', 'resetUrl' => null, 'live' => false])
 
 @if (count($filters))
-    <div class="flex flex-wrap items-center gap-2" aria-label="Actieve filters">
+    <div class="flex flex-wrap items-center gap-2" aria-label="Actieve filters" @if ($live) data-live-vacancy-filters @endif>
         <span class="text-sm font-medium text-gray-600">Actief:</span>
         @foreach ($filters as $filter)
             <a class="inline-flex items-center rounded-md border border-gray-300 bg-blue-50 px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
@@ -13,6 +13,6 @@
             </a>
         @endforeach
         <a class="text-sm font-semibold text-orange-600 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-           href="{{ route('vacancies.index') }}">Wis filters</a>
+           href="{{ $resetUrl ?? route('vacancies.index') }}">Wis filters</a>
     </div>
 @endif

@@ -22,6 +22,6 @@
     };
 @endphp
 
-<button {{ $attributes->class([$sizeClass, $variantClass, 'disabled:border-gray-200 disabled:bg-white disabled:text-gray-300 disabled:cursor-not-allowed'])->merge(['type' => $type]) }}>
+<button {{ $attributes->class([$sizeClass, $variantClass, 'disabled:border-gray-300 disabled:bg-white disabled:text-gray-300 disabled:cursor-not-allowed'])->merge(['type' => $type]) }}>
     {{ $slot }}
 </button>

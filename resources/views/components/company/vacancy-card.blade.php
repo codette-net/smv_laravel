@@ -13,7 +13,7 @@
     ['url' => $imageUrl, 'isLogo' => $imageIsLogo] = $vacancy->cardImage();
     $detailUrl ??= route('vacancies.show', $vacancy);
 
-    $salary = $vacancy->compensationLabel();
+    $salary = $vacancy->compensationSummary();
 
     $isNew = $vacancy->published_at
         && $vacancy->published_at->gte(now()->subDays(7));
@@ -43,9 +43,11 @@
     @endif
 
     <div class="flex min-h-36 items-stretch gap-4 p-4 pl-3 sm:gap-5 sm:p-5 sm:pl-3">
-        <a class="flex size-20 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:size-24" href="{{ $detailUrl }}" tabindex="-1" aria-hidden="true" data-related-vacancy-media>
+        <a class="flex size-20 shrink-0 items-center justify-center self-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:size-24"
+           href="{{ $detailUrl }}" tabindex="-1" aria-hidden="true" data-related-vacancy-media>
             @if ($imageUrl)
-                <img class="h-full w-full {{ $imageIsLogo ? 'object-contain p-1' : 'object-cover' }}" src="{{ $imageUrl }}" alt="" loading="lazy">
+                <img class="h-full w-full {{ $imageIsLogo ? 'object-contain p-1' : 'object-cover' }}"
+                     src="{{ $imageUrl }}" alt="" loading="lazy">
             @else
                 <span class="text-2xl font-bold text-slate-300">
                     {{ Str::upper(Str::substr($vacancy->company->name, 0, 1)) }}
@@ -54,52 +56,59 @@
         </a>
 
         <div class="flex min-w-0 grow flex-col justify-end">
-            @if ($isFeatured || $isPremium || $isNew)
-                <div class="mb-2 flex flex-wrap gap-2">
-                    @if ($isPremium)
-                        <x-ui.badge icon="bolt" size="xs" variant="dark">Premium vacature</x-ui.badge>
-                    @elseif ($isFeatured)
-                        <x-ui.badge size="xs" variant="featured">Uitgelicht</x-ui.badge>
-                    @endif
-                    @if ($isNew)
-                        <x-ui.badge size="xs" variant="success">Nieuw</x-ui.badge>
-                    @endif
-                </div>
-            @endif
+            <a class="transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+               href="{{ $detailUrl }}">
+                @if ($isFeatured || $isPremium || $isNew)
+                    <div class="mb-2 flex flex-wrap gap-2">
+                        @if ($isPremium)
+                            <x-ui.badge icon="bolt" size="xs" variant="dark">Premium vacature</x-ui.badge>
+                        @elseif ($isFeatured)
+                            <x-ui.badge size="xs" variant="featured">Uitgelicht</x-ui.badge>
+                        @endif
+                        @if ($isNew)
+                            <x-ui.badge size="xs" variant="success">Nieuw</x-ui.badge>
+                        @endif
+                    </div>
+                @endif
 
-            <h3 class="line-clamp-2 text-base font-bold leading-snug text-slate-900 sm:text-lg">
-                <a class="transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ $detailUrl }}">
+                <h3 class="line-clamp-2 text-base font-bold leading-snug text-slate-900 sm:text-lg hover:text-blue-700">
+
                     {{ $vacancy->title }}
-                </a>
-            </h3>
 
-            <p class="mt-1 text-sm font-medium text-slate-600">{{ $vacancy->company->name }}</p>
+                </h3>
 
-            @if ($vacancy->location || $salary)
-                <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
-                    @if ($vacancy->location)<span>{{ $vacancy->location }}</span>@endif
-                    @if ($salary)<span class="font-medium text-slate-700">{{ $salary }}</span>@endif
-                </div>
-            @endif
+                <p class="mt-1 text-sm font-medium text-slate-600">{{ $vacancy->company->name }}</p>
 
-            @if ($metadataCategories->isNotEmpty())
-                <div class="mt-3 flex flex-wrap gap-1.5">
-                    @foreach ($metadataCategories as $category)
-                        <x-ui.badge :variant="$badgeVariant($category)" size="xs">{{ $category->name }}</x-ui.badge>
-                    @endforeach
-                </div>
-            @endif
+                @if ($vacancy->location || $salary)
+                    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+                        @if ($vacancy->location)
+                            <span>{{ $vacancy->location }}</span>
+                        @endif
+                        @if ($salary)
+                            <span class="font-medium text-slate-700 hover:text-blue-700">{{ $salary }}</span>
+                        @endif
+                    </div>
+                @endif
 
-            @if ($vacancy->published_at)
-                <time class="mt-3 text-xs text-slate-500" datetime="{{ $vacancy->published_at->toDateString() }}">
-                    {{ $vacancy->published_at->translatedFormat('j M Y') }}
-                </time>
-            @endif
+                @if ($metadataCategories->isNotEmpty())
+                    <div class="mt-3 flex flex-wrap gap-1.5">
+                        @foreach ($metadataCategories as $category)
+                            <x-ui.badge :variant="$badgeVariant($category)" size="xs">{{ $category->name }}</x-ui.badge>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($vacancy->published_at)
+                    <time class="mt-3 text-xs text-slate-500" datetime="{{ $vacancy->published_at->toDateString() }}">
+                        {{ $vacancy->published_at->translatedFormat('j M Y') }}
+                    </time>
+                @endif
+            </a>
         </div>
 
         <div class="flex shrink-0 flex-col items-center justify-between gap-3" data-related-vacancy-bookmark>
-            <x-vacancy.save-button :vacancy="$vacancy" icon-only />
-            <x-vacancy.share-button :vacancy="$vacancy" />
+            <x-vacancy.save-button :vacancy="$vacancy" icon-only/>
+            <x-vacancy.share-button :vacancy="$vacancy"/>
         </div>
     </div>
 </article>

@@ -183,9 +183,11 @@ test('typed Vacancy category archives show public results and useful empty state
     await page.goto('/vacatures/sector/saas');
     await expect(page.getByRole('heading', { level: 1, name: 'SaaS vacatures' })).toBeVisible();
     await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible();
-    // The full typed taxonomy is on detail; compact cards show only two categories.
     await page.goto('/vacatures/acceptance-vacancy-manual-internal');
-    await expect(page.getByRole('link', { name: 'Functiegebied: Sales', exact: true })).toHaveAttribute('href', /\/vacatures\/functiegebied\/sales$/);
+    const discovery = page.getByRole('navigation', { name: 'Ontdek vergelijkbare vacatures' });
+    await discovery.getByRole('link', { name: 'Meer vacatures in functiegebied: Sales', exact: true }).click();
+    await expect(page).toHaveURL(/\/vacatures\/functiegebied\/sales$/);
+    await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible();
 
     await page.goto('/vacatures/sector/horeca');
     await expect(page.getByRole('heading', { level: 1, name: 'Horeca vacatures' })).toBeVisible();
@@ -319,6 +321,60 @@ for (const viewport of [
         }
     });
 }
+
+test('homepage filter chips update results, controls and history in the same document', async ({ page }) => {
+    await page.goto('/?locatie=Utrecht&sort=az');
+    await page.evaluate(() => { window.__smvFilterChipsDocument = true; });
+
+    const search = page.getByRole('searchbox', { name: 'Zoeken' });
+    const sort = page.locator('[data-vacancy-sort]');
+    const location = page.locator('input[name="locatie"]');
+    const chips = page.locator('[data-live-vacancy-filters]');
+    const searches = [];
+    page.on('request', (request) => {
+        const url = new URL(request.url());
+        if (url.pathname === '/' && url.searchParams.has('zoek') && request.headers()['x-smv-search-results'] === '1') {
+            searches.push(url.searchParams.get('zoek'));
+        }
+    });
+
+    await expect(chips.getByRole('link', { name: /Locatie: Utrecht/ })).toBeVisible();
+    await search.pressSequentially('Accountmanager', { delay: 50 });
+    const searchChip = chips.getByRole('link', { name: /Zoeken: Accountmanager/ });
+    await expect(searchChip).toBeVisible();
+    await expect(page.getByText('Accountmanager interne sollicitaties').first()).toBeVisible();
+    expect(searches).toEqual(['Accountmanager']);
+
+    await searchChip.focus();
+    await page.keyboard.press('Enter');
+    await expect(searchChip).toHaveCount(0);
+    await expect(search).toHaveValue('');
+    await expect(location).toHaveValue('Utrecht');
+    await expect(sort).toHaveValue('az');
+    await expect(page.locator('#recente-vacatures')).toBeFocused();
+    await expect(page).toHaveURL(/\/\?locatie=Utrecht&sort=az$/);
+
+    const reset = chips.getByRole('link', { name: 'Wis filters', exact: true });
+    await expect(reset).toHaveCount(1);
+    await reset.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(chips).toHaveCount(0);
+    await expect(location).toHaveValue('');
+    await expect(sort).toHaveValue('aanbevolen');
+
+    await page.goBack();
+    await expect(chips.getByRole('link', { name: /Locatie: Utrecht/ })).toBeVisible();
+    await expect(location).toHaveValue('Utrecht');
+    await expect(sort).toHaveValue('az');
+    await page.goBack();
+    await expect(searchChip).toBeVisible();
+    await expect(search).toHaveValue('Accountmanager');
+    await page.goForward();
+    await expect(searchChip).toHaveCount(0);
+    await page.goForward();
+    await expect(chips).toHaveCount(0);
+    expect(await page.evaluate(() => window.__smvFilterChipsDocument)).toBe(true);
+});
 
 test('a newer homepage search wins when an older response is delayed', async ({ page }) => {
     allowAbortedRequest(page, /\?zoek=Business(?:&|%26)sort=aanbevolen/);

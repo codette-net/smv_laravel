@@ -4,7 +4,7 @@
 
 <article
     @class([
-        'h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:border-blue-300 hover:shadow-sm',
+        'h-full overflow-hidden rounded-xl border border-slate-200 bg-white public-site-surface-editorial shadow-md transition hover:border-blue-300 hover:shadow-lg',
         'flex flex-col' => ! $featured,
         'grid md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]' => $featured && $imageUrl,
         'flex flex-col' => $featured && ! $imageUrl,
@@ -28,10 +28,10 @@
         @if ($post->categories->isNotEmpty() || $post->tags->where('type', 'blog')->isNotEmpty())
             <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold" data-blog-card-taxonomies>
                 @foreach ($post->categories->take(2) as $category)
-                    <a class="rounded-full bg-blue-50 px-2.5 py-1 text-blue-700 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('blog.categories.show', ['blogCategory' => $category->slug]) }}">{{ $category->name }}</a>
+                    <a class="rounded-full bg-blue-50 px-2.5 py-1 text-blue-700 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:outline-blue-600 border border-blue-600/30" href="{{ route('blog.categories.show', ['blogCategory' => $category->slug]) }}">{{ $category->name }}</a>
                 @endforeach
                 @foreach ($post->tags->where('type', 'blog')->take(3) as $tag)
-                    <a class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('blog.tags.show', ['blogTag' => $tag->slug]) }}">#{{ $tag->name }}</a>
+                    <a class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 border border-blue-600/30" href="{{ route('blog.tags.show', ['blogTag' => $tag->slug]) }}">#{{ $tag->name }}</a>
                 @endforeach
             </div>
         @endif

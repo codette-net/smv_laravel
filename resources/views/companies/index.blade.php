@@ -34,7 +34,7 @@
                     <input name="category" type="hidden" value="{{ $category }}">
                 @endif
 
-                <x-ui.button class="justify-center" type="submit">Zoeken</x-ui.button>
+                <x-ui.button variant="brand" class="justify-center"  type="submit">Zoeken</x-ui.button>
 
                 @if ($search || $category)
                     <a class="btn justify-center border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900" href="{{ route('companies.index') }}">Wis filters</a>

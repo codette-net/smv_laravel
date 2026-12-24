@@ -90,3 +90,16 @@ input[type="search"]::-webkit-search-results-decoration {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+
+@supports (clip-path: shape(from 0 0, line to 100% 0, line to 100% 90%, curve to 0 94% with 65% 108% / 35% 83%, close)) {
+    .blog-hero-wave {
+        clip-path: shape(
+            from 0 0,
+            line to 100% 0,
+            line to 100% 90%,
+            curve to 0 94% with 65% 108% / 35% 83%,
+            close
+        );
+    }
+}

@@ -12,8 +12,9 @@
 @endphp
 
 <form action="{{ $formAction }}" class="grid grid-cols-1 gap-5" id="{{ $formId }}" method="GET"
-      x-data="vacancyLiveSearch({ filtersOpen: @js($hasAdditionalFilters), baselineFilters: @js($baselineFilters) })"
+      x-data="vacancyLiveSearch({ filtersOpen: @js($hasAdditionalFilters), baselineFilters: @js($baselineFilters), secondaryFilterCount: @js($secondaryFilterCount) })"
       x-on:pageshow.window="loading = false" x-on:submit.prevent="submitSearch()">
+    <input type="hidden" name="categorie" value="{{ $filters['categorie'] }}">
     <div class="grid grid-cols-1 gap-4" data-primary-vacancy-filters>
         <div>
             <label class="mb-1 block text-sm font-medium" for="zoek">Zoeken</label>
@@ -67,11 +68,13 @@
                 x-on:keydown.space.prevent="filtersOpen = ! filtersOpen"
             >
                 <span>Meer filters</span>
-                @if ($secondaryFilterCount > 0)
-                    <span
-                        class="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 py-0.5 text-xs text-indigo-700"
-                        aria-label="{{ $secondaryFilterCount }} actieve aanvullende filtergroepen">{{ $secondaryFilterCount }}</span>
-                @endif
+                <span
+                    class="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 py-0.5 text-xs font-semibold text-indigo-700"
+                    @style(['display: none' => $secondaryFilterCount === 0])
+                    x-show="secondaryFilterCount > 0"
+                    x-bind:aria-label="secondaryFilterCount + ' actieve aanvullende filtergroepen'"
+                    aria-label="{{ $secondaryFilterCount }} actieve aanvullende filtergroepen"
+                    x-text="secondaryFilterCount">{{ $secondaryFilterCount }}</span>
                 <svg aria-hidden="true" class="h-4 w-4 transition-transform"
                      x-bind:class="{ 'rotate-180': filtersOpen }" viewBox="0 0 16 16">
                     <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-linecap="round"
@@ -83,20 +86,6 @@
                    x-bind:disabled="! filtersOpen" @disabled(! $hasAdditionalFilters)>
             <div class="mt-5 grid grid-cols-1 gap-5 @min-[360px]:grid-cols-2" id="aanvullende-filters"
                  data-advanced-vacancy-filters>
-                @foreach (['dienstverband' => 'Dienstverband', 'sector' => 'Sector', 'functiegebied' => 'Functiegebied', 'ervaring' => 'Ervaring', 'opleiding' => 'Opleidingsniveau', 'werklocatie' => 'Werklocatie'] as $filter => $label)
-                    <div>
-                        <x-ui.select-dropdown
-                            :id="$filter"
-                            :name="$filter"
-                            :label="$label"
-                            placeholder="Alle opties"
-                            :options="$taxonomyOptions[$filter]->mapWithKeys(fn ($category) => [$category->slug => $category->parent ? $category->parent->name.' — '.$category->name : $category->name])->all()"
-                            :value="$filters[$filter]"
-                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
-                        />
-                    </div>
-                @endforeach
-
                 <fieldset class="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 p-4 @min-[360px]:col-span-2"
                           x-data="compensationRange({ mode: @js($filters['vergoeding']), minimum: @js($filters['bedrag_van'] === '__ongeldige_invoer__' ? '' : $filters['bedrag_van']), maximum: @js($filters['bedrag_tot'] === '__ongeldige_invoer__' ? '' : $filters['bedrag_tot']), rule: @js(['pattern' => \App\Support\Vacancies\FilterAmount::PATTERN, 'spaces' => \App\Support\Vacancies\FilterAmount::SPACES, 'maximum' => \App\Support\Vacancies\FilterAmount::MAXIMUM]) })"
                           x-on:select-dropdown-sync.window="syncFromForm()" data-compensation-range>
@@ -137,6 +126,21 @@
                         </div>
                     @endforeach
                 </fieldset>
+
+                @foreach (['dienstverband' => 'Dienstverband', 'sector' => 'Sector', 'functiegebied' => 'Functiegebied', 'ervaring' => 'Ervaring', 'opleiding' => 'Opleidingsniveau', 'werklocatie' => 'Werklocatie'] as $filter => $label)
+                    <div>
+                        <x-ui.select-dropdown
+                            :id="$filter"
+                            :name="$filter"
+                            :label="$label"
+                            placeholder="Alle opties"
+                            :options="$taxonomyOptions[$filter]->mapWithKeys(fn ($category) => [$category->slug => $category->parent ? $category->parent->name.' — '.$category->name : $category->name])->all()"
+                            :value="$filters[$filter]"
+                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+                        />
+                    </div>
+                @endforeach
+
 
                 <div class="@min-[360px]:col-span-2">
                     <x-ui.select-dropdown

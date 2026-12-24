@@ -39,7 +39,7 @@
     data-vacancy-card
     data-card-tier="{{ $tier }}"
     @class([
-        'group relative flex h-full min-w-0 rounded-2xl border bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md',
+        'group relative flex h-full min-w-0 rounded-2xl border bg-white/90 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md',
         'flex-col' => ! $isPremium,
         'flex-col sm:col-span-2 md:grid md:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.35fr)]' => $isPremium,
         'border-slate-200' => $tier === 'standard',

@@ -68,6 +68,9 @@
     --color-blue-900: var(--color-primary-900);
     --color-slate-900: var(--color-neutral-900);
 
+    --smv-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");
+
+
     --font-inter: Inter, sans-serif;
     --font-playfair-display: Playfair Display, serif;
 
@@ -139,16 +142,102 @@
     display: none;
 }
 
+/*.public-site-surface {*/
+/*    background-color: var(--color-neutral-100);*/
+/*    background-image:*/
+/*        radial-gradient(80% 65% at 16% 82%, var(--color-neutral-100) 0%, var(--color-neutral-100) 22%, transparent 72%),*/
+/*        radial-gradient(76% 98% at 78% 26%, var(--color-primary-100) 0%, var(--color-primary-100) 22%, transparent 72%),*/
+/*        radial-gradient(43% 34% at 88% 84%, var(--color-primary-300) 0%, var(--color-primary-300) 22%, transparent 72%),*/
+/*        radial-gradient(40% 35% at 24% 16%, var(--color-primary-200) 0%, var(--color-primary-200) 22%, transparent 72%),*/
+/*        radial-gradient(130% 120% at 30% 20%, var(--color-neutral-100), var(--color-neutral-100));*/
+/*    background-attachment: fixed;*/
+/*    background-size: cover;*/
+/*}*/
+
 .public-site-surface {
     background-color: var(--color-neutral-100);
+
     background-image:
-        radial-gradient(80% 65% at 16% 82%, var(--color-neutral-100) 0%, var(--color-neutral-100) 22%, transparent 72%),
-        radial-gradient(76% 98% at 78% 26%, var(--color-primary-100) 0%, var(--color-primary-100) 22%, transparent 72%),
-        radial-gradient(43% 34% at 88% 84%, var(--color-primary-300) 0%, var(--color-primary-300) 22%, transparent 72%),
-        radial-gradient(40% 35% at 24% 16%, var(--color-primary-200) 0%, var(--color-primary-200) 22%, transparent 72%),
-        radial-gradient(130% 120% at 30% 20%, var(--color-neutral-100), var(--color-neutral-100));
+        var(--smv-noise),
+
+        linear-gradient(
+            118deg,
+            transparent 8%,
+            var(--color-primary-100) 26%,
+            transparent 48%
+        ),
+
+        linear-gradient(
+            145deg,
+            transparent 25%,
+            var(--color-primary-200) 45%,
+            transparent 66%
+        ),
+
+        radial-gradient(
+            ellipse 60% 70% at 82% 18%,
+            var(--color-primary-300),
+            transparent 80%
+        ),
+
+        radial-gradient(
+            ellipse 65% 55% at 12% 90%,
+            var(--color-primary-100),
+            transparent 75%
+        ),
+
+        linear-gradient(
+            165deg,
+            var(--color-neutral-100),
+            var(--color-primary-100) 55%,
+            var(--color-neutral-100)
+        );
+
+    background-size:
+        180px 180px,
+        cover, cover, cover, cover, cover;
+
     background-attachment: fixed;
-    background-size: cover;
+}
+
+.public-site-surface-editorial {
+    background-color: var(--color-neutral-100);
+
+    background-image:
+        var(--smv-noise),
+
+        repeating-linear-gradient(
+            135deg,
+            transparent 0,
+            transparent 34px,
+            rgb(20 110 150 / 0.018) 35px,
+            transparent 36px
+        ),
+
+        radial-gradient(
+            ellipse 75% 55% at 95% 12%,
+            var(--color-primary-200),
+            transparent 80%
+        ),
+
+        radial-gradient(
+            ellipse 55% 75% at 5% 75%,
+            var(--color-primary-100),
+            transparent 85%
+        ),
+
+        linear-gradient(
+            110deg,
+            var(--color-neutral-100) 15%,
+            var(--color-primary-100) 65%,
+            var(--color-neutral-100)
+        );
+
+    background-size:
+        180px 180px,
+        auto, cover, cover, cover;
+
+    background-attachment: fixed;
 }
 
 .smv-hero-dark {
