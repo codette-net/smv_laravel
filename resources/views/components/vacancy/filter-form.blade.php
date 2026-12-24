@@ -83,20 +83,6 @@
                    x-bind:disabled="! filtersOpen" @disabled(! $hasAdditionalFilters)>
             <div class="mt-5 grid grid-cols-1 gap-5 @min-[360px]:grid-cols-2" id="aanvullende-filters"
                  data-advanced-vacancy-filters>
-                @foreach (['dienstverband' => 'Dienstverband', 'sector' => 'Sector', 'functiegebied' => 'Functiegebied', 'ervaring' => 'Ervaring', 'opleiding' => 'Opleidingsniveau', 'werklocatie' => 'Werklocatie'] as $filter => $label)
-                    <div>
-                        <x-ui.select-dropdown
-                            :id="$filter"
-                            :name="$filter"
-                            :label="$label"
-                            placeholder="Alle opties"
-                            :options="$taxonomyOptions[$filter]->mapWithKeys(fn ($category) => [$category->slug => $category->parent ? $category->parent->name.' — '.$category->name : $category->name])->all()"
-                            :value="$filters[$filter]"
-                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
-                        />
-                    </div>
-                @endforeach
-
                 <fieldset class="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 p-4 @min-[360px]:col-span-2"
                           x-data="compensationRange({ mode: @js($filters['vergoeding']), minimum: @js($filters['bedrag_van'] === '__ongeldige_invoer__' ? '' : $filters['bedrag_van']), maximum: @js($filters['bedrag_tot'] === '__ongeldige_invoer__' ? '' : $filters['bedrag_tot']), rule: @js(['pattern' => \App\Support\Vacancies\FilterAmount::PATTERN, 'spaces' => \App\Support\Vacancies\FilterAmount::SPACES, 'maximum' => \App\Support\Vacancies\FilterAmount::MAXIMUM]) })"
                           x-on:select-dropdown-sync.window="syncFromForm()" data-compensation-range>
@@ -137,6 +123,21 @@
                         </div>
                     @endforeach
                 </fieldset>
+
+                @foreach (['dienstverband' => 'Dienstverband', 'sector' => 'Sector', 'functiegebied' => 'Functiegebied', 'ervaring' => 'Ervaring', 'opleiding' => 'Opleidingsniveau', 'werklocatie' => 'Werklocatie'] as $filter => $label)
+                    <div>
+                        <x-ui.select-dropdown
+                            :id="$filter"
+                            :name="$filter"
+                            :label="$label"
+                            placeholder="Alle opties"
+                            :options="$taxonomyOptions[$filter]->mapWithKeys(fn ($category) => [$category->slug => $category->parent ? $category->parent->name.' — '.$category->name : $category->name])->all()"
+                            :value="$filters[$filter]"
+                            x-on:change="{{ $autoSubmit ? 'submitSearch()' : '' }}"
+                        />
+                    </div>
+                @endforeach
+
 
                 <div class="@min-[360px]:col-span-2">
                     <x-ui.select-dropdown

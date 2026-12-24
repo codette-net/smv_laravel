@@ -11,8 +11,8 @@
 @section('main_spacing', 'pt-16 md:pt-20')
 
 @section('content')
-    <article class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
-        <a class="inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600" href="{{ route('blog.index') }}">← Terug naar blog</a>
+    <article class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14 public-site-surface-editorial lg:px-8 rounded-lg shadow-xl">
+        <a class="inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 border border-blue-600 hover:border-blue-800 px-4 py-2 rounded-lg" href="{{ route('blog.index') }}">← Terug naar blog</a>
         <header class="mt-7 border-b border-slate-200 pb-7">
             @if ($blogPost->published_at)
                 <time class="text-sm text-slate-500" datetime="{{ $blogPost->published_at->toDateString() }}">{{ $blogPost->published_at->translatedFormat('j F Y') }}</time>
@@ -20,10 +20,10 @@
             @if ($blogPost->categories->isNotEmpty() || $blogPost->tags->where('type', 'blog')->isNotEmpty())
                 <div class="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
                     @foreach ($blogPost->categories as $category)
-                        <a class="rounded-full bg-blue-50 px-3 py-1 text-blue-700 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('blog.categories.show', ['blogCategory' => $category->slug]) }}">{{ $category->name }}</a>
+                        <a class="rounded-full bg-blue-50 px-3 py-1 text-blue-700 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 border border-blue-600/60" href="{{ route('blog.categories.show', ['blogCategory' => $category->slug]) }}">{{ $category->name }}</a>
                     @endforeach
                     @foreach ($blogPost->tags->where('type', 'blog') as $tag)
-                        <a class="rounded-full bg-slate-100 px-3 py-1 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href="{{ route('blog.tags.show', ['blogTag' => $tag->slug]) }}">#{{ $tag->name }}</a>
+                        <a class="rounded-full bg-slate-100 px-3 py-1 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600  border border-blue-600/60" href="{{ route('blog.tags.show', ['blogTag' => $tag->slug]) }}">#{{ $tag->name }}</a>
                     @endforeach
                 </div>
             @endif

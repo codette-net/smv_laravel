@@ -13,8 +13,9 @@
             class="smv-hero-dark pointer-events-none absolute inset-0 -z-10"
             aria-hidden="true"></div>
         <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
-            <div class="pt-32 pb-28 md:pt-40 md:pb-44">
-                <div class="mx-auto max-w-xl text-center md:mx-0 md:text-left"><p
+            <div class="grid grid-cols-1 items-center gap-8 pb-16 pt-24 sm:pt-32 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 md:pb-36 md:pt-40">
+                <div class="mx-auto min-w-0 max-w-xl text-center md:mx-0 md:text-left">
+                    <p
                         class="text-sm font-semibold uppercase tracking-widest text-blue-300">Sales &amp; Marketing
                         Vacatures</p>
                     <h1 class="mt-4 font-playfair-display text-4xl font-bold tracking-tight text-slate-100 sm:text-5xl">
@@ -39,13 +40,16 @@
                         </div>
                     @endif
                 </div>
+                <div class="p-6 max-w-[200px] mx-auto">
+                    <img src="{{asset('/images/smv-avatar.svg')}}" alt="smv avatar" class="mx-auto max-w-[100px] md:max-w-[150px] drop-shadow-lg drop-shadow-blue-300/20">
+                </div>
             </div>
         </div>
     </section>
-    <div class="max-w-3xl mx-auto -mt-16 flex justify-center px-4 py-2 bg-blue-50/95 border border-blue-500 rounded-lg ">
+    <div class="max-w-3xl p-2 mx-auto flex justify-center">
         <!-- Logo -->
         <a class="inline-flex" href="{{ route('home') }}" aria-label="Sales en Marketing Vacatures, home">
-            <img class="object-cover z-40" src="{{ asset('images/smv-logo.svg') }}"
+            <img class="z-40 drop-shadow-2xl" src="{{ asset('images/smv-logo-nl.png') }}"
                  alt="Sales en Marketing Vacatures">
         </a>
     </div>
@@ -74,22 +78,76 @@
     </section>
     <x-company.logo-banner :companies="$bannerCompanies" />
 
-    <section class="border-y border-slate-200 bg-white" aria-labelledby="kandidaat-voordelen">
+    <section class="relative isolate overflow-hidden border-y border-slate-200 bg-white" aria-labelledby="kandidaat-voordelen">
+        {{-- decoratieve achtergrondicons --}}
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <x-lucide-search
+                class="absolute -left-6 top-10 h-28 w-28 rotate-[-18deg] text-blue-100 opacity-70"
+                stroke-width="1.5"
+            />
+            <x-lucide-briefcase-business
+                class="absolute right-8 top-16 h-24 w-24 rotate-[14deg] text-cyan-100 opacity-60"
+                stroke-width="1.5"
+            />
+            <x-lucide-chart-column-big
+                class="absolute left-1/2 top-6 h-20 w-20 -translate-x-1/2 rotate-[-10deg] text-slate-100 opacity-90"
+                stroke-width="1.5"
+            />
+            <x-lucide-file-text
+                class="absolute bottom-10 right-1/4 h-24 w-24 rotate-[18deg] text-blue-50 opacity-80"
+                stroke-width="1.5"
+            />
+        </div>
+
         <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
             <div class="mx-auto max-w-3xl text-center">
                 <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">Gericht op jouw vak</p>
-                <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900" id="kandidaat-voordelen">Meer relevante kansen, minder afleiding</h2>
-                <p class="mt-4 text-lg text-slate-600">Of je nu een stage, vaste baan, hybride functie of freelance-opdracht zoekt: je begint bij functies binnen sales en marketing.</p>
+                <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900" id="kandidaat-voordelen">
+                    Meer relevante kansen, minder afleiding
+                </h2>
+                <p class="mt-4 text-lg text-slate-600">
+                    Of je nu een stage, vaste baan, hybride functie of freelance-opdracht zoekt:
+                    je begint bij functies binnen sales en marketing.
+                </p>
             </div>
+
             <div class="mt-10 grid gap-6 md:grid-cols-3">
                 @foreach ([
-                    ['Relevanter zoeken', 'Vacatures en werkgevers binnen sales en marketing staan bij elkaar, zodat je niet eerst door andere vakgebieden hoeft.'],
-                    ['Snel vergelijken', 'Bekijk in één overzicht wat een functie inhoudt, waar je werkt en welke arbeidsvoorwaarden bekend zijn.'],
-                    ['Blijf geïnspireerd', 'Verdiep je met artikelen over salescarrière, marketingcarrière, solliciteren en ontwikkelingen in het vak.'],
-                ] as [$title, $description])
-                    <article class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-                        <h3 class="text-lg font-bold text-slate-900">{{ $title }}</h3>
-                        <p class="mt-3 leading-7 text-slate-600">{{ $description }}</p>
+                    [
+                        'title' => 'Relevanter zoeken',
+                        'description' => 'Vacatures en werkgevers binnen sales en marketing staan bij elkaar, zodat je niet eerst door andere vakgebieden hoeft.',
+                        'icon' => 'search',
+                    ],
+                    [
+                        'title' => 'Snel vergelijken',
+                        'description' => 'Bekijk in één overzicht wat een functie inhoudt, waar je werkt en welke arbeidsvoorwaarden bekend zijn.',
+                        'icon' => 'scan-search',
+                    ],
+                    [
+                        'title' => 'Blijf geïnspireerd',
+                        'description' => 'Verdiep je met artikelen over salescarrière, marketingcarrière, solliciteren en ontwikkelingen in het vak.',
+                        'icon' => 'sparkles',
+                    ],
+                ] as $item)
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50/95 p-6 shadow-sm backdrop-blur-sm">
+                        <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                            @switch($item['icon'])
+                                @case('search')
+                                    <x-lucide-search class="h-5 w-5" stroke-width="2" />
+                                    @break
+
+                                @case('scan-search')
+                                    <x-lucide-scan-search class="h-5 w-5" stroke-width="2" />
+                                    @break
+
+                                @case('sparkles')
+                                    <x-lucide-sparkles class="h-5 w-5" stroke-width="2" />
+                                    @break
+                            @endswitch
+                        </div>
+
+                        <h3 class="text-lg font-bold text-slate-900">{{ $item['title'] }}</h3>
+                        <p class="mt-3 leading-7 text-slate-600">{{ $item['description'] }}</p>
                     </article>
                 @endforeach
             </div>
@@ -114,25 +172,127 @@
         </section>
     @endif
 
-    <section class="relative overflow-hidden bg-primary-800 text-white" aria-labelledby="voor-werkgevers">
-        <div class="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0,transparent_13px,rgba(134,197,244,.08)_14px,rgba(134,197,244,.08)_15px)]" aria-hidden="true"></div>
+    <section
+        class="relative overflow-hidden bg-primary-800 text-white"
+        aria-labelledby="voor-werkgevers"
+    >
+        {{-- Diagonale achtergrond --}}
+        <div
+            class="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0,transparent_13px,rgba(134,197,244,.08)_14px,rgba(134,197,244,.08)_15px)]"
+            aria-hidden="true"
+        ></div>
+
         <div class="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:px-8 lg:py-20">
+
+            {{-- Intro --}}
             <div>
-                <p class="text-sm font-semibold uppercase tracking-widest text-blue-300">Voor werkgevers</p>
-                <h2 class="mt-3 font-playfair-display text-3xl font-bold sm:text-4xl" id="voor-werkgevers">Bereik professionals die bewust voor sales of marketing kiezen</h2>
-                <p class="mt-5 text-lg leading-8 text-slate-300">SMV combineert vacatureplaatsing met redactionele ondersteuning, zichtbaarheid en jobmarketing die passen bij uw vacature.</p>
-                <a class="btn mt-7 bg-blue-600 text-white hover:bg-blue-700" href="{{ route('advertising') }}">Bekijk de mogelijkheden <span class="ml-1 text-blue-300">→</span></a>
+                <p class="text-sm font-semibold uppercase tracking-widest text-blue-300">
+                    Voor werkgevers
+                </p>
+
+                <h2
+                    id="voor-werkgevers"
+                    class="mt-3 font-playfair-display text-3xl font-bold sm:text-4xl"
+                >
+                    Bereik professionals die bewust voor sales of marketing kiezen
+                </h2>
+
+                <p class="mt-5 text-lg leading-8 text-slate-300">
+                    SMV combineert vacatureplaatsing met redactionele ondersteuning,
+                    zichtbaarheid en jobmarketing die passen bij uw vacature.
+                </p>
+
+                <a
+                    class="btn mt-7 bg-blue-600 text-white hover:bg-blue-700"
+                    href="{{ route('advertising') }}"
+                >
+                    Bekijk de mogelijkheden
+                    <span class="ml-1 text-blue-300">→</span>
+                </a>
             </div>
-            <div class="grid gap-4 sm:grid-cols-3">
+
+            {{-- Voordelen --}}
+            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+
                 @foreach ([
-                    ['Gespecialiseerd bereik', 'Zichtbaar binnen een omgeving voor sales- en marketingprofessionals.'],
-                    ['Scherpere vacaturetekst', 'We kunnen meedenken over duidelijkheid en clichéarme presentatie.'],
-                    ['Evalueren en bijsturen', 'Tijdens de looptijd bespreken we waar aanvullende aandacht zinvol kan zijn.'],
-                ] as [$title, $description])
-                    <article class="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
-                        <h3 class="font-semibold text-white">{{ $title }}</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-300">{{ $description }}</p>
+                    [
+                        'title' => 'Gespecialiseerd bereik',
+                        'description' => 'Zichtbaar binnen een omgeving voor sales- en marketingprofessionals.',
+                        'icon' => 'target',
+                        'rotation' => '-rotate-12',
+                    ],
+                    [
+                        'title' => 'Scherpere vacaturetekst',
+                        'description' => 'We kunnen meedenken over duidelijkheid en clichéarme presentatie.',
+                        'icon' => 'file-pen-line',
+                        'rotation' => 'rotate-12',
+                    ],
+                    [
+                        'title' => 'Evalueren en bijsturen',
+                        'description' => 'Tijdens de looptijd bespreken we waar aanvullende aandacht zinvol kan zijn.',
+                        'icon' => 'chart-no-axes-combined',
+                        'rotation' => '-rotate-6',
+                    ],
+                ] as $item)
+
+                    <article
+                        class="group relative isolate overflow-hidden rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm transition-colors duration-300 hover:bg-white/10"
+                    >
+                        {{-- Grote icon-stamp in achtergrond --}}
+                        <div
+                            class="pointer-events-none absolute -right-6 -top-5 -z-10 opacity-[0.12] transition-all duration-300 group-hover:rotate-0 group-hover:opacity-20"
+                            aria-hidden="true"
+                        >
+                            @switch($item['icon'])
+                                @case('target')
+                                    <x-lucide-target
+                                        class="size-32 -rotate-12 text-blue-200"
+                                        stroke-width="1.3"
+                                    />
+                                    @break
+
+                                @case('file-pen-line')
+                                    <x-lucide-file-pen-line
+                                        class="size-32 rotate-12 text-blue-200"
+                                        stroke-width="1.3"
+                                    />
+                                    @break
+
+                                @case('chart-no-axes-combined')
+                                    <x-lucide-chart-no-axes-combined
+                                        class="size-32 -rotate-6 text-blue-200"
+                                        stroke-width="1.3"
+                                    />
+                                    @break
+                            @endswitch
+                        </div>
+
+                        {{-- Kleine icoon --}}
+                        <div class="mb-5 inline-flex size-10 items-center justify-center rounded-lg border border-blue-300/20 bg-blue-400/10 text-blue-200">
+                            @switch($item['icon'])
+                                @case('target')
+                                    <x-lucide-target class="size-5" />
+                                    @break
+
+                                @case('file-pen-line')
+                                    <x-lucide-file-pen-line class="size-5" />
+                                    @break
+
+                                @case('chart-no-axes-combined')
+                                    <x-lucide-chart-no-axes-combined class="size-5" />
+                                    @break
+                            @endswitch
+                        </div>
+
+                        <h3 class="relative font-semibold text-white">
+                            {{ $item['title'] }}
+                        </h3>
+
+                        <p class="relative mt-2 text-sm leading-6 text-slate-300">
+                            {{ $item['description'] }}
+                        </p>
                     </article>
+
                 @endforeach
             </div>
         </div>
@@ -159,13 +319,125 @@
         </section>
     @endif
 
-    <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div class="rounded-2xl bg-blue-600 px-6 py-10 text-center text-white shadow-xl shadow-blue-900/10 sm:px-10">
-            <h2 class="font-playfair-display text-3xl font-bold">Klaar voor een volgende stap?</h2>
-            <p class="mx-auto mt-4 max-w-2xl text-blue-100">Ontdek een vacature die bij je past, of bespreek hoe uw organisatie gericht zichtbaar kan worden.</p>
-            <div class="mt-7 flex flex-wrap justify-center gap-3">
-                <a class="btn bg-white text-blue-700 hover:bg-blue-50" href="{{ route('vacancies.index') }}">Bekijk vacatures</a>
-                <a class="btn border border-blue-300 bg-blue-700 text-white hover:bg-blue-800" href="{{ route('advertising') }}">Adverteren op SMV</a>
+    <section class="px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <div
+            class="relative isolate mx-auto max-w-6xl overflow-hidden
+               rounded-3xl bg-primary-800 px-6 py-12 text-center text-white
+               shadow-xl shadow-primary-900/15
+               sm:px-10 sm:py-14 lg:py-16"
+        >
+            {{-- Subtiele achtergrondglows --}}
+            <div
+                class="pointer-events-none absolute -left-24 -top-32 -z-10
+                   size-96 rounded-full bg-blue-400/15 blur-3xl"
+                aria-hidden="true"
+            ></div>
+
+            <div
+                class="pointer-events-none absolute -bottom-40 -right-24 -z-10
+                   size-96 rounded-full bg-cyan-400/10 blur-3xl"
+                aria-hidden="true"
+            ></div>
+
+            {{-- Linker Lucide-stamp --}}
+            <div
+                class="pointer-events-none absolute -bottom-14 -left-12 -z-10
+                   -rotate-12 text-blue-200/[0.09]"
+                aria-hidden="true"
+            >
+                <x-lucide-briefcase-business
+                    class="size-52 sm:size-72"
+                    stroke-width="1.1"
+                />
+            </div>
+
+            {{-- Rechter Lucide-stamp --}}
+            <div
+                class="pointer-events-none absolute -right-12 -top-16 -z-10
+                   rotate-12 text-blue-200/[0.09]"
+                aria-hidden="true"
+            >
+                <x-lucide-megaphone
+                    class="size-52 sm:size-72  rotate-y-180"
+                    stroke-width="1.1"
+                />
+            </div>
+
+            {{-- Content --}}
+            <div class="relative mx-auto max-w-3xl">
+                <p class="text-sm font-semibold uppercase tracking-[0.3em] text-blue-300">
+                    Ontdek de mogelijkheden
+                </p>
+
+                <h2
+                    class="mt-4 font-playfair-display text-3xl font-bold
+                       leading-tight sm:text-4xl lg:text-5xl"
+                >
+                    Klaar voor een volgende stap?
+                </h2>
+
+                <p class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-200">
+                    Ontdek een vacature die bij je past, of bespreek hoe uw
+                    organisatie gericht zichtbaar kan worden.
+                </p>
+
+                {{-- Actieknoppen --}}
+                <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+
+                    {{-- Kandidaten --}}
+                    <a
+                        href="{{ route('vacancies.index') }}"
+                        class="group inline-flex w-full items-center justify-center gap-3
+                           rounded-xl bg-white px-7 py-4 font-semibold text-primary-800
+                           shadow-lg shadow-black/10 transition-all duration-200
+                           hover:-translate-y-0.5 hover:bg-blue-50 hover:shadow-xl
+                           focus-visible:outline-2 focus-visible:outline-offset-4
+                           focus-visible:outline-white sm:w-auto"
+                    >
+                        <x-lucide-search
+                            class="size-5"
+                            stroke-width="1.8"
+                            aria-hidden="true"
+                        />
+
+                        Bekijk vacatures
+
+                        <x-lucide-arrow-right
+                            class="size-4 transition-transform duration-200
+                               group-hover:translate-x-1"
+                            aria-hidden="true"
+                        />
+                    </a>
+
+                    {{-- Werkgevers --}}
+                    <a
+                        href="{{ route('advertising') }}"
+                        class="group inline-flex w-full items-center justify-center gap-3
+                           rounded-xl border border-white/30 bg-white/10
+                           px-7 py-4 font-semibold text-white
+                           backdrop-blur-sm transition-all duration-200
+                           hover:-translate-y-0.5 hover:border-white/50
+                           hover:bg-white/20
+                           focus-visible:outline-2 focus-visible:outline-offset-4
+                           focus-visible:outline-white sm:w-auto"
+                    >
+                        <x-lucide-megaphone
+                            class="size-5"
+                            stroke-width="1.8"
+                            aria-hidden="true"
+                        />
+
+                        Adverteren op SMV
+
+                        <x-lucide-arrow-up-right
+                            class="size-4 transition-transform duration-200
+                               group-hover:translate-x-0.5
+                               group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                        />
+                    </a>
+
+                </div>
             </div>
         </div>
     </section>

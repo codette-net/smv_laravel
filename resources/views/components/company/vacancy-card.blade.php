@@ -13,7 +13,7 @@
     ['url' => $imageUrl, 'isLogo' => $imageIsLogo] = $vacancy->cardImage();
     $detailUrl ??= route('vacancies.show', $vacancy);
 
-    $salary = $vacancy->compensationLabel();
+    $salary = $vacancy->compensationSummary();
 
     $isNew = $vacancy->published_at
         && $vacancy->published_at->gte(now()->subDays(7));
